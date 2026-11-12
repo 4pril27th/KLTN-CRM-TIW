@@ -1,0 +1,77 @@
+@model TongQuanTuVan
+@{
+    ViewData["Title"] = "Tổng quan";
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var now = Clock.Now;
+    var o = DuDoanOpt.Value;
+    bool khaDung = ViewBag.DiemKhaDung ?? true;
+    var thu = now.ToString("dddd", vi);
+    var capNhat = Model.CapNhatDiem is { } cn
+        ? (cn.Date == now.Date ? $"Điểm dự đoán được cập nhật lúc {cn:HH:mm} {(cn.Hour < 12 ? "sáng" : cn.Hour < 18 ? "chiều" : "tối")} nay" : $"Điểm dự đoán cập nhật lần cuối {Fmt.NgayGio(cn)}")
+        : "Chưa có điểm dự đoán";
+}
+<div class="page-head">
+    <div>
+        <h1>Chào @Fmt.TenNgan(User.ToScope().HoTen), hôm nay có @Model.CanLienHe lead cần liên hệ</h1>
+        <p>@(char.ToUpper(thu[0]) + thu[1..]), @now.ToString("dd/MM/yyyy") · @capNhat</p>
+    </div>
+</div>
+@if (!khaDung)
+{
+    <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@ViewBag.ThongBaoDiem Danh sách vẫn sử dụng được bình thường.</div></div>
+}
+<div class="kpis">
+    <div class="kpi"><div class="lbl">Lead đang phụ trách</div><div class="val">@Model.DangPhuTrach</div>
+        <div class="sub">@Model.Moi mới, @Model.DangTuVan đang tư vấn, @Model.DaHenTest đã hẹn test</div></div>
+    <div class="kpi hl"><div class="lbl">Cần liên hệ hôm nay</div><div class="val">@Model.CanLienHe</div>
+        <div class="sub">@Model.QuaHan lead đã quá 3 ngày chưa tương tác · @Model.ChuaLienHe chưa liên hệ</div></div>
+    <div class="kpi"><div class="lbl">Lead có điểm dự đoán cao</div><div class="val">@(khaDung ? Model.DiemCao.ToString() : "—")</div>
+        <div class="sub">Xác suất chuyển đổi từ @Fmt.PhanTram(o.NguongCao) trở lên</div></div>
+    <div class="kpi"><div class="lbl">Chuyển đổi tháng @now.Month</div><div class="val">@Model.ChuyenDoiThang <small>/ @Model.LeadThang lead</small></div>
+        <div class="sub">Tỷ lệ chuyển đổi @Fmt.So(Model.TyLeThang)%</div></div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>Lead ưu tiên liên hệ hôm nay</h2><a href="/Lead">Xem tất cả lead</a></div>
+        <table class="table">
+            <thead><tr><th>Lead</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var l in Model.UuTien)
+            {
+                <tr>
+                    <td><a class="lead-name" href="/Lead?chon=@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.NguonLead · Mục tiêu @Fmt.Band(l.MucTieu)</div></td>
+                    <td><span class="badge badge-outline">@l.TrangThai</span></td>
+                    <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
+                    <td class="@(Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</td>
+                    <td><a class="btn-call" href="/Lead?chon=@l.MaLead&ghiNhan=1">Gọi</a></td>
+                </tr>
+            }
+            @if (Model.UuTien.Count == 0) { <tr><td colspan="5" class="empty">Không còn lead cần liên hệ hôm nay.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><h3>Phễu lead của tôi</h3><span class="muted small">3 tháng gần nhất</span></div>
+            <div class="card-body funnel">
+                @foreach (var (tt, n) in Model.Pheu.TheoTrangThai)
+                {
+                    <div class="r @(tt == TrangThaiLead.RoiBo ? "roibo" : "")"><span>@tt</span><span class="bar"><i style="width:@(Model.Pheu.Max == 0 ? 0 : 100 * n / Model.Pheu.Max)%"></i></span><b class="right">@n</b></div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h3>Nhắc lịch chăm sóc</h3></div>
+            <div class="card-body">
+                <ul class="agenda">
+                    @foreach (var l in Model.NhacLich)
+                    {
+                        <li><span class="when">@(l.LanTuongTacCuoi?.ToString("dd/MM") ?? "—")</span>
+                            <div><a class="strong" href="/Lead?chon=@l.MaLead">@l.HoTen</a><div class="muted small">@l.KetQuaCuoi · @Fmt.TuongDoi(l.LanTuongTacCuoi, now)</div></div></li>
+                    }
+                    @if (Model.NhacLich.Count == 0) { <li class="muted" style="display:block">Không có lead cần gọi lại.</li> }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

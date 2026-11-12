@@ -1,0 +1,6 @@
+@{ ViewData["Title"] = "Không có quyền truy cập"; }
+<div class="card card-pad" style="max-width:560px">
+    <h2>@Icon.Svg("lock") Không có quyền truy cập</h2>
+    <p class="muted">@(ViewData["ThongDiep"] as string ?? "Vai trò của bạn không được phép sử dụng chức năng hoặc dữ liệu này.")</p>
+    <a class="btn btn-outline" href="/">Về trang tổng quan</a>
+</div>

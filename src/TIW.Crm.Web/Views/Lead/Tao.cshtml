@@ -1,0 +1,36 @@
+@model LeadInput
+@{
+    ViewData["Title"] = "Tạo lead mới";
+    var u = User.ToScope();
+}
+<div class="crumb"><a href="/Lead">@(u.LaTVV ? "Lead của tôi" : "Lead")</a> / Tạo lead mới</div>
+<div class="page-head"><div><h1>Ghi nhận khách hàng tiềm năng</h1><p>Nhập thông tin ban đầu. Các trường có dấu * là bắt buộc.</p></div></div>
+<div class="grid-2">
+    <form method="post" class="card" novalidate>
+        <partial name="_LeadForm" model="Model" />
+        <div class="form-actions"><a class="btn btn-outline" href="/Lead">Hủy</a><button class="btn btn-primary" type="submit">Lưu lead</button></div>
+    </form>
+    <div class="stack">
+        <div class="card card-pad">
+            <h3 class="mb-8">Hệ thống tự điền</h3>
+            <dl class="kv">
+                <dt>Trạng thái</dt><dd><span class="badge badge-outline">Mới</span></dd>
+                <dt>Tư vấn viên</dt><dd>@(u.LaTVV ? u.HoTen : "Theo lựa chọn")</dd>
+                <dt>Cơ sở</dt><dd>@User.FindFirst(CrmClaims.TenCoSo)?.Value.Replace("The IELTS Workshop ", "")</dd>
+                <dt>Ngày tạo</dt><dd>@Clock.Now.ToString("dd/MM/yyyy")</dd>
+            </dl>
+        </div>
+        <div class="card card-pad">
+            <h3 class="mb-8">Sau khi lưu</h3>
+            <ol class="muted small" style="padding-left:18px;margin:0">
+                <li>Lead được thêm vào danh sách của tư vấn viên với trạng thái Mới.</li>
+                <li>Hệ thống tính các đặc trưng dẫn xuất như tuổi và số ngày đến hạn thi.</li>
+                <li>Điểm dự đoán khả năng chuyển đổi được tính ngay và cập nhật lại mỗi khi có tương tác mới.</li>
+            </ol>
+        </div>
+        <div class="card card-pad">
+            <h3 class="mb-8">Kiểm tra trùng lặp</h3>
+            <p class="muted small" style="margin:0">Số điện thoại là khóa chống trùng. Nếu đã tồn tại, hệ thống sẽ báo và chỉ rõ tư vấn viên đang phụ trách lead đó.</p>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,21 @@
+@model List<CoSo>
+@{
+    ViewData["Title"] = "Cơ sở";
+    string? sua = ViewBag.Sua;
+    var dang = Model.FirstOrDefault(c => c.MaCoSo == sua);
+}
+<div class="page-head"><div><h1>Quản lý cơ sở</h1><p>Danh mục cơ sở làm căn cứ gán cơ sở cho nhân viên, lead, học viên và lớp học.</p></div></div>
+<div class="grid-2">
+    <div class="card">
+        <table class="table"><thead><tr><th>Mã</th><th>Tên cơ sở</th><th>Địa chỉ</th><th></th></tr></thead><tbody>
+        @foreach (var c in Model) { <tr><td class="muted">@c.MaCoSo</td><td class="strong">@c.TenCoSo</td><td>@c.DiaChi</td><td><a class="btn btn-sm btn-outline" href="/DanhMuc/CoSo?sua=@c.MaCoSo">Sửa</a></td></tr> }
+        </tbody></table>
+    </div>
+    <form method="post" asp-antiforgery="true" action="/DanhMuc/LuuCoSo" class="card">
+        <input type="hidden" name="ma" value="@dang?.MaCoSo" />
+        <div class="form-section"><h3 class="mb-16">@(dang == null ? "Thêm cơ sở" : $"Cập nhật {dang.MaCoSo}")</h3>
+            <div class="field mb-16"><label>Tên cơ sở <span class="req">*</span></label><input type="text" name="tenCoSo" value="@dang?.TenCoSo" maxlength="100" required /></div>
+            <div class="field"><label>Địa chỉ <span class="req">*</span></label><input type="text" name="diaChi" value="@dang?.DiaChi" maxlength="255" required /></div></div>
+        <div class="form-actions">@if (dang != null) { <a class="btn btn-outline" href="/DanhMuc/CoSo">Hủy</a> }<button class="btn btn-primary" type="submit">Lưu</button></div>
+    </form>
+</div>

@@ -1,0 +1,13 @@
+@model LeadInput
+@{
+    var lead = (Lead)ViewBag.Lead;
+    ViewData["Title"] = "Sửa lead";
+    ViewData["MaLead"] = lead.MaLead;
+    ViewData["NgayTao"] = lead.NgayTao;
+}
+<div class="crumb"><a href="/Lead">Lead</a> / <a href="/Lead/ChiTiet/@lead.MaLead">@lead.MaLead</a> / Sửa</div>
+<div class="page-head"><div><h1>Cập nhật lead @lead.HoTen</h1><p>Sau khi lưu, các đặc trưng dẫn xuất (tuổi, số ngày đến hạn thi...) và điểm dự đoán được tính lại.</p></div></div>
+<form method="post" class="card" style="max-width:900px" novalidate>
+    <partial name="_LeadForm" model="Model" />
+    <div class="form-actions"><a class="btn btn-outline" href="/Lead/ChiTiet/@lead.MaLead">Hủy</a><button class="btn btn-primary" type="submit">Lưu thay đổi</button></div>
+</form>

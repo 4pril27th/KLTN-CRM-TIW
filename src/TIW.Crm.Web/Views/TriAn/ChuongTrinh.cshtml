@@ -1,0 +1,45 @@
+@model List<HoatDongTriAn>
+@{
+    ViewData["Title"] = "Chương trình tri ân";
+    var u = User.ToScope();
+    string? sua = ViewBag.Sua;
+    var dang = Model.FirstOrDefault(h => h.MaHoatDong == sua);
+    var dk = DieuKienTriAn.Parse(dang?.DieuKienApDung) ?? new DieuKienTriAn("Thường", DipTriAn.SinhNhat, 90);
+}
+<div class="page-head"><div><h1>Chương trình tri ân khách hàng</h1><p>Điều kiện áp dụng là căn cứ để hệ thống gợi ý khách hàng cần tri ân và để bộ phận CSKH thực hiện.</p></div></div>
+<div class="@(u.LaQuanLy ? "grid-2" : "")" style="@(u.LaQuanLy ? "grid-template-columns:1fr 380px" : "")">
+    <div class="card">
+        <table class="table">
+            <thead><tr><th>Mã</th><th>Tên hoạt động</th><th>Điều kiện áp dụng</th><th>Mô tả</th><th>Trạng thái</th>@if (u.LaQuanLy) { <th></th> }</tr></thead>
+            <tbody>
+            @foreach (var h in Model)
+            {
+                <tr><td class="muted">@h.MaHoatDong</td><td class="strong">@h.TenHoatDong</td><td>@h.DieuKienApDung</td><td class="muted">@h.MoTa</td>
+                    <td><span class="@Fmt.BadgeTrangThai(h.TrangThai)">@h.TrangThai</span></td>
+                    @if (u.LaQuanLy) { <td><a class="btn btn-sm btn-outline" href="/TriAn/ChuongTrinh?sua=@h.MaHoatDong">Sửa</a></td> }</tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (u.LaQuanLy)
+    {
+        <form method="post" asp-antiforgery="true" action="/TriAn/LuuChuongTrinh" class="card">
+            <input type="hidden" name="ma" value="@dang?.MaHoatDong" />
+            <div class="form-section"><h3 class="mb-16">@(dang == null ? "Thêm chương trình" : $"Cập nhật {dang.MaHoatDong}")</h3>
+                <div class="field mb-16"><label>Tên hoạt động <span class="req">*</span></label><input type="text" name="TenHoatDong" value="@dang?.TenHoatDong" maxlength="100" required /></div>
+                <div class="field mb-16"><label>Hạng thành viên tối thiểu <span class="req">*</span></label>
+                    <select name="HangToiThieu">@foreach (var hg in DanhMuc.HangThanhVien) { <option selected="@(dk.HangToiThieu == hg)">@hg</option> }</select></div>
+                <div class="field mb-16"><label>Dịp áp dụng <span class="req">*</span></label>
+                    <select name="Dip">
+                        <option value="SinhNhat" selected="@(dk.Dip == DipTriAn.SinhNhat)">Sinh nhật học viên</option>
+                        <option value="HoanThanhKhoa" selected="@(dk.Dip == DipTriAn.HoanThanhKhoa)">Hoàn thành khóa học</option>
+                        <option value="DinhKy" selected="@(dk.Dip == DipTriAn.DinhKy)">Định kỳ theo số ngày</option>
+                    </select></div>
+                <div class="field mb-16"><label>Chu kỳ định kỳ (ngày)</label><input type="number" name="SoNgay" value="@(dk.SoNgay == 0 ? 90 : dk.SoNgay)" min="7" max="730" />
+                    <div class="hint">Chỉ dùng khi dịp áp dụng là "Định kỳ".</div></div>
+                <div class="field mb-16"><label>Mô tả</label><textarea name="MoTa" maxlength="255">@dang?.MoTa</textarea></div>
+                <div class="field"><label>Trạng thái</label><select name="TrangThai">@foreach (var t in DanhMuc.TrangThaiHoatDongTriAn) { <option selected="@((dang?.TrangThai ?? "Đang áp dụng") == t)">@t</option> }</select></div></div>
+            <div class="form-actions">@if (dang != null) { <a class="btn btn-outline" href="/TriAn/ChuongTrinh">Hủy</a> }<button class="btn btn-primary" type="submit">Lưu</button></div>
+        </form>
+    }
+</div>

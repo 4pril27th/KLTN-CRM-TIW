@@ -1,0 +1,72 @@
+@model ChuyenDoiInput
+@{
+    var tt = (ThongTinChuyenDoi)ViewBag.ThongTin;
+    var l = tt.Lead;
+    ViewData["Title"] = "Chuyển đổi lead thành học viên";
+    string? Err(string k) => ViewData.ModelState[k]?.Errors.FirstOrDefault()?.ErrorMessage;
+    var coKhCu = tt.KhachHangCu != null;
+}
+<div class="crumb"><a href="/Lead">Lead của tôi</a> / <a href="/Lead/ChiTiet/@l.MaLead">@l.MaLead</a> / Chuyển đổi</div>
+<div class="page-head"><div><h1>Chuyển đổi lead @l.HoTen thành học viên</h1>
+    <p>Học viên dưới 18 tuổi bắt buộc kèm thông tin người giám hộ (trên 18 tuổi) làm khách hàng. Học viên từ đủ 18 tuổi có thể tự là khách hàng.</p></div></div>
+<form method="post" class="card" style="max-width:920px" novalidate>
+    <div class="form-section">
+        <h3>1. Khóa học đăng ký và lớp dự kiến</h3>
+        <p class="muted">Lớp dự kiến được bàn giao cho bộ phận CSKH & quản lý lớp học để xác nhận ghi danh.</p>
+        <div class="form-grid">
+            <div class="field @(Err("MaKhoaHoc") != null ? "invalid" : "")"><label>Khóa học <span class="req">*</span></label>
+                <select name="MaKhoaHoc" required data-loc-lop="#MaLopHoc"><option value="">Chọn khóa học</option>
+                    @foreach (var k in tt.KhoaHoc) { <option value="@k.MaKhoaHoc" selected="@(Model.MaKhoaHoc == k.MaKhoaHoc)">@k.TenKhoaHoc · @Fmt.Tien(k.DonGia)</option> }</select>
+                @if (Err("MaKhoaHoc") is string e) { <div class="field-error">@e</div> }</div>
+            <div class="field @(Err("MaLopHoc") != null ? "invalid" : "")"><label>Lớp dự kiến (còn chỗ) <span class="req">*</span></label>
+                <select name="MaLopHoc" id="MaLopHoc" required><option value="">Chọn lớp</option>
+                    @foreach (var lop in tt.Lop) { <option value="@lop.MaLopHoc" data-khoa="@lop.MaKhoaHoc" selected="@(Model.MaLopHoc == lop.MaLopHoc)">@lop.MaLopHoc · @lop.NgayTrongTuan @lop.CaHoc · KG @Fmt.Ngay(lop.NgayBatDau) · @lop.SiSo/@lop.SiSoToiDa</option> }</select>
+                @if (Err("MaLopHoc") is string e2) { <div class="field-error">@e2</div> }</div>
+        </div>
+    </div>
+    <div class="form-section">
+        <h3>2. Thông tin học viên</h3>
+        @if (coKhCu && tt.HocVienCu.Count > 0)
+        {
+            <p class="muted">Lead đến từ khách hàng cũ. Chọn học viên đã có (học tiếp khóa mới) hoặc tạo học viên mới.</p>
+            <div class="radios mb-16">
+                @foreach (var h in tt.HocVienCu)
+                {
+                    <label><input type="radio" name="MaHocVienCu" value="@h.MaHocVien" checked="@(Model.MaHocVienCu == h.MaHocVien)" data-hv-cu data-ns="@Fmt.Iso(h.NgaySinh)" /> @h.HoTen (@h.MaHocVien)</label>
+                }
+                <label><input type="radio" name="MaHocVienCu" value="" checked="@string.IsNullOrEmpty(Model.MaHocVienCu)" data-hv-cu /> Học viên mới</label>
+            </div>
+        }
+        <div class="form-grid" id="khoiHvMoi">
+            <div class="field"><label>Họ tên học viên <span class="req">*</span></label><input type="text" name="HoTenHocVien" value="@Model.HoTenHocVien" maxlength="30" /></div>
+            <div class="field"><label>Giới tính <span class="req">*</span></label>
+                <select name="GioiTinhHocVien"><option value="">—</option>@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinhHocVien == g)">@g</option> }</select></div>
+            <div class="field"><label>Ngày sinh <span class="req">*</span></label><input type="date" name="NgaySinhHocVien" value="@Fmt.Iso(Model.NgaySinhHocVien)" max="@Fmt.Iso(Clock.Now)" data-ns-cd /></div>
+            <div class="field" style="align-self:end"><div class="hint" data-tuoi-cd></div></div>
+        </div>
+    </div>
+    <div class="form-section">
+        <h3>3. Khách hàng (người ra quyết định và chi trả học phí)</h3>
+        @if (coKhCu)
+        {
+            var kh = tt.KhachHangCu!;
+            <div class="notice info">@Icon.Svg("info", 16) <div>Dùng khách hàng hiện có <b>@kh.MaKhachHang - @kh.HoTen</b> (@kh.QuanHeVoiHocVien, hạng @kh.HangThanhVien, @kh.SoKhoaHocDaDK khóa đã đăng ký).</div></div>
+        }
+        else
+        {
+            <div class="notice mb-16" data-khoi-giam-ho-note>@Icon.Svg("alert", 16) <div>Học viên dưới 18 tuổi: nhập thông tin người giám hộ làm khách hàng.</div></div>
+            <div class="notice info mb-16" data-khoi-ban-than-note style="display:none">@Icon.Svg("info", 16) <div>Học viên từ đủ 18 tuổi: học viên tự là khách hàng (quan hệ "Bản thân"). Bổ sung CCCD và số điện thoại.</div></div>
+            <div class="form-grid">
+                <div class="field" data-giam-ho><label>Họ tên người giám hộ <span class="req">*</span></label><input type="text" name="HoTenKhachHang" value="@Model.HoTenKhachHang" maxlength="30" /></div>
+                <div class="field" data-giam-ho><label>Giới tính <span class="req">*</span></label>
+                    <select name="GioiTinhKhachHang"><option value="">—</option>@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinhKhachHang == g)">@g</option> }</select></div>
+                <div class="field" data-giam-ho><label>Quan hệ với học viên <span class="req">*</span></label>
+                    <select name="QuanHe"><option value="">—</option>@foreach (var q in DanhMuc.QuanHeGiamHo) { <option selected="@(Model.QuanHe == q)">@q</option> }</select></div>
+                <div class="field"><label>Số điện thoại khách hàng <span class="req">*</span></label><input type="tel" name="SdtKhachHang" value="@Model.SdtKhachHang" /></div>
+                <div class="field @(Err("CccdKhachHang") != null ? "invalid" : "")"><label>Số CCCD (12 số) <span class="req">*</span></label><input type="text" name="CccdKhachHang" value="@Model.CccdKhachHang" maxlength="12" inputmode="numeric" /></div>
+                <div class="field full"><label>Địa chỉ</label><input type="text" name="DiaChi" value="@Model.DiaChi" maxlength="255" /></div>
+            </div>
+        }
+    </div>
+    <div class="form-actions"><a class="btn btn-outline" href="/Lead/ChiTiet/@l.MaLead">Hủy</a><button class="btn btn-primary" type="submit">Xác nhận chuyển đổi</button></div>
+</form>

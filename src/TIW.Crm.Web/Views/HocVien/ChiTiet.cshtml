@@ -1,0 +1,62 @@
+@model HocVien
+@{
+    ViewData["Title"] = "Chi tiết học viên";
+    var u = User.ToScope();
+    var lop = ViewBag.LopConCho as List<LopConCho> ?? [];
+    string? maKhoa = ViewBag.MaKhoaHoc;
+    var choXepLop = !Model.GhiDanhs.Any(g => g.MaLopHoc == Model.MaLopHoc);
+    var tuoi = KhachHangRules.TuoiDayDu(Model.NgaySinh, Clock.Now);
+}
+<div class="crumb"><a href="/HocVien">Học viên</a> / @Model.MaHocVien</div>
+<div class="page-head">
+    <div><h1>@Model.HoTen <span class="@Fmt.BadgeTrangThai(Model.TrangThai)" style="vertical-align:middle">@Model.TrangThai</span></h1>
+        <p>@Model.MaHocVien · @tuoi tuổi · Khách hàng <a href="/KhachHang/ChiTiet/@Model.MaKhachHang">@Model.KhachHang?.HoTen</a> (@Model.KhachHang?.QuanHeVoiHocVien) @(Model.MaLead != null ? $"· lead gốc {Model.MaLead}" : "")</p></div>
+</div>
+@if (choXepLop)
+{
+    <div class="notice mb-16">@Icon.Svg("info", 16) <div>Học viên mới chuyển đổi, chờ xếp lớp. Lớp dự kiến do tư vấn viên chọn: <b>@Model.MaLopHoc</b> · @Model.LopHoc?.KhoaHoc?.TenKhoaHoc · khai giảng @Fmt.Ngay(Model.LopHoc?.NgayBatDau).</div></div>
+}
+<div class="grid-2b">
+    <div class="stack">
+        @if (u.LaCSKH)
+        {
+            <form method="post" asp-antiforgery="true" action="/HocVien/GhiDanh/@Model.MaHocVien" class="card">
+                <div class="form-section"><h3>Xếp lớp / ghi danh</h3><p class="muted">Kiểm tra sĩ số còn trống; lớp đủ sĩ số sẽ bị từ chối và gợi ý lớp khác cùng khóa.</p>
+                    <div class="field"><label>Lớp học</label>
+                        <select name="maLopHoc" required>
+                            @if (choXepLop) { <option value="@Model.MaLopHoc" selected>@Model.MaLopHoc (lớp dự kiến) · @Model.LopHoc?.KhoaHoc?.TenKhoaHoc · KG @Fmt.Ngay(Model.LopHoc?.NgayBatDau)</option> }
+                            @foreach (var l in lop.Where(l => l.MaLopHoc != Model.MaLopHoc || !choXepLop).OrderBy(l => l.MaKhoaHoc != maKhoa))
+                            {
+                                <option value="@l.MaLopHoc">@l.MaLopHoc · @l.TenKhoaHoc · @l.NgayTrongTuan @l.CaHoc · KG @Fmt.Ngay(l.NgayBatDau) · @l.SiSo/@l.SiSoToiDa</option>
+                            }
+                        </select></div></div>
+                <div class="form-actions"><button class="btn btn-primary" type="submit">Xác nhận ghi danh</button></div>
+            </form>
+            <form method="post" asp-antiforgery="true" action="/HocVien/Sua/@Model.MaHocVien" class="card">
+                <div class="form-section"><h3 class="mb-16">Thông tin học viên</h3>
+                    <div class="form-grid">
+                        <div class="field"><label>Họ tên</label><input type="text" name="HoTen" value="@Model.HoTen" maxlength="30" required /></div>
+                        <div class="field"><label>Giới tính</label><select name="GioiTinh">@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinh == g)">@g</option> }</select></div>
+                        <div class="field"><label>Ngày sinh</label><input type="date" name="NgaySinh" value="@Fmt.Iso(Model.NgaySinh)" required /></div>
+                        <div class="field"><label>Trạng thái học tập</label><select name="TrangThai">@foreach (var t in DanhMuc.TrangThaiHocVien) { <option selected="@(Model.TrangThai == t)">@t</option> }</select></div>
+                    </div></div>
+                <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu</button></div>
+            </form>
+        }
+        else
+        {
+            <div class="card card-pad"><dl class="kv"><dt>Ngày sinh</dt><dd>@Fmt.Ngay(Model.NgaySinh)</dd><dt>Giới tính</dt><dd>@Model.GioiTinh</dd><dt>Số khóa đã học</dt><dd>@Model.SoKhoaDaHoc</dd></dl></div>
+        }
+    </div>
+    <div class="card">
+        <div class="card-head"><h3>Lịch sử ghi danh (@Model.GhiDanhs.Count)</h3></div>
+        <table class="table"><thead><tr><th>Lớp</th><th>Khóa học</th><th>Ngày ĐK</th><th>Thanh toán</th></tr></thead><tbody>
+        @foreach (var g in Model.GhiDanhs.OrderByDescending(g => g.NgayDangKy))
+        {
+            <tr><td><a href="/LopHoc/ChiTiet/@g.MaLopHoc">@g.MaLopHoc</a></td><td>@g.LopHoc?.KhoaHoc?.TenKhoaHoc<div class="lead-sub">KG @Fmt.Ngay(g.LopHoc?.NgayBatDau)</div></td>
+                <td>@Fmt.Ngay(g.NgayDangKy)</td><td><span class="@Fmt.BadgeTrangThai(g.TrangThaiThanhToan)">@g.TrangThaiThanhToan</span></td></tr>
+        }
+        @if (Model.GhiDanhs.Count == 0) { <tr><td colspan="4" class="empty">Chưa ghi danh lớp nào.</td></tr> }
+        </tbody></table>
+    </div>
+</div>

@@ -1,0 +1,79 @@
+@model PagedResult<LeadListItem>
+@{
+    var u = User.ToScope();
+    ViewData["Title"] = u.LaBGD ? "Lead toàn hệ thống" : "Lead toàn cơ sở";
+    var f = (LeadFilter)ViewBag.Filter;
+    var dem = (DemTrangThai)ViewBag.Dem;
+    var nguon = (List<string>)ViewBag.Nguon;
+    var tuVan = (List<NguoiDung>)ViewBag.TuVan;
+    var o = DuDoanOpt.Value;
+    var now = Clock.Now;
+    bool khaDung = ViewBag.DiemKhaDung ?? true;
+    var req = Context.Request;
+}
+<div class="page-head">
+    <div><h1>@ViewData["Title"]</h1><p>Theo dõi pipeline của tất cả tư vấn viên, phân công hoặc chuyển người phụ trách lead.</p></div>
+    <a class="btn btn-primary" href="/Lead/Tao">@Icon.Svg("plus", 16) Tạo lead & phân công</a>
+</div>
+@if (!khaDung) { <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@ViewBag.ThongBaoDiem</div></div> }
+<nav class="tabs">
+    <a class="@(string.IsNullOrEmpty(f.TrangThai) ? "active" : "")" href="@Ui.Url(req, ("TrangThai", null))">Tất cả <span class="count">@dem.TatCa</span></a>
+    @foreach (var tt in TrangThaiLead.TatCa)
+    {
+        <a class="@(f.TrangThai == tt ? "active" : "")" href="@Ui.Url(req, ("TrangThai", tt))">@tt <span class="count">@dem.TheoTrangThai.GetValueOrDefault(tt)</span></a>
+    }
+</nav>
+<form method="get" class="filters" data-autosubmit>
+    <input type="hidden" name="TrangThai" value="@f.TrangThai" />
+    <input type="hidden" name="Q" value="@f.Q" />
+    <select name="MaTuVan"><option value="">Tư vấn viên: Tất cả</option>@foreach (var t in tuVan) { <option value="@t.MaNguoiDung" selected="@(f.MaTuVan == t.MaNguoiDung)">@t.HoTen</option> }</select>
+    <select name="NguonLead"><option value="">Nguồn lead: Tất cả</option>@foreach (var n in nguon) { <option selected="@(f.NguonLead == n)">@n</option> }</select>
+    <select name="MucDiem">
+        <option value="">Điểm dự đoán: Tất cả</option>
+        <option value="cao" selected="@(f.MucDiem == "cao")">Cao</option><option value="trungbinh" selected="@(f.MucDiem == "trungbinh")">Trung bình</option>
+        <option value="thap" selected="@(f.MucDiem == "thap")">Thấp</option><option value="chuaco" selected="@(f.MucDiem == "chuaco")">Chưa có điểm</option>
+    </select>
+    <select name="TuongTac">
+        <option value="">Tương tác: Tất cả</option><option value="chua" selected="@(f.TuongTac == "chua")">Chưa liên hệ</option>
+        <option value="quahan" selected="@(f.TuongTac == "quahan")">Quá 3 ngày chưa tương tác</option><option value="ganday" selected="@(f.TuongTac == "ganday")">Tương tác trong 3 ngày</option>
+    </select>
+    <select name="SapXep">
+        <option value="">Sắp xếp: Điểm giảm dần</option><option value="diem_tang" selected="@(f.SapXep == "diem_tang")">Điểm tăng dần</option>
+        <option value="moi_nhat" selected="@(f.SapXep == "moi_nhat")">Mới nhất</option><option value="tuong_tac" selected="@(f.SapXep == "tuong_tac")">Lâu chưa tương tác</option>
+    </select>
+    @if (!string.IsNullOrEmpty(f.Q)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("Q", null))">Bỏ tìm "@f.Q" ×</a> }
+</form>
+<form method="post" asp-antiforgery="true" action="/Lead/PhanCong" class="card">
+    <div class="card-head">
+        <div class="muted">Chọn lead đang xử lý rồi chọn tư vấn viên để phân công.</div>
+        <div class="row">
+            <select name="maTuVan" required style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
+                <option value="">Chọn tư vấn viên nhận lead</option>
+                @foreach (var t in tuVan) { <option value="@t.MaNguoiDung">@t.HoTen</option> }
+            </select>
+            <button class="btn btn-primary btn-sm" type="submit">Phân công</button>
+        </div>
+    </div>
+    <div class="table-wrap">
+    <table class="table">
+        <thead><tr><th style="width:36px"><input type="checkbox" data-check-all="maLeads" /></th><th>Lead</th><th>Tư vấn viên</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th>Ngày tạo</th></tr></thead>
+        <tbody>
+        @foreach (var l in Model.Items)
+        {
+            var ketThuc = TrangThaiLead.DaKetThuc(l.TrangThai);
+            <tr>
+                <td><input type="checkbox" name="maLeads" value="@l.MaLead" disabled="@ketThuc" /></td>
+                <td><a class="lead-name" href="/Lead/ChiTiet/@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.MaLead · @Fmt.MaskSdt(l.SDT) · @l.NguonLead</div></td>
+                <td>@l.TenTuVan</td>
+                <td><span class="@Fmt.BadgeTrangThai(l.TrangThai)">@l.TrangThai</span></td>
+                <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
+                <td class="@(!ketThuc && Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now) <span class="lead-sub">(@l.SoLanTuongTac lần)</span></td>
+                <td class="muted">@Fmt.Ngay(l.NgayTao)</td>
+            </tr>
+        }
+        @if (Model.Total == 0) { <tr><td colspan="7" class="empty">Không có lead phù hợp.</td></tr> }
+        </tbody>
+    </table>
+    </div>
+    <partial name="_Pager" model='PagerModel.Tu(Model, "lead")' />
+</form>

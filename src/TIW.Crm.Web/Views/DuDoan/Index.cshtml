@@ -1,0 +1,75 @@
+@using TIW.Crm.Business.Prediction
+@model List<LeadListItem>
+@{
+    ViewData["Title"] = "Điểm dự đoán";
+    var o = (DuDoanOptions)ViewBag.Opt;
+    var tatCa = (List<LeadListItem>)ViewBag.PhanBo;
+    var moHinh = ViewBag.MoHinh as ThongTinMoHinh;
+    bool khaDung = ViewBag.DiemKhaDung ?? true;
+    var now = Clock.Now;
+    int cao = tatCa.Count(x => x.DiemDuDoan >= o.NguongCao), thap = tatCa.Count(x => x.DiemDuDoan < o.NguongThap);
+    int tb = tatCa.Count(x => x.DiemDuDoan >= o.NguongThap && x.DiemDuDoan < o.NguongCao), chua = tatCa.Count(x => x.DiemDuDoan == null);
+    // phân phối theo khoảng 10%
+    var bins = Enumerable.Range(0, 10).Select(i => tatCa.Count(x => x.DiemDuDoan is { } d && (int)Math.Min(9, Math.Floor(d * 10)) == i)).ToArray();
+    var maxBin = Math.Max(1, bins.Max());
+    var uuTien = moHinh == null ? (int?)null : tatCa.Count(x => x.DiemDuDoan >= (decimal)moHinh.NguongPhanLoai);
+    var page = int.TryParse(Context.Request.Query["page"], out var p) ? p : 1;
+}
+<div class="page-head"><div><h1>Điểm dự đoán khả năng chuyển đổi</h1><p>Xếp hạng lead đang xử lý theo xác suất đăng ký học do mô hình học máy dự đoán.</p></div></div>
+@if (!khaDung) { <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@ViewBag.ThongBaoDiem</div></div> }
+<div class="kpis">
+    <div class="kpi"><div class="lbl">Lead đang xử lý</div><div class="val">@tatCa.Count</div><div class="sub">@chua lead chưa có điểm</div></div>
+    <div class="kpi"><div class="lbl">Mức cao (từ @Fmt.PhanTram(o.NguongCao))</div><div class="val">@cao</div><div class="sub">Trung bình @tb · Thấp @thap</div></div>
+    <div class="kpi hl"><div class="lbl">Trên ngưỡng ưu tiên của mô hình</div><div class="val">@(uuTien?.ToString() ?? "—")</div><div class="sub">Ngưỡng @(moHinh == null ? "—" : Fmt.PhanTram((decimal)moHinh.NguongPhanLoai)) (Recall mục tiêu 80%)</div></div>
+    <div class="kpi"><div class="lbl">Mô hình đang dùng</div><div class="val" style="font-size:18px">@(moHinh?.MoHinh ?? "—")</div><div class="sub">@(moHinh?.PhienBan) · cập nhật điểm @o.GioCapNhatHangNgay hằng ngày</div></div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>Xếp hạng lead theo điểm</h2></div>
+        <table class="table">
+            <thead><tr><th>#</th><th>Lead</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>
+            <tbody>
+            @{ var stt = (Math.Max(1, page) - 1) * 15; }
+            @foreach (var l in Model)
+            {
+                stt++;
+                <tr><td class="muted">@stt</td><td><div class="lead-name">@l.HoTen</div><div class="lead-sub">@l.MaLead · @l.NguonLead@(User.ToScope().LaTVV ? "" : " · " + l.TenTuVan)</div></td>
+                    <td><span class="badge badge-outline">@l.TrangThai</span></td><td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
+                    <td class="@(Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</td>
+                    <td><a class="btn btn-sm btn-outline" href="/DuDoan/Lead/@l.MaLead">Chi tiết</a></td></tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="6" class="empty">Không có lead đang xử lý.</td></tr> }
+            </tbody>
+        </table>
+        @{ ViewData["PageKey"] = "page"; }
+        <partial name="_Pager" model='new PagerModel(Math.Max(1, page), Math.Max(1, (int)Math.Ceiling(tatCa.Count / 15.0)), tatCa.Count == 0 ? 0 : (Math.Max(1, page) - 1) * 15 + 1, Math.Min(tatCa.Count, Math.Max(1, page) * 15), tatCa.Count, "lead")' view-data="ViewData" />
+    </div>
+    <div class="stack">
+        <div class="card card-pad">
+            <h3>Phân phối điểm</h3>
+            <div class="muted small mb-16">Số lead đang xử lý theo khoảng xác suất</div>
+            <svg viewBox="0 0 300 150" width="100%">
+                @for (var i = 0; i < 10; i++)
+                {
+                    var h = 110.0 * bins[i] / maxBin;
+                    var color = i / 10m >= o.NguongCao ? "#0e6b63" : i / 10m >= o.NguongThap ? "#f2b544" : "#8f9aa4";
+                    <rect x="@(10 + i * 28)" y="@(120 - h)" width="22" height="@h" rx="3" fill="@color" />
+                    @:<text x="@(21 + i * 28)" y="@(116 - h)" font-size="9" text-anchor="middle" fill="#6b7785">@(bins[i] > 0 ? bins[i].ToString() : "")</text>
+                    @:<text x="@(21 + i * 28)" y="135" font-size="9" text-anchor="middle" fill="#6b7785">@(i * 10)</text>
+                }
+                <text x="150" y="148" font-size="9" text-anchor="middle" fill="#98a2ad">Xác suất chuyển đổi (%)</text>
+            </svg>
+        </div>
+        @if (moHinh?.HieuSuatKiemTra is { } hs && hs.TryGetValue("nguong_da_chon", out var m))
+        {
+            <div class="card card-pad">
+                <h3>Hiệu suất trên tập kiểm tra</h3>
+                <div class="muted small mb-8">Ngưỡng đã chọn, dữ liệu mô phỏng (mục 3.4.6)</div>
+                <dl class="kv">
+                    @foreach (var (k, v) in m) { <dt>@k</dt><dd>@v.ToString("0.000")</dd> }
+                </dl>
+                <p class="muted small mt-12" style="margin-bottom:0">Điểm dùng để xếp hạng mức ưu tiên; SMOTE làm xác suất đầu ra cao hơn tỉ lệ thật nên không đọc như xác suất tuyệt đối.</p>
+            </div>
+        }
+    </div>
+</div>

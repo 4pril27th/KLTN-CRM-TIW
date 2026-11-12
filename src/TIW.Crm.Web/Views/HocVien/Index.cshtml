@@ -1,0 +1,36 @@
+@model PagedResult<HocVienItem>
+@{
+    ViewData["Title"] = "Học viên";
+    bool cho = ViewBag.Cho;
+    var req = Context.Request;
+}
+<div class="page-head"><div><h1>Học viên</h1><p>Học viên của cơ sở, lớp đang theo học và trạng thái học tập.</p></div></div>
+<nav class="tabs">
+    <a class="@(!cho ? "active" : "")" href="/HocVien">Tất cả</a>
+    <a class="@(cho ? "active" : "")" href="/HocVien?cho=true">Chờ xếp lớp <span class="count">@ViewBag.SoCho</span></a>
+</nav>
+<form method="get" class="filters">
+    <input type="hidden" name="cho" value="@cho.ToString().ToLower()" />
+    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên học viên, mã HV, tên/SĐT khách hàng" style="min-width:300px" />
+    <select name="trangThai" onchange="this.form.submit()"><option value="">Trạng thái: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiHocVien) { <option selected="@((string?)ViewBag.TrangThai == t)">@t</option> }</select>
+    <button class="btn btn-outline" type="submit">Tìm</button>
+</form>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Học viên</th><th>Ngày sinh</th><th>Khách hàng</th><th>Lớp / khóa học</th><th>Trạng thái</th><th class="right">Số khóa</th></tr></thead>
+        <tbody>
+        @foreach (var h in Model.Items)
+        {
+            <tr class="clickable" onclick="location='/HocVien/ChiTiet/@h.MaHocVien'">
+                <td><div class="lead-name">@h.HoTen</div><div class="lead-sub">@h.MaHocVien · @h.GioiTinh</div></td>
+                <td>@Fmt.Ngay(h.NgaySinh)</td><td>@h.TenKhachHang<div class="lead-sub">@h.MaKhachHang</div></td>
+                <td>@h.MaLopHoc @if (h.ChoXepLop) { <span class="badge badge-warn">Chờ xếp lớp</span> }<div class="lead-sub">@h.TenKhoaHoc · KG @Fmt.Ngay(h.NgayBatDau)</div></td>
+                <td><span class="@Fmt.BadgeTrangThai(h.TrangThai)">@h.TrangThai</span></td><td class="right">@h.SoKhoaDaHoc</td>
+            </tr>
+        }
+        @if (Model.Total == 0) { <tr><td colspan="6" class="empty">@(cho ? "Không có học viên chờ xếp lớp." : "Không tìm thấy kết quả phù hợp.")</td></tr> }
+        </tbody>
+    </table>
+    @{ ViewData["PageKey"] = "page"; }
+    <partial name="_Pager" model='PagerModel.Tu(Model, "học viên")' view-data="ViewData" />
+</div>

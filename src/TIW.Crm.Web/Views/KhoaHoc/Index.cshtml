@@ -1,0 +1,33 @@
+@model List<KhoaHoc>
+@{
+    ViewData["Title"] = "Khóa học";
+    var u = User.ToScope();
+    var soLop = (Dictionary<string, int>)ViewBag.SoLop;
+    string? sua = ViewBag.Sua;
+    var dangSua = Model.FirstOrDefault(k => k.MaKhoaHoc == sua);
+}
+<div class="page-head"><div><h1>Khóa học</h1><p>Danh mục khóa học và học phí niêm yết dùng khi tư vấn, báo giá.@(u.LaQuanLy ? "" : " Chế độ tra cứu.")</p></div></div>
+<div class="@(u.LaQuanLy ? "grid-2" : "")">
+    <div class="card">
+        <table class="table">
+            <thead><tr><th>Mã</th><th>Tên khóa học</th><th class="right">Học phí</th><th class="right">Số lớp đã mở</th>@if (u.LaQuanLy) { <th></th> }</tr></thead>
+            <tbody>
+            @foreach (var k in Model)
+            {
+                <tr><td class="muted">@k.MaKhoaHoc</td><td class="strong">@k.TenKhoaHoc</td><td class="right">@Fmt.Tien(k.DonGia)</td><td class="right"><a href="/LopHoc?khoa=@k.MaKhoaHoc&thoiGian=">@soLop.GetValueOrDefault(k.MaKhoaHoc)</a></td>
+                    @if (u.LaQuanLy) { <td class="right"><a class="btn btn-sm btn-outline" href="/KhoaHoc?sua=@k.MaKhoaHoc">Sửa</a></td> }</tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (u.LaQuanLy)
+    {
+        <form method="post" asp-antiforgery="true" action="/KhoaHoc/Luu" class="card">
+            <input type="hidden" name="ma" value="@dangSua?.MaKhoaHoc" />
+            <div class="form-section"><h3 class="mb-16">@(dangSua == null ? "Thêm khóa học" : $"Cập nhật {dangSua.MaKhoaHoc}")</h3>
+                <div class="field mb-16"><label>Tên khóa học <span class="req">*</span></label><input type="text" name="TenKhoaHoc" value="@dangSua?.TenKhoaHoc" maxlength="50" required /></div>
+                <div class="field"><label>Học phí (VNĐ) <span class="req">*</span></label><input type="number" name="DonGia" value="@dangSua?.DonGia.ToString("0")" min="0" step="1000" required /></div></div>
+            <div class="form-actions">@if (dangSua != null) { <a class="btn btn-outline" href="/KhoaHoc">Hủy</a> }<button class="btn btn-primary" type="submit">Lưu</button></div>
+        </form>
+    }
+</div>

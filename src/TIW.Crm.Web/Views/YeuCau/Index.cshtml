@@ -1,0 +1,66 @@
+@model List<YeuCauItem>
+@{
+    ViewData["Title"] = "Yêu cầu hỗ trợ";
+    var u = User.ToScope();
+    var cs = (ChiSoYeuCau)ViewBag.ChiSo;
+    var nv = (List<NguoiDung>)ViewBag.NhanVien;
+    int thang = ViewBag.Thang, nam = ViewBag.Nam;
+    var cot = new[] { (TrangThaiYeuCau.Moi, "#8f9aa4"), (TrangThaiYeuCau.DangXuLy, "#f2b544"), (TrangThaiYeuCau.DaGiaiQuyet, "#0e6b63") };
+}
+<div class="page-head"><div><h1>Theo dõi thắc mắc và khiếu nại của học viên</h1><p>Mục tiêu xử lý trong vòng 3 ngày kể từ lúc ghi nhận.</p></div>
+    @if (u.LaCSKH) { <button class="btn btn-primary" data-open="dlgYeuCau">@Icon.Svg("plus", 16) Ghi nhận yêu cầu mới</button> }</div>
+<div class="kpis">
+    <div class="kpi"><div class="lbl">Yêu cầu mới</div><div class="val">@cs.Moi</div><div class="sub">Chưa có người nhận xử lý</div></div>
+    <div class="kpi"><div class="lbl">Đang xử lý</div><div class="val">@cs.DangXuLy</div><div class="sub">Đang được CSKH theo dõi</div></div>
+    <div class="kpi hl"><div class="lbl">Quá hạn 3 ngày</div><div class="val">@cs.QuaHan</div><div class="sub">Cần ưu tiên xử lý hôm nay</div></div>
+    <div class="kpi"><div class="lbl">Đã giải quyết tháng @thang</div><div class="val">@cs.DaGiaiQuyetThang</div><div class="sub">Thời gian xử lý trung bình @(cs.ThoiGianXuLyTb is { } tb ? tb.ToString("0.0") + " ngày" : "—")</div></div>
+</div>
+<form method="get" class="filters">
+    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tìm theo học viên hoặc nội dung" style="min-width:280px" />
+    <select name="nv" onchange="this.form.submit()"><option value="">Người xử lý: Tất cả</option>@foreach (var n in nv) { <option value="@n.MaNguoiDung" selected="@((string?)ViewBag.Nv == n.MaNguoiDung)">@n.HoTen</option> }</select>
+    <select name="thang" onchange="this.form.submit()">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == thang)">Thời gian: Tháng @t/@nam</option> }</select>
+    <input type="hidden" name="nam" value="@nam" />
+</form>
+<div class="kanban">
+    @foreach (var (tt, mau) in cot)
+    {
+        var ds = Model.Where(y => y.TrangThai == tt).ToList();
+        if (tt == TrangThaiYeuCau.DaGiaiQuyet) ds = ds.OrderByDescending(y => y.NgayGiaiQuyet).ToList();
+        else ds = ds.OrderByDescending(y => y.QuaHan).ThenBy(y => y.NgayTao).ToList();
+        <div class="col">
+            <div class="col-head"><span><span class="dot" style="background:@mau"></span>@tt</span><span class="badge badge-outline">@ds.Count</span></div>
+            @foreach (var y in ds.Take(tt == TrangThaiYeuCau.DaGiaiQuyet ? 12 : 50))
+            {
+                <a class="yc" href="/YeuCau/ChiTiet/@y.MaYeuCau">
+                    <div class="top"><span>@y.MaYeuCau</span><span>@Fmt.NgayNgan(y.NgayTao)</span></div>
+                    <div class="who">@(y.HocVien ?? y.TenKhachHang)</div>
+                    <div class="desc">@y.NoiDung</div>
+                    <div class="foot">
+                        @if (y.TenNguoiXuLy != null) { <span class="chip"><span class="ini">@Fmt.Initials(y.TenNguoiXuLy)</span>@y.TenNguoiXuLy</span> }
+                        else { <span class="chip">— Chưa nhận xử lý</span> }
+                        @if (tt == TrangThaiYeuCau.DaGiaiQuyet) { <span class="text-ok">✓ Trong @(Math.Max(1, y.SoNgay)) ngày</span> }
+                        else if (y.QuaHan) { <span class="warn-text">@Icon.Svg("clock", 12) Đã @y.SoNgay ngày</span> }
+                        else if (tt == TrangThaiYeuCau.Moi && u.LaCSKH) { <span class="text-ok strong">Nhận xử lý ›</span> }
+                        else { <span>Đã @y.SoNgay ngày</span> }
+                    </div>
+                </a>
+            }
+            @if (ds.Count > 12 && tt == TrangThaiYeuCau.DaGiaiQuyet) { <div class="center muted small">và @(ds.Count - 12) yêu cầu khác</div> }
+        </div>
+    }
+</div>
+@if (u.LaCSKH)
+{
+    <dialog id="dlgYeuCau">
+        <form method="post" asp-antiforgery="true" action="/YeuCau/Tao">
+            <div class="dlg-head"><h2>Ghi nhận yêu cầu hỗ trợ mới</h2><button type="button" class="x" data-close>×</button></div>
+            <div class="dlg-body">
+                <div class="field"><label>Khách hàng / học viên <span class="req">*</span></label>
+                    <input type="text" list="dsKh" data-goiy-kh="#ycMaKh" placeholder="Gõ tên học viên, khách hàng hoặc SĐT" required />
+                    <datalist id="dsKh"></datalist><input type="hidden" id="ycMaKh" name="maKhachHang" /></div>
+                <div class="field"><label>Nội dung thắc mắc / khiếu nại <span class="req">*</span></label><textarea name="noiDung" required></textarea></div>
+            </div>
+            <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Lưu yêu cầu</button></div>
+        </form>
+    </dialog>
+}

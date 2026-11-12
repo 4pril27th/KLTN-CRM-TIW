@@ -1,0 +1,8 @@
+@model LopHocInput
+@{ ViewData["Title"] = "Mở lớp mới"; }
+<div class="crumb"><a href="/LopHoc">Lớp học</a> / Mở lớp mới</div>
+<div class="page-head"><div><h1>Mở lớp mới</h1><p>Lớp được tạo tại cơ sở của bạn, sẵn sàng để ghi danh học viên.</p></div></div>
+<form method="post" class="card" style="max-width:760px">
+    <div class="form-section"><partial name="_LopForm" model="Model" /></div>
+    <div class="form-actions"><a class="btn btn-outline" href="/LopHoc">Hủy</a><button class="btn btn-primary" type="submit">Mở lớp</button></div>
+</form>

@@ -1,0 +1,99 @@
+@model Lead
+@{
+    ViewData["Title"] = "Chi tiết lead";
+    var c = Model.ChiTiet!;
+    var lichSu = (List<LichSuChamSoc>)ViewBag.LichSu;
+    var u = User.ToScope();
+    var o = DuDoanOpt.Value;
+    var ketThuc = TrangThaiLead.DaKetThuc(Model.TrangThai);
+    var laChuSo = u.LaTVV && Model.MaNguoiDung == u.MaNguoiDung;
+}
+<div class="crumb"><a href="/Lead">@(u.LaTVV ? "Lead của tôi" : "Lead")</a> / @Model.MaLead</div>
+<div class="page-head">
+    <div><h1>@Model.HoTen <span class="@Fmt.BadgeTrangThai(Model.TrangThai)" style="vertical-align:middle">@Model.TrangThai</span></h1>
+        <p>@Model.MaLead · Tạo @Fmt.NgayGio(Model.NgayTao) · Tư vấn viên @Model.NguoiDung?.HoTen · @Model.CoSo?.TenCoSo</p></div>
+    <div class="row">
+        <a class="btn btn-outline" href="/DuDoan/Lead/@Model.MaLead">@Icon.Svg("target", 16) Điểm dự đoán</a>
+        @if (laChuSo && !ketThuc)
+        {
+            <a class="btn btn-outline" href="/Lead/Sua/@Model.MaLead">@Icon.Svg("edit", 16) Sửa</a>
+            <button class="btn btn-primary" type="button" data-open="dlgTuongTac">Ghi nhận tương tác</button>
+            @if (PipelineRules.CoTheChuyenDoi(Model.TrangThai)) { <a class="btn btn-primary" href="/Lead/ChuyenDoi/@Model.MaLead">Chuyển đổi thành học viên</a> }
+        }
+        else if (u.LaQLCS && !ketThuc)
+        {
+            <a class="btn btn-outline" href="/Lead/Sua/@Model.MaLead">@Icon.Svg("edit", 16) Sửa</a>
+        }
+    </div>
+</div>
+<div class="grid-2">
+    <div class="stack">
+        <div class="card card-pad">
+            <h2 class="mb-16">Thông tin liên hệ & học viên dự kiến</h2>
+            <dl class="kv" style="grid-template-columns:170px 1fr">
+                <dt>Người liên hệ</dt><dd>@Model.HoTen @(Model.GioiTinh != null ? $"({Model.GioiTinh})" : "")</dd>
+                <dt>Số điện thoại</dt><dd>@(laChuSo || u.LaQuanLy ? Fmt.Sdt(Model.SDT) : Fmt.MaskSdt(Model.SDT))</dd>
+                <dt>Email</dt><dd>@(Model.Email ?? "—")</dd>
+                <dt>Học viên dự kiến</dt><dd>@(Model.HoTenHocVien ?? Model.HoTen)</dd>
+                <dt>Ngày sinh học viên</dt><dd>@Fmt.Ngay(Model.NgaySinhHocVien)</dd>
+                <dt>Thời hạn thi dự kiến</dt><dd>@Fmt.Ngay(Model.ThoiHanThi)</dd>
+                <dt>Khách hàng cũ</dt><dd>@(Model.KhachHang != null ? $"{Model.KhachHang.MaKhachHang} - {Model.KhachHang.HoTen}" : "Không")</dd>
+            </dl>
+        </div>
+        <div class="card">
+            <div class="card-head"><h2>Lịch sử chăm sóc (@lichSu.Count)</h2></div>
+            <table class="table">
+                <thead><tr><th>Thời điểm</th><th>Hình thức</th><th>Nội dung</th><th>Kết quả</th><th>Người thực hiện</th></tr></thead>
+                <tbody>
+                @foreach (var h in lichSu)
+                {
+                    <tr><td class="nowrap">@Fmt.NgayGio(h.NgayTuongTac)</td><td>@h.HinhThuc</td><td>@h.NoiDung</td><td><span class="badge badge-outline">@h.KetQua</span></td><td>@h.NguoiDung?.HoTen</td></tr>
+                }
+                @if (lichSu.Count == 0) { <tr><td colspan="5" class="empty">Chưa có tương tác nào.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="stack">
+        <div class="card card-pad">
+            <h3 class="mb-8">Điểm dự đoán</h3>
+            <div class="score-box"><div><div class="big">@Fmt.PhanTram(Model.DiemDuDoan)</div><div class="muted small">@Ui.MucBadge(Model.DiemDuDoan, o)</div></div>
+                <div class="muted small right">Cập nhật<br />@Fmt.NgayGio(Model.NgayDuDoan)<br />@Model.PhienBanModel</div></div>
+        </div>
+        <div class="card card-pad">
+            <h3 class="mb-8">Hồ sơ nhu cầu học (ChiTietLead)</h3>
+            <dl class="kv" style="grid-template-columns:150px 1fr">
+                <dt>Nguồn lead</dt><dd>@c.NguonLead</dd>
+                <dt>Kênh tiếp cận</dt><dd>@(c.KenhTiepCan ?? "Không xác định")</dd>
+                <dt>Đối tượng</dt><dd>@c.DoiTuong</dd>
+                <dt>Band hiện tại</dt><dd>@Fmt.Band(c.BandDiemHienTai)</dd>
+                <dt>Band mục tiêu</dt><dd>@Fmt.Band(c.MucTieuBandDiem)</dd>
+                <dt>Đã test đầu vào</dt><dd>@(c.DaLamTestDauVao ? "Có" : "Chưa")</dd>
+                <dt>Từng là khách hàng</dt><dd>@(c.DaTungLaKhachHang ? "Có" : "Không")</dd>
+                <dt>Tuổi</dt><dd>@(c.Tuoi?.ToString() ?? "—")</dd>
+                <dt>Số ngày đến hạn thi</dt><dd>@(c.SoNgayDenHanThi?.ToString() ?? "—")</dd>
+                <dt>Số lần tương tác</dt><dd>@c.SoLanTuongTac</dd>
+                <dt>Ngày từ tương tác gần nhất</dt><dd>@(c.SoNgayTuLanTuongTacGanNhat?.ToString() ?? "—")</dd>
+                <dt>Ngày từ khi tạo lead</dt><dd>@c.SoNgayTuKhiTaoLead</dd>
+                <dt>Thời điểm quan sát</dt><dd>@Fmt.NgayGio(c.NgayCapNhat) @(ketThuc ? "(đã chốt)" : "")</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+@if (laChuSo && !ketThuc)
+{
+    <dialog id="dlgTuongTac">
+        <form method="post" asp-antiforgery="true" action="/Lead/GhiNhanTuongTac/@Model.MaLead">
+            <div class="dlg-head"><h2>Ghi nhận tương tác · @Model.HoTen</h2><button type="button" class="x" data-close>×</button></div>
+            <div class="dlg-body">
+                <div class="field"><label>Hình thức <span class="req">*</span></label>
+                    <div class="radios">@foreach (var h in DanhMuc.HinhThucTuongTac) { <label><input type="radio" name="HinhThuc" value="@h" required checked="@(h == "Gọi điện")" /> @h</label> }</div></div>
+                <div class="field"><label>Nội dung trao đổi <span class="req">*</span></label><textarea name="NoiDung" required></textarea></div>
+                <div class="field"><label>Kết quả <span class="req">*</span></label>
+                    <input type="text" name="KetQua" list="dsKetQua2" required maxlength="100" />
+                    <datalist id="dsKetQua2">@foreach (var k in DanhMuc.KetQuaGoiY) { <option value="@k"></option> }</datalist></div>
+            </div>
+            <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Lưu tương tác</button></div>
+        </form>
+    </dialog>
+}

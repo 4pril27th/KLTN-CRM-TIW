@@ -1,0 +1,16 @@
+@{ ViewData["Title"] = "Đổi mật khẩu"; }
+<div class="page-head"><div><h1>Đổi mật khẩu</h1><p>Mật khẩu được lưu dưới dạng băm (PBKDF2 kèm muối), không lưu nguyên văn.</p></div></div>
+@if (ViewBag.BatBuoc == true)
+{
+    <div class="notice mb-16">@Icon.Svg("key", 16) <div>Đây là lần đăng nhập đầu tiên hoặc mật khẩu vừa được cấp lại. Vui lòng đổi mật khẩu trước khi sử dụng hệ thống.</div></div>
+}
+@if (ViewBag.Loi is string loi) { <div class="alert alert-err">@loi</div> }
+<form method="post" class="card" style="max-width:520px">
+    <div class="form-section">
+        <div class="field mb-16"><label>Mật khẩu hiện tại <span class="req">*</span></label><input type="password" name="matKhauHienTai" autocomplete="current-password" required /></div>
+        <div class="field mb-16"><label>Mật khẩu mới <span class="req">*</span></label><input type="password" name="matKhauMoi" autocomplete="new-password" required />
+            <div class="hint">Tối thiểu 8 ký tự, gồm cả chữ và số.</div></div>
+        <div class="field"><label>Xác nhận mật khẩu mới <span class="req">*</span></label><input type="password" name="xacNhanMatKhau" autocomplete="new-password" required /></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu mật khẩu mới</button></div>
+</form>

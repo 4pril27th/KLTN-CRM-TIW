@@ -1,0 +1,29 @@
+@model LopHoc
+@{
+    ViewData["Title"] = "Chi tiết lớp học";
+    var u = User.ToScope();
+}
+<div class="crumb"><a href="/LopHoc">Lớp học</a> / @Model.MaLopHoc</div>
+<div class="page-head"><div><h1>Lớp @Model.MaLopHoc · @Model.KhoaHoc?.TenKhoaHoc</h1>
+    <p>@Model.NgayTrongTuan · @Model.CaHoc · khai giảng @Fmt.Ngay(Model.NgayBatDau) · sĩ số @Model.GhiDanhs.Count/@Model.SiSoToiDa</p></div></div>
+<div class="@(u.LaCSKH ? "grid-2b" : "")">
+    <div class="card">
+        <div class="card-head"><h3>Học viên đã ghi danh (@Model.GhiDanhs.Count)</h3></div>
+        <table class="table"><thead><tr><th>Học viên</th><th>Ngày đăng ký</th><th>Thanh toán</th></tr></thead><tbody>
+        @foreach (var g in Model.GhiDanhs.OrderBy(g => g.HocVien?.HoTen))
+        {
+            <tr><td><a class="lead-name" href="/HocVien/ChiTiet/@g.MaHocVien">@g.HocVien?.HoTen</a><div class="lead-sub">@g.MaHocVien · @g.MaGhiDanh</div></td><td>@Fmt.Ngay(g.NgayDangKy)</td>
+                <td><span class="@Fmt.BadgeTrangThai(g.TrangThaiThanhToan)">@g.TrangThaiThanhToan</span></td></tr>
+        }
+        @if (Model.GhiDanhs.Count == 0) { <tr><td colspan="3" class="empty">Chưa có học viên ghi danh.</td></tr> }
+        </tbody></table>
+    </div>
+    @if (u.LaCSKH)
+    {
+        <form method="post" asp-antiforgery="true" action="/LopHoc/Sua/@Model.MaLopHoc" class="card">
+            <div class="form-section"><h3 class="mb-16">Cập nhật thông tin lớp</h3>
+                <partial name="_LopForm" model="new LopHocInput { MaKhoaHoc = Model.MaKhoaHoc, NgayBatDau = Model.NgayBatDau, NgayTrongTuan = Model.NgayTrongTuan, CaHoc = Model.CaHoc, SiSoToiDa = Model.SiSoToiDa }" /></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu</button></div>
+        </form>
+    }
+</div>

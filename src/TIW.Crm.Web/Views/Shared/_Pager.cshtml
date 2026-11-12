@@ -1,0 +1,21 @@
+@model PagerModel
+@{
+    var key = Context.Request.Query.ContainsKey("page") ? "page" : (ViewData["PageKey"] as string ?? "Page");
+    int lo = Math.Max(1, Model.Page - 2), hi = Math.Min(Model.TotalPages, lo + 4);
+    lo = Math.Max(1, hi - 4);
+}
+<div class="pager">
+    <span>Hiển thị @Model.From–@Model.To trên @Model.Total @Model.DonVi</span>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="pages">
+            @if (Model.Page > 1) { <a href="@Ui.PageUrl(Context.Request, Model.Page - 1, key)">‹</a> }
+            @for (var i = lo; i <= hi; i++)
+            {
+                if (i == Model.Page) { <span class="cur">@i</span> }
+                else { <a href="@Ui.PageUrl(Context.Request, i, key)">@i</a> }
+            }
+            @if (Model.Page < Model.TotalPages) { <a href="@Ui.PageUrl(Context.Request, Model.Page + 1, key)">›</a> }
+        </div>
+    }
+</div>

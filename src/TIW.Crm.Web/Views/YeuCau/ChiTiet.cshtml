@@ -1,0 +1,53 @@
+@model YeuCauHoTro
+@{
+    ViewData["Title"] = "Chi tiết yêu cầu hỗ trợ";
+    var u = User.ToScope();
+    var now = Clock.Now;
+    var soNgay = (int)Math.Floor(((Model.NgayGiaiQuyet ?? now) - Model.NgayTao).TotalDays);
+    var mo = Model.TrangThai != TrangThaiYeuCau.DaGiaiQuyet;
+}
+<div class="crumb"><a href="/YeuCau">Yêu cầu hỗ trợ</a> / @Model.MaYeuCau</div>
+<div class="page-head">
+    <div><h1>@Model.MaYeuCau · <span class="@Fmt.BadgeTrangThai(Model.TrangThai)" style="vertical-align:middle">@Model.TrangThai</span></h1>
+        <p>Ghi nhận @Fmt.NgayGio(Model.NgayTao) · @(mo ? $"đã {soNgay} ngày" : $"giải quyết {Fmt.NgayGio(Model.NgayGiaiQuyet)} (sau {soNgay} ngày)") · Phụ trách: @(Model.NguoiDung?.HoTen ?? "chưa có")</p></div>
+    @if (u.LaCSKH && Model.TrangThai == TrangThaiYeuCau.Moi)
+    {
+        <div class="row">
+            @if (Model.LichSuXuLys.Count == 0) { <form method="post" asp-antiforgery="true" action="/YeuCau/Huy/@Model.MaYeuCau" onsubmit="return confirm('Hủy yêu cầu tạo nhầm này?')"><button class="btn btn-danger" type="submit">Hủy (tạo nhầm)</button></form> }
+            <form method="post" asp-antiforgery="true" action="/YeuCau/NhanXuLy/@Model.MaYeuCau"><button class="btn btn-primary" type="submit">Nhận xử lý</button></form>
+        </div>
+    }
+</div>
+@if (mo && soNgay >= 3) { <div class="alert alert-warn">@Icon.Svg("clock", 16) <div>Yêu cầu đã quá hạn xử lý 3 ngày.</div></div> }
+<div class="grid-2b">
+    <div class="stack">
+        <div class="card card-pad">
+            <h3 class="mb-8">Nội dung yêu cầu</h3>
+            <p style="margin:0 0 14px">@Model.NoiDung</p>
+            <dl class="kv"><dt>Khách hàng</dt><dd><a href="/KhachHang/ChiTiet/@Model.MaKhachHang">@Model.KhachHang?.HoTen</a> (@Model.MaKhachHang)</dd>
+                <dt>Học viên</dt><dd>@string.Join(", ", Model.KhachHang?.HocViens.Select(h => h.HoTen) ?? [])</dd>
+                <dt>Số điện thoại</dt><dd>@Fmt.Sdt(Model.KhachHang?.SDT)</dd></dl>
+        </div>
+        @if (u.LaCSKH && mo && Model.TrangThai == TrangThaiYeuCau.DangXuLy)
+        {
+            <form method="post" asp-antiforgery="true" action="/YeuCau/XuLy/@Model.MaYeuCau" class="card">
+                <div class="form-section"><h3 class="mb-16">Cập nhật xử lý</h3>
+                    <div class="field mb-16"><label>Nội dung đã xử lý / hướng xử lý</label><textarea name="noiDung" placeholder="VD: Đã trao đổi với quản lý lớp, đang chờ phương án"></textarea></div>
+                    <div class="field"><label>Trạng thái sau bước này</label>
+                        <div class="radios"><label><input type="radio" name="trangThaiMoi" value="Đang xử lý" checked /> Đang xử lý</label>
+                            <label><input type="radio" name="trangThaiMoi" value="Đã giải quyết" /> Đã giải quyết</label></div></div></div>
+                <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu bước xử lý</button></div>
+            </form>
+        }
+    </div>
+    <div class="card card-pad">
+        <h3 class="mb-16">Lịch sử xử lý</h3>
+        <ul class="timeline">
+            <li><div class="t">Ghi nhận yêu cầu · @Fmt.NgayNgan(Model.NgayTao)</div><div class="d">Trạng thái Mới</div></li>
+            @foreach (var x in Model.LichSuXuLys.OrderBy(x => x.NgayXuLy))
+            {
+                <li><div class="t">@x.TrangThaiMoi · @Fmt.NgayNgan(x.NgayXuLy)</div><div class="d">@x.NoiDung — @x.NguoiDung?.HoTen</div></li>
+            }
+        </ul>
+    </div>
+</div>

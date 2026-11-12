@@ -1,0 +1,28 @@
+@model List<NguoiDung>
+@{
+    ViewData["Title"] = "Người dùng";
+    var u = User.ToScope();
+}
+<div class="page-head"><div><h1>Quản lý người dùng</h1><p>Hồ sơ và tài khoản nhân sự @(u.LaBGD ? "toàn hệ thống" : "của cơ sở"). Tài khoản không bị xóa vật lý để giữ lịch sử công việc.</p></div>
+    <a class="btn btn-primary" href="/NguoiDung/Tao">@Icon.Svg("plus", 16) Tạo hồ sơ & tài khoản</a></div>
+<form method="get" class="filters">
+    <input type="search" name="q" value="@ViewBag.Q" placeholder="Họ tên, tài khoản, SĐT" />
+    <select name="vaiTro" onchange="this.form.submit()"><option value="">Vai trò: Tất cả</option>
+        @foreach (var v in new[] { VaiTroMa.BanGiamDoc, VaiTroMa.QuanLyCoSo, VaiTroMa.TuVanVien, VaiTroMa.Cskh }) { <option value="@v" selected="@((string?)ViewBag.VaiTro == v)">@Fmt.TenVaiTro(v)</option> }</select>
+    <button class="btn btn-outline" type="submit">Tìm</button>
+</form>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Người dùng</th><th>Tài khoản</th><th>Vai trò</th><th>Cơ sở</th><th>Số điện thoại</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var n in Model)
+        {
+            <tr><td><div class="row" style="flex-wrap:nowrap"><span class="avatar" style="width:32px;height:32px;font-size:12px">@Fmt.Initials(n.HoTen)</span><div><div class="lead-name">@n.HoTen</div><div class="lead-sub">@n.MaNguoiDung</div></div></div></td>
+                <td>@n.TaiKhoan @if (n.BatBuocDoiMatKhau) { <span class="badge badge-warn">Chờ đổi MK</span> }</td>
+                <td>@n.VaiTro?.TenVaiTro</td><td>@n.CoSo?.TenCoSo</td><td>@Fmt.Sdt(n.SDT)</td>
+                <td><span class="@Fmt.BadgeTrangThai(n.TrangThai)">@n.TrangThai</span></td>
+                <td class="right">@if (NguoiDungService.VaiTroDuocGan(u).Contains(n.MaVaiTro)) { <a class="btn btn-sm btn-outline" href="/NguoiDung/Sua/@n.MaNguoiDung">Quản lý</a> }</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

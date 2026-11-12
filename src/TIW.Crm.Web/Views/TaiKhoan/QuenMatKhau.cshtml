@@ -1,0 +1,19 @@
+@{ ViewData["Title"] = "Quên mật khẩu"; Layout = "_LayoutTrong"; }
+<h2>Lấy lại mật khẩu</h2>
+<p class="muted mt-8" style="margin-bottom:22px">Nhập số điện thoại đã đăng ký với tài khoản. Hệ thống sẽ gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút) qua số điện thoại này.</p>
+@if (ViewBag.DaGui == true)
+{
+    <div class="alert alert-ok">Nếu số điện thoại thuộc một tài khoản đang hoạt động, liên kết đặt lại mật khẩu đã được gửi tới số đó.</div>
+    @if (ViewBag.LienKetMoPhong is string link)
+    {
+        <div class="notice info mb-16"><div><b>Mô phỏng SMS (môi trường chạy thử):</b><br /><a href="@link">Mở liên kết đặt lại mật khẩu</a></div></div>
+    }
+}
+<form method="post">
+    <div class="field mb-16">
+        <label for="sdt">Số điện thoại đã đăng ký</label>
+        <input type="tel" id="sdt" name="sdt" placeholder="09xx xxx xxx" required />
+    </div>
+    <button class="btn btn-primary btn-block" type="submit">Gửi liên kết đặt lại</button>
+    <p class="center mt-16"><a href="/TaiKhoan/DangNhap">← Quay lại đăng nhập</a></p>
+</form>

@@ -1,0 +1,74 @@
+@model LeadInput
+@{
+    var nguon = (List<string>)ViewBag.Nguon;
+    var tuVan = (List<NguoiDung>)ViewBag.TuVan;
+    var u = User.ToScope();
+    var maLead = ViewData["MaLead"] as string;
+    string? Err(string k) => ViewData.ModelState[k]?.Errors.FirstOrDefault()?.ErrorMessage;
+    string Inv(string k) => Err(k) != null ? "field invalid" : "field";
+    var bands = DanhMuc.Band;
+}
+<div class="form-section">
+    <h3>1. Thông tin liên hệ</h3>
+    <p class="muted">Người mà tư vấn viên sẽ trao đổi trực tiếp (học viên hoặc phụ huynh).</p>
+    <div class="form-grid">
+        <div class="@Inv("HoTen")"><label>Họ tên người liên hệ <span class="req">*</span></label>
+            <input type="text" name="HoTen" value="@Model.HoTen" maxlength="30" required />
+            @if (Err("HoTen") is string e1) { <div class="field-error">@e1</div> }</div>
+        <div class="@Inv("SDT")"><label>Số điện thoại <span class="req">*</span></label>
+            <input type="tel" name="SDT" value="@Model.SDT" required data-check-sdt="@maLead" />
+            <div class="hint" data-sdt-hint>@(Err("SDT") ?? "Số điện thoại là khóa chống trùng lead.")</div></div>
+        <div class="@Inv("Email")"><label>Email</label><input type="email" name="Email" value="@Model.Email" maxlength="100" />
+            @if (Err("Email") is string e2) { <div class="field-error">@e2</div> }</div>
+        <div class="field"><label>Giới tính người liên hệ</label>
+            <select name="GioiTinh"><option value="">—</option>@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinh == g)">@g</option> }</select></div>
+    </div>
+</div>
+<div class="form-section">
+    <h3>2. Học viên dự kiến</h3>
+    <p class="muted">Chỉ nhập họ tên khi học viên khác với người liên hệ.</p>
+    <label class="checkbox mb-16"><input type="checkbox" name="NguoiLienHeLaPhuHuynh" value="true" checked="@Model.NguoiLienHeLaPhuHuynh" data-toggle-target="#khoiHocVien" /> Người liên hệ là phụ huynh, học viên là người khác</label>
+    <input type="hidden" name="NguoiLienHeLaPhuHuynh" value="false" />
+    <div class="form-grid">
+        <div class="@Inv("HoTenHocVien")" id="khoiHocVien" style="@(Model.NguoiLienHeLaPhuHuynh ? "" : "display:none")"><label>Họ tên học viên</label>
+            <input type="text" name="HoTenHocVien" value="@(Model.NguoiLienHeLaPhuHuynh ? Model.HoTenHocVien : "")" maxlength="30" />
+            @if (Err("HoTenHocVien") is string e3) { <div class="field-error">@e3</div> }</div>
+        <div class="@Inv("NgaySinhHocVien")"><label>Ngày sinh học viên</label>
+            <input type="date" name="NgaySinhHocVien" value="@Fmt.Iso(Model.NgaySinhHocVien)" max="@Fmt.Iso(Clock.Now)" data-tuoi />
+            @if (Err("NgaySinhHocVien") is string e4) { <div class="field-error">@e4</div> }</div>
+    </div>
+    <div class="notice mt-12" data-tuoi-canh-bao style="display:none">@Icon.Svg("info", 16) <div data-tuoi-text></div></div>
+</div>
+<div class="form-section">
+    <h3>3. Hồ sơ nhu cầu học</h3>
+    <p class="muted">Các thông tin này giúp hệ thống tính điểm dự đoán khả năng chuyển đổi.</p>
+    <div class="form-grid">
+        <div class="@Inv("NguonLead")"><label>Nguồn lead <span class="req">*</span></label>
+            <select name="NguonLead" required><option value="">Chọn nguồn lead</option>@foreach (var n in nguon) { <option selected="@(Model.NguonLead == n)">@n</option> }</select>
+            @if (Err("NguonLead") is string e5) { <div class="field-error">@e5</div> }</div>
+        <div class="field"><label>Kênh tiếp cận</label>
+            <select name="KenhTiepCan"><option value="">Không xác định</option>@foreach (var k in DanhMuc.KenhTiepCan) { <option selected="@(Model.KenhTiepCan == k)">@k</option> }</select></div>
+        <div class="field full"><label>Đối tượng <span class="req">*</span></label>
+            <div class="radios">@foreach (var d in DanhMuc.DoiTuong) { <label><input type="radio" name="DoiTuong" value="@d" checked="@(Model.DoiTuong == d)" required /> @d</label> }</div></div>
+        <div class="@Inv("BandDiemHienTai")"><label>Band điểm hiện tại</label>
+            <select name="BandDiemHienTai"><option value="">Chưa có</option>@foreach (var b in bands.Where(b => b >= 1)) { <option value="@b.ToString("0.0")" selected="@(Model.BandDiemHienTai == b)">@b.ToString("0.0")</option> }</select></div>
+        <div class="@Inv("MucTieuBandDiem")"><label>Band điểm mục tiêu</label>
+            <select name="MucTieuBandDiem"><option value="">Chưa xác định</option>@foreach (var b in bands.Where(b => b >= 4)) { <option value="@b.ToString("0.0")" selected="@(Model.MucTieuBandDiem == b)">@b.ToString("0.0")</option> }</select></div>
+        <div class="@Inv("ThoiHanThi")"><label>Thời hạn thi dự kiến</label>
+            <input type="date" name="ThoiHanThi" value="@Fmt.Iso(Model.ThoiHanThi)" data-han-thi data-ngay-tao="@Fmt.Iso(ViewData["NgayTao"] as DateTime? ?? Clock.Now)" />
+            <div class="hint" data-han-thi-hint>@(Err("ThoiHanThi") ?? "")</div></div>
+        <div class="field" style="align-self:end"><label class="checkbox"><input type="checkbox" name="DaLamTestDauVao" value="true" checked="@Model.DaLamTestDauVao" /> Lead đã làm bài test đầu vào tại trung tâm</label>
+            <input type="hidden" name="DaLamTestDauVao" value="false" /></div>
+        <div class="field full"><label>Lead đến từ khách hàng cũ (nếu có)</label>
+            <input type="text" list="dsKhachHang" data-goiy-kh="#MaKhachHang" placeholder="Gõ tên hoặc SĐT khách hàng cũ để liên kết" value="@Model.MaKhachHang" />
+            <datalist id="dsKhachHang"></datalist>
+            <input type="hidden" id="MaKhachHang" name="MaKhachHang" value="@Model.MaKhachHang" />
+            <div class="hint">Liên kết với khách hàng đã có giúp hệ thống ghi nhận đặc trưng "Từng là khách hàng".</div></div>
+        @if (!u.LaTVV)
+        {
+            <div class="@Inv("MaNguoiDung") full"><label>Tư vấn viên phụ trách <span class="req">*</span></label>
+                <select name="MaNguoiDung" required><option value="">Chọn tư vấn viên</option>@foreach (var t in tuVan) { <option value="@t.MaNguoiDung" selected="@(Model.MaNguoiDung == t.MaNguoiDung)">@t.HoTen</option> }</select>
+                @if (Err("MaNguoiDung") is string e6) { <div class="field-error">@e6</div> }</div>
+        }
+    </div>
+</div>

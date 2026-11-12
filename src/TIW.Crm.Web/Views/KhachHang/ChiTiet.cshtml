@@ -1,0 +1,92 @@
+@model KhachHang
+@{
+    ViewData["Title"] = "Chi tiết khách hàng";
+    var u = User.ToScope();
+    var triAn = (List<TriAnItem>)ViewBag.TriAn;
+    var ct = (List<HoatDongTriAn>)ViewBag.ChuongTrinh;
+    var yc = (List<YeuCauItem>)ViewBag.YeuCau;
+}
+<div class="crumb"><a href="/KhachHang">Khách hàng</a> / @Model.MaKhachHang</div>
+<div class="page-head">
+    <div><h1>@Model.HoTen <span class="@Fmt.BadgeTrangThai(Model.HangThanhVien)" style="vertical-align:middle">@Model.HangThanhVien</span></h1>
+        <p>@Model.MaKhachHang · @(Model.QuanHeVoiHocVien ?? "—") · @Model.SoKhoaHocDaDK khóa đã đăng ký · khách hàng từ @Fmt.Ngay(Model.NgayDangKyLanDau) @(Model.MaLead != null ? $"· lead gốc {Model.MaLead}" : "· nhập từ dữ liệu cũ")</p></div>
+    @if (u.LaCSKH)
+    {
+        <div class="row"><button class="btn btn-outline" data-open="dlgTriAn">@Icon.Svg("gift", 16) Ghi nhận tri ân</button>
+            <button class="btn btn-primary" data-open="dlgYeuCau">@Icon.Svg("chat", 16) Ghi nhận yêu cầu hỗ trợ</button></div>
+    }
+</div>
+<div class="grid-2b">
+    <div class="stack">
+        @if (u.LaCSKH)
+        {
+            <form method="post" asp-antiforgery="true" action="/KhachHang/Sua/@Model.MaKhachHang" class="card">
+                <div class="form-section"><h3 class="mb-16">Thông tin khách hàng</h3>
+                    <div class="form-grid">
+                        <div class="field"><label>Họ tên</label><input type="text" name="HoTen" value="@Model.HoTen" maxlength="30" required /></div>
+                        <div class="field"><label>Giới tính</label><select name="GioiTinh">@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinh == g)">@g</option> }</select></div>
+                        <div class="field"><label>Số điện thoại</label><input type="tel" name="SDT" value="@Model.SDT" required /></div>
+                        <div class="field"><label>CCCD</label><input type="text" name="CCCD" value="@Model.CCCD" maxlength="12" required /></div>
+                        <div class="field"><label>Quan hệ với học viên</label><select name="QuanHeVoiHocVien"><option value="">—</option>@foreach (var q in new[] { "Bản thân", "Cha", "Mẹ", "Người giám hộ" }) { <option selected="@(Model.QuanHeVoiHocVien == q)">@q</option> }</select></div>
+                        <div class="field"><label>Địa chỉ</label><input type="text" name="DiaChi" value="@Model.DiaChi" maxlength="255" /></div>
+                    </div></div>
+                <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu thông tin</button></div>
+            </form>
+        }
+        else
+        {
+            <div class="card card-pad"><h3 class="mb-16">Thông tin khách hàng</h3>
+                <dl class="kv"><dt>Số điện thoại</dt><dd>@Fmt.MaskSdt(Model.SDT)</dd><dt>Giới tính</dt><dd>@Model.GioiTinh</dd><dt>Địa chỉ</dt><dd>@(Model.DiaChi ?? "—")</dd></dl></div>
+        }
+        <div class="card">
+            <div class="card-head"><h3>Học viên (@Model.HocViens.Count)</h3></div>
+            <table class="table"><thead><tr><th>Học viên</th><th>Ngày sinh</th><th>Lớp hiện tại</th><th>Trạng thái</th></tr></thead><tbody>
+            @foreach (var h in Model.HocViens)
+            {
+                <tr class="clickable" onclick="location='/HocVien/ChiTiet/@h.MaHocVien'"><td class="strong">@h.HoTen <span class="muted small">@h.MaHocVien</span></td><td>@Fmt.Ngay(h.NgaySinh)</td>
+                    <td>@h.MaLopHoc<div class="lead-sub">@h.LopHoc?.KhoaHoc?.TenKhoaHoc</div></td><td><span class="@Fmt.BadgeTrangThai(h.TrangThai)">@h.TrangThai</span></td></tr>
+            }
+            </tbody></table>
+        </div>
+    </div>
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><h3>Lịch sử tri ân (@triAn.Count)</h3></div>
+            <table class="table"><thead><tr><th>Ngày</th><th>Hoạt động</th><th>Nội dung</th><th>Người thực hiện</th></tr></thead><tbody>
+            @foreach (var t in triAn) { <tr><td class="nowrap">@Fmt.Ngay(t.NgayThucHien)</td><td>@t.TenHoatDong</td><td>@t.NoiDung</td><td>@t.TenNguoiThucHien</td></tr> }
+            @if (triAn.Count == 0) { <tr><td colspan="4" class="empty">Chưa có hoạt động tri ân.</td></tr> }
+            </tbody></table>
+        </div>
+        <div class="card">
+            <div class="card-head"><h3>Yêu cầu hỗ trợ (@yc.Count)</h3></div>
+            <table class="table"><thead><tr><th>Yêu cầu</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>
+            @foreach (var y in yc) { <tr class="clickable" onclick="location='/YeuCau/ChiTiet/@y.MaYeuCau'"><td>@y.MaYeuCau · @y.NoiDung</td><td><span class="@Fmt.BadgeTrangThai(y.TrangThai)">@y.TrangThai</span></td><td class="nowrap">@Fmt.Ngay(y.NgayTao)</td></tr> }
+            @if (yc.Count == 0) { <tr><td colspan="3" class="empty">Chưa có yêu cầu hỗ trợ.</td></tr> }
+            </tbody></table>
+        </div>
+    </div>
+</div>
+@if (u.LaCSKH)
+{
+    <dialog id="dlgTriAn">
+        <form method="post" asp-antiforgery="true" action="/TriAn/GhiNhan">
+            <input type="hidden" name="maKhachHang" value="@Model.MaKhachHang" />
+            <div class="dlg-head"><h2>Ghi nhận tri ân · @Model.HoTen</h2><button type="button" class="x" data-close>×</button></div>
+            <div class="dlg-body">
+                <div class="field"><label>Loại hoạt động <span class="req">*</span></label>
+                    <select name="maHoatDong" required>@foreach (var h in ct) { <option value="@h.MaHoatDong">@h.TenHoatDong — @h.DieuKienApDung</option> }</select></div>
+                <div class="field"><label>Ngày thực hiện <span class="req">*</span></label><input type="date" name="ngayThucHien" value="@Fmt.Iso(Clock.Now)" max="@Fmt.Iso(Clock.Now)" required /></div>
+                <div class="field"><label>Nội dung</label><textarea name="noiDung" placeholder="Món quà, mức giảm học phí..."></textarea></div>
+            </div>
+            <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div>
+        </form>
+    </dialog>
+    <dialog id="dlgYeuCau">
+        <form method="post" asp-antiforgery="true" action="/YeuCau/Tao">
+            <input type="hidden" name="maKhachHang" value="@Model.MaKhachHang" />
+            <div class="dlg-head"><h2>Ghi nhận yêu cầu hỗ trợ</h2><button type="button" class="x" data-close>×</button></div>
+            <div class="dlg-body"><div class="field"><label>Nội dung thắc mắc / khiếu nại <span class="req">*</span></label><textarea name="noiDung" required></textarea></div></div>
+            <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Lưu</button></div>
+        </form>
+    </dialog>
+}

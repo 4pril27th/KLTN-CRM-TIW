@@ -1,0 +1,36 @@
+@model List<LopHocItem>
+@{
+    ViewData["Title"] = "Lớp học";
+    var u = User.ToScope();
+    var khoa = (List<KhoaHoc>)ViewBag.KhoaHoc;
+    string? tg = ViewBag.ThoiGian;
+    var req = Context.Request;
+}
+<div class="page-head"><div><h1>Lớp học</h1><p>Các lớp mở theo từng khóa học tại cơ sở, sĩ số hiện tại / tối đa.</p></div>
+    @if (u.LaCSKH) { <a class="btn btn-primary" href="/LopHoc/Tao">@Icon.Svg("plus", 16) Mở lớp mới</a> }</div>
+<nav class="tabs">
+    @foreach (var (k, ten) in new[] { ("sap", "Sắp khai giảng"), ("dang", "Đang học"), ("da", "Đã kết thúc"), ("", "Tất cả") })
+    {
+        <a class="@((tg is null or "tatca" ? "" : tg) == k ? "active" : "")" href="@Ui.Url(req, ("thoiGian", k == "" ? "tatca" : k))">@ten</a>
+    }
+</nav>
+<form method="get" class="filters">
+    <input type="hidden" name="thoiGian" value="@tg" />
+    <select name="khoa" onchange="this.form.submit()"><option value="">Khóa học: Tất cả</option>@foreach (var k in khoa) { <option value="@k.MaKhoaHoc" selected="@((string?)ViewBag.Khoa == k.MaKhoaHoc)">@k.TenKhoaHoc</option> }</select>
+</form>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Lớp</th><th>Khóa học</th><th>Lịch học</th><th>Khai giảng</th><th>Sĩ số</th></tr></thead>
+        <tbody>
+        @foreach (var l in Model)
+        {
+            var day = l.SiSo >= l.SiSoToiDa;
+            <tr class="clickable" onclick="location='/LopHoc/ChiTiet/@l.MaLopHoc'">
+                <td class="strong">@l.MaLopHoc</td><td>@l.TenKhoaHoc</td><td>@l.NgayTrongTuan · @l.CaHoc</td><td>@Fmt.Ngay(l.NgayBatDau)</td>
+                <td><div class="score"><span class="pct">@l.SiSo/@l.SiSoToiDa</span><span class="track"><span class="fill @(day ? "thap" : "")" style="width:@(100 * l.SiSo / Math.Max(1, l.SiSoToiDa))%"></span></span>@if (day) { <span class="badge badge-danger">Đủ sĩ số</span> }</div></td>
+            </tr>
+        }
+        @if (Model.Count == 0) { <tr><td colspan="5" class="empty">Không có lớp học.</td></tr> }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,52 @@
+@model NguoiDungInput
+@{
+    var nd = (NguoiDung)ViewBag.NguoiDung;
+    ViewData["Title"] = "Quản lý người dùng";
+    int soLead = ViewBag.SoLead;
+    var tuVanKhac = (List<NguoiDung>)ViewBag.TuVanKhac;
+    var moi = (TempData["TaiKhoanMoi"] as string)?.Split('|');
+    var u = User.ToScope();
+}
+<div class="crumb"><a href="/NguoiDung">Người dùng</a> / @nd.MaNguoiDung</div>
+<div class="page-head"><div><h1>@nd.HoTen <span class="@Fmt.BadgeTrangThai(nd.TrangThai)" style="vertical-align:middle">@nd.TrangThai</span></h1>
+    <p>@nd.MaNguoiDung · tài khoản <b>@nd.TaiKhoan</b> · @nd.VaiTro?.TenVaiTro · @nd.CoSo?.TenCoSo</p></div></div>
+@if (moi != null)
+{
+    <div class="alert alert-ok">@Icon.Svg("key", 16) <div>Thông tin đăng nhập cấp cho nhân viên (chỉ hiển thị một lần): tài khoản <b>@moi[0]</b> · mật khẩu tạm <b>@moi[1]</b>. Nhân viên sẽ phải đổi mật khẩu khi đăng nhập.</div></div>
+}
+<div class="grid-2" style="grid-template-columns:1fr 360px">
+    <form method="post" asp-antiforgery="true" action="/NguoiDung/Sua/@nd.MaNguoiDung" class="card" novalidate>
+        <div class="form-section"><h3 class="mb-16">Hồ sơ nhân viên</h3><partial name="_Form" model="Model" view-data="ViewData" /></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu hồ sơ</button></div>
+    </form>
+    <div class="stack">
+        @if (nd.MaNguoiDung != u.MaNguoiDung)
+        {
+            <div class="card card-pad">
+                <h3 class="mb-8">Trạng thái tài khoản</h3>
+                @if (nd.TrangThai == TrangThaiNguoiDung.HoatDong)
+                {
+                    <form method="post" asp-antiforgery="true" action="/NguoiDung/TrangThai/@nd.MaNguoiDung" onsubmit="return confirm('Xác nhận thay đổi trạng thái tài khoản?')">
+                        @if (soLead > 0)
+                        {
+                            <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách @soLead lead đang xử lý. Chọn tư vấn viên nhận lại các lead này.</div></div>
+                            <div class="field mb-16"><select name="chuyenLeadCho"><option value="">Giữ nguyên (chuyển sau)</option>@foreach (var t in tuVanKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
+                        }
+                        <div class="row"><button class="btn btn-danger" name="trangThai" value="@TrangThaiNguoiDung.DaKhoa">@Icon.Svg("lock", 14) Khóa tài khoản</button>
+                            <button class="btn btn-outline" name="trangThai" value="@TrangThaiNguoiDung.NgungHoatDong">Vô hiệu hóa (nghỉ việc)</button></div>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-antiforgery="true" action="/NguoiDung/TrangThai/@nd.MaNguoiDung"><button class="btn btn-primary" name="trangThai" value="@TrangThaiNguoiDung.HoatDong">Mở khóa / kích hoạt lại</button></form>
+                }
+                <p class="muted small mt-12" style="margin-bottom:0">Tài khoản bị khóa không đăng nhập được; dữ liệu đã tạo (lead, lịch sử chăm sóc) được giữ nguyên.</p>
+            </div>
+            <div class="card card-pad">
+                <h3 class="mb-8">Mật khẩu</h3>
+                <form method="post" asp-antiforgery="true" action="/NguoiDung/DatLaiMatKhau/@nd.MaNguoiDung" onsubmit="return confirm('Cấp mật khẩu tạm mới cho nhân viên này?')">
+                    <button class="btn btn-outline" type="submit">@Icon.Svg("key", 14) Cấp mật khẩu tạm mới</button></form>
+            </div>
+        }
+    </div>
+</div>

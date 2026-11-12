@@ -1,0 +1,111 @@
+@{
+    var u = User.ToScope();
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var act = ViewContext.RouteData.Values["action"]?.ToString();
+    string A(string c, string? a = null) => ctrl == c && (a == null || act == a) ? "active" : "";
+    var tieuDe = ViewData["Title"] as string ?? "TIW CRM";
+    var tenCoSo = User.FindFirst(CrmClaims.TenCoSo)?.Value ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@tieuDe · TIW CRM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand"><span class="logo">T</span> TIW CRM</div>
+        <nav class="nav">
+            @if (u.LaTVV)
+            {
+                <div class="nav-section">Tư vấn tuyển sinh</div>
+                <a class="@A("TongQuan")" href="/">@Icon.Svg("grid") Tổng quan</a>
+                <a class="@(ctrl == "Lead" && act != "Tao" ? "active" : "")" href="/Lead">@Icon.Svg("users") Lead của tôi</a>
+                <a class="@A("Lead", "Tao")" href="/Lead/Tao">@Icon.Svg("user-plus") Tạo lead mới</a>
+                <a class="@A("DuDoan")" href="/DuDoan">@Icon.Svg("target") Điểm dự đoán</a>
+                <div class="nav-section">Tra cứu</div>
+                <a class="@A("KhachHang")" href="/KhachHang">@Icon.Svg("id") Khách hàng</a>
+                <a class="@A("HocVien")" href="/HocVien">@Icon.Svg("cap") Học viên</a>
+                <a class="@A("KhoaHoc")" href="/KhoaHoc">@Icon.Svg("book") Khóa học</a>
+            }
+            else if (u.LaCSKH)
+            {
+                <div class="nav-section">Chăm sóc khách hàng</div>
+                <a class="@A("TongQuan")" href="/">@Icon.Svg("grid") Tổng quan</a>
+                <a class="@A("YeuCau")" href="/YeuCau">@Icon.Svg("chat") Yêu cầu hỗ trợ</a>
+                <a class="@A("TriAn")" href="/TriAn">@Icon.Svg("gift") Hoạt động tri ân</a>
+                <a class="@A("KhachHang")" href="/KhachHang">@Icon.Svg("id") Khách hàng</a>
+                <div class="nav-section">Quản lý lớp học</div>
+                <a class="@A("HocVien")" href="/HocVien">@Icon.Svg("cap") Học viên</a>
+                <a class="@A("GhiDanh")" href="/GhiDanh">@Icon.Svg("clipboard") Ghi danh</a>
+                <a class="@A("LopHoc")" href="/LopHoc">@Icon.Svg("class") Lớp học</a>
+                <a class="@A("KhoaHoc")" href="/KhoaHoc">@Icon.Svg("book") Khóa học</a>
+            }
+            else
+            {
+                <div class="nav-section">@(u.LaBGD ? "Ban Giám đốc" : "Quản lý cơ sở")</div>
+                <a class="@A("TongQuan")" href="/">@Icon.Svg("grid") Tổng quan</a>
+                <a class="@A("Lead")" href="/Lead">@Icon.Svg("users") @(u.LaBGD ? "Lead toàn hệ thống" : "Lead toàn cơ sở")</a>
+                <a class="@A("BaoCao")" href="/BaoCao">@Icon.Svg("chart") Báo cáo - thống kê</a>
+                <a class="@A("DuDoan")" href="/DuDoan">@Icon.Svg("target") Điểm dự đoán</a>
+                <div class="nav-section">Quản trị danh mục</div>
+                <a class="@A("NguoiDung")" href="/NguoiDung">@Icon.Svg("shield") Người dùng</a>
+                @if (u.LaBGD)
+                {
+                    <a class="@A("DanhMuc", "CoSo")" href="/DanhMuc/CoSo">@Icon.Svg("building") Cơ sở</a>
+                    <a class="@A("DanhMuc", "NguonLead")" href="/DanhMuc/NguonLead">@Icon.Svg("tag") Nguồn lead</a>
+                }
+                <a class="@A("KhoaHoc")" href="/KhoaHoc">@Icon.Svg("book") Khóa học</a>
+                <a class="@A("TriAn", "ChuongTrinh")" href="/TriAn/ChuongTrinh">@Icon.Svg("gift") Chương trình tri ân</a>
+                <div class="nav-section">Tra cứu</div>
+                <a class="@A("KhachHang")" href="/KhachHang">@Icon.Svg("id") Khách hàng</a>
+                <a class="@A("HocVien")" href="/HocVien">@Icon.Svg("cap") Học viên</a>
+                <a class="@A("LopHoc")" href="/LopHoc">@Icon.Svg("class") Lớp học</a>
+                <a class="@A("GhiDanh")" href="/GhiDanh">@Icon.Svg("clipboard") Ghi danh</a>
+                <a class="@A("YeuCau")" href="/YeuCau">@Icon.Svg("chat") Yêu cầu hỗ trợ</a>
+                <a class="@(ctrl == "TriAn" && act == "Index" ? "active" : "")" href="/TriAn">@Icon.Svg("gift") Lịch sử tri ân</a>
+            }
+        </nav>
+        <div class="user-card">
+            <a class="avatar" href="/TaiKhoan/DoiMatKhau" title="Đổi mật khẩu">@Fmt.Initials(u.HoTen)</a>
+            <div>
+                <div class="name">@u.HoTen</div>
+                <div class="role">@Fmt.TenVaiTro(u.VaiTro) · @tenCoSo.Replace("The IELTS Workshop ", "")</div>
+            </div>
+            <form method="post" asp-antiforgery="true" action="/TaiKhoan/DangXuat"><button type="submit" title="Đăng xuất">@Icon.Svg("logout")</button></form>
+        </div>
+    </aside>
+    <div class="main">
+        <header class="topbar">
+            <div class="title">@tieuDe</div>
+            @if (u.LaTVV || u.LaQuanLy)
+            {
+                <form class="search" action="/Lead" method="get">
+                    @Icon.Svg("search", 16)
+                    <input type="search" name="Q" placeholder="Tìm lead theo tên hoặc số điện thoại" value="@Context.Request.Query["Q"]" />
+                </form>
+            }
+            else
+            {
+                <form class="search" action="/KhachHang" method="get">
+                    @Icon.Svg("search", 16)
+                    <input type="search" name="q" placeholder="Tìm khách hàng, học viên, số điện thoại" value="@Context.Request.Query["q"]" />
+                </form>
+            }
+            @await Component.InvokeAsync("ThongBao")
+        </header>
+        <main class="content">
+            @await Html.PartialAsync("_Alerts")
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

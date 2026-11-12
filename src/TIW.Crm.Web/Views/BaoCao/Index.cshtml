@@ -1,0 +1,114 @@
+@{
+    ViewData["Title"] = "Báo cáo - thống kê";
+    string loai = ViewBag.Loai;
+    var ky = (KyBaoCao)ViewBag.Ky;
+    var dsCoSo = (List<CoSo>)ViewBag.DsCoSo;
+    var u = User.ToScope();
+    var ngayLap = Clock.Now;
+    string So(decimal v) => Fmt.So(v);
+    var tenMau = loai switch { "bc02" => "BC-02", "bc03" => "BC-03", _ => "BC-01" };
+}
+<div class="page-head no-print">
+    <div><h1>Báo cáo - thống kê</h1><p>Số liệu tổng hợp tự động từ hệ thống theo thời gian thực.</p></div>
+    <button class="btn btn-outline" onclick="window.print()">@Icon.Svg("print", 16) In / Lưu PDF</button>
+</div>
+<nav class="tabs no-print">
+    <a class="@(loai == "bc01" ? "active" : "")" href="@Ui.Url(Context.Request, ("loai", "bc01"))">BC_01 Tiếp nhận & chuyển đổi lead</a>
+    <a class="@(loai == "bc02" ? "active" : "")" href="@Ui.Url(Context.Request, ("loai", "bc02"))">BC_02 Kết quả tư vấn viên</a>
+    <a class="@(loai == "bc03" ? "active" : "")" href="@Ui.Url(Context.Request, ("loai", "bc03"))">BC_03 Dự đoán theo mức điểm</a>
+</nav>
+<form method="get" class="filters no-print">
+    <input type="hidden" name="loai" value="@loai" />
+    <select name="thang">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == ky.Thang)">Tháng @t</option> }</select>
+    <select name="nam">@for (var n = 2025; n <= Clock.Now.Year; n++) { <option value="@n" selected="@(n == ky.Nam)">@n</option> }</select>
+    @if (u.LaBGD)
+    {
+        <select name="coSo"><option value="">Toàn hệ thống</option>@foreach (var c in dsCoSo) { <option value="@c.MaCoSo" selected="@((string?)ViewBag.CoSo == c.MaCoSo)">@c.TenCoSo</option> }</select>
+    }
+    <button class="btn btn-primary" type="submit">Xem báo cáo</button>
+</form>
+
+@{
+    void Head(string tenDonVi, string tieuDe, string donVi)
+    {
+        <div class="rh"><div><b>Đơn vị:</b> The IELTS Workshop<br /><b>Địa chỉ:</b> @tenDonVi.Replace("The IELTS Workshop ", "Cơ sở ")</div>
+            <div class="r"><b>Mẫu số @tenMau – CRM</b><br /><i>(Xuất từ Hệ thống quản lý quan hệ khách hàng<br />The IELTS Workshop)</i></div></div>
+        <h2>@tieuDe</h2>
+        <div class="sub">@ky.Ten (tính đến ngày @ngayLap.ToString("dd/MM/yyyy"))</div>
+        <div class="unit">Đơn vị tính: @donVi</div>
+    }
+    void Sign()
+    {
+        <p class="center mt-12" style="font-style:italic;font-size:12.5px">Lập, ngày @ngayLap.Day tháng @ngayLap.Month năm @ngayLap.Year</p>
+        <div class="sign"><div><b>Người lập biểu</b><br /><i>(Ký, họ tên)</i></div><div><b>Trưởng bộ phận tuyển sinh</b><br /><i>(Ký, họ tên)</i></div><div><b>Ban giám đốc</b><br /><i>(Ký, họ tên, đóng dấu)</i></div></div>
+    }
+}
+<div class="report">
+@if (Model is BaoCao01 b1)
+{
+    Head(b1.TenDonVi, "BÁO CÁO TÌNH HÌNH TIẾP NHẬN VÀ CHUYỂN ĐỔI LEAD", "lead");
+    <table>
+        <thead><tr><th>CHỈ TIÊU</th><th>MÃ SỐ</th><th>@ky.Ten.ToUpper()</th><th>@ky.Truoc.Ten.ToUpper()</th></tr>
+            <tr><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td></tr></thead>
+        <tbody>
+            <tr class="sec"><td colspan="4">I. TIẾP NHẬN LEAD</td></tr>
+            @foreach (var d in b1.TiepNhan) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            <tr class="sec"><td colspan="4">II. TRẠNG THÁI XỬ LÝ HIỆN TẠI</td></tr>
+            @foreach (var d in b1.TrangThai) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            <tr class="sec"><td colspan="4">III. CHỈ SỐ HIỆU QUẢ</td></tr>
+            @foreach (var d in b1.HieuQua) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+        </tbody>
+    </table>
+    Sign();
+    <div class="note"><b><i>Ghi chú:</i></b><br />
+        <i>(1) Lead được thống kê theo ngày tạo trong kỳ; trạng thái là trạng thái trong quy trình tư vấn tại thời điểm lập báo cáo.</i><br />
+        <i>(2) Chỉ tiêu mã số 200 phải bằng chỉ tiêu mã số 100.</i><br />
+        <i>(3) Lead của tháng trước đã kết thúc quy trình tư vấn nên phần lớn ở trạng thái Đã chuyển đổi hoặc Rời bỏ.</i></div>
+}
+else if (Model is BaoCao02 b2)
+{
+    Head(b2.TenDonVi, "BÁO CÁO KẾT QUẢ LÀM VIỆC CỦA TƯ VẤN VIÊN", "lead, lần tương tác");
+    <table>
+        <thead><tr><th>STT</th><th>TƯ VẤN VIÊN</th><th>LEAD ĐƯỢC PHÂN</th><th>SỐ LẦN TƯƠNG TÁC</th><th>ĐÃ CHUYỂN ĐỔI</th><th>TỶ LỆ CHUYỂN ĐỔI T@(ky.Thang) (%)</th><th>TỶ LỆ CHUYỂN ĐỔI T@(ky.Truoc.Thang) (%)</th><th>QUÁ @b2.SoNgayQuaHan NGÀY CHƯA TƯƠNG TÁC</th></tr>
+            <tr><td class="c">A</td><td class="c">B</td><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4 = 3/1</td><td class="c">5</td><td class="c">6</td></tr></thead>
+        <tbody>
+        @foreach (var d in b2.Dong)
+        {
+            <tr><td class="c">@d.Stt</td><td>@d.HoTen</td><td class="n">@d.LeadDuocPhan</td><td class="n">@d.SoLanTuongTac</td><td class="n">@d.DaChuyenDoi</td><td class="n">@So(d.TyLe)</td><td class="n">@So(d.TyLeKyTruoc)</td><td class="n">@d.QuaHan</td></tr>
+        }
+        <tr class="b"><td colspan="2">TỔNG CỘNG</td><td class="n">@b2.Tong.LeadDuocPhan</td><td class="n">@b2.Tong.SoLanTuongTac</td><td class="n">@b2.Tong.DaChuyenDoi</td><td class="n">@So(b2.Tong.TyLe)</td><td class="n">@So(b2.Tong.TyLeKyTruoc)</td><td class="n">@b2.Tong.QuaHan</td></tr>
+        </tbody>
+    </table>
+    Sign();
+    <div class="note"><b><i>Ghi chú:</i></b><br />
+        <i>(1) Lead tính theo tư vấn viên đang phụ trách tại thời điểm lập báo cáo, lead được tạo trong kỳ.</i><br />
+        <i>(2) Tỷ lệ chuyển đổi = số lead đã chuyển đổi / số lead được phân × 100. Số lần tương tác tính các tương tác thực hiện trong kỳ.</i><br />
+        <i>(3) Quá @b2.SoNgayQuaHan ngày chưa tương tác: lead chưa chuyển đổi, chưa rời bỏ và lần tương tác gần nhất cách ngày lập báo cáo trên @b2.SoNgayQuaHan ngày.</i></div>
+}
+else if (Model is BaoCao03 b3)
+{
+    Head(b3.TenDonVi, "BÁO CÁO KẾT QUẢ DỰ ĐOÁN KHẢ NĂNG CHUYỂN ĐỔI THEO MỨC ĐIỂM", "lead");
+    <table>
+        <thead><tr><th>CHỈ TIÊU</th><th>MÃ SỐ</th><th>SỐ LEAD</th><th>ĐÃ CHUYỂN ĐỔI</th><th>TỶ LỆ CHUYỂN ĐỔI THỰC TẾ (%)</th></tr>
+            <tr><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td><td class="c">5</td></tr></thead>
+        <tbody>
+            <tr class="sec"><td colspan="5">I. PHÂN BỔ LEAD THEO MỨC ĐIỂM DỰ ĐOÁN</td></tr>
+            @foreach (var d in b3.PhanBo) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@d.SoLead</td><td class="n">@d.DaChuyenDoi</td><td class="n">@(d.TyLeThucTe is { } t ? So(t) : "—")</td></tr> }
+            <tr class="b"><td>@b3.Tong.Ten</td><td class="c">100</td><td class="n">@b3.Tong.SoLead</td><td class="n">@b3.Tong.DaChuyenDoi</td><td class="n">@(b3.Tong.TyLeThucTe is { } tt ? So(tt) : "—")</td></tr>
+            <tr class="sec"><td colspan="5">II. LEAD MỨC CAO CẦN THEO DÕI</td></tr>
+            <tr><td>1. Đang tư vấn hoặc đã hẹn test</td><td class="c"><b>210</b></td><td class="n">@b3.CaoDangTheoDoi</td><td></td><td></td></tr>
+            <tr><td>2. Đã rời bỏ</td><td class="c"><b>220</b></td><td class="n">@b3.CaoRoiBo</td><td></td><td></td></tr>
+            <tr><td>3. Quá 3 ngày chưa tương tác (trong số lead đang tư vấn)</td><td class="c"><b>230</b></td><td class="n">@b3.CaoQuaHan</td><td></td><td></td></tr>
+            <tr class="sec"><td colspan="5">III. THÔNG TIN MÔ HÌNH DỰ ĐOÁN</td></tr>
+            <tr><td>1. Phiên bản mô hình đang sử dụng</td><td class="c"><b>310</b></td><td colspan="3" class="c">@(b3.PhienBanModel ?? "—")</td></tr>
+            <tr><td>2. Lịch cập nhật điểm</td><td class="c"><b>320</b></td><td colspan="3" class="c">@b3.LichCapNhat</td></tr>
+            <tr><td>3. Thời điểm cập nhật gần nhất</td><td class="c"><b>330</b></td><td colspan="3" class="c">@(b3.CapNhatGanNhat?.ToString("HH:mm 'ngày' dd/MM/yyyy") ?? "—")</td></tr>
+        </tbody>
+    </table>
+    Sign();
+    <div class="note"><b><i>Ghi chú:</i></b><br />
+        <i>(1) Mức điểm: Cao từ @Fmt.PhanTram(b3.NguongCao), Trung bình từ @Fmt.PhanTram(b3.NguongThap) đến dưới @Fmt.PhanTram(b3.NguongCao), Thấp dưới @Fmt.PhanTram(b3.NguongThap) (ngưỡng cấu hình trong hệ thống). Mức xét theo điểm dự đoán mới nhất đã lưu của lead (lead đã kết thúc: điểm tại thời điểm chốt kết quả).</i><br />
+        <i>(2) Lead mức cao: 210 + 220 + lead mức cao đã chuyển đổi = mã số 110.</i><br />
+        <i>(3) Lead mới tạo vẫn đang được tư vấn nên tỷ lệ thực tế có thể còn tăng thêm.</i></div>
+}
+</div>

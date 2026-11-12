@@ -1,0 +1,16 @@
+@if (TempData["ok"] is string ok)
+{
+    <div class="alert alert-ok">@Icon.Svg("check", 16) <div>@ok</div></div>
+}
+@if (TempData["err"] is string err)
+{
+    <div class="alert alert-err">@Icon.Svg("alert", 16) <div>@err</div></div>
+}
+@if (TempData["warn"] is string warn)
+{
+    <div class="alert alert-warn">@Icon.Svg("info", 16) <div>@warn</div></div>
+}
+@if (!ViewData.ModelState.IsValid && ViewData.ModelState[""] is { } goc && goc.Errors.Count > 0)
+{
+    <div class="alert alert-err">@Icon.Svg("alert", 16) <div>@goc.Errors[0].ErrorMessage</div></div>
+}

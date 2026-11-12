@@ -1,0 +1,72 @@
+@model List<TriAnItem>
+@{
+    ViewData["Title"] = "Hoạt động tri ân";
+    var u = User.ToScope();
+    var cs = (ChiSoTriAn)ViewBag.ChiSo;
+    var ct = (List<HoatDongTriAn>)ViewBag.ChuongTrinh;
+    var can = (List<CanTriAn>)ViewBag.CanTriAn;
+    string? hd = ViewBag.Hd;
+    var now = Clock.Now;
+    var tang = cs.HoatDongThang - cs.HoatDongThangTruoc;
+}
+<div class="page-head"><div><h1>Quản lý hoạt động tri ân học viên</h1><p>Ghi nhận và theo dõi các hoạt động giữ gắn kết với học viên đang học và đã hoàn thành khóa.</p></div>
+    @if (u.LaCSKH) { <button class="btn btn-primary" data-open="dlgTriAn">@Icon.Svg("plus", 16) Ghi nhận hoạt động</button> }</div>
+<div class="kpis">
+    <div class="kpi"><div class="lbl">Hoạt động tháng @now.Month</div><div class="val">@cs.HoatDongThang</div><div class="sub">@(tang >= 0 ? "Tăng" : "Giảm") @Math.Abs(tang) so với tháng @(now.AddMonths(-1).Month)</div></div>
+    <div class="kpi hl"><div class="lbl">Sinh nhật trong 7 ngày tới</div><div class="val">@cs.SinhNhatSapToi</div><div class="sub">@cs.SinhNhatChuaCoQua học viên chưa có quà</div></div>
+    <div class="kpi"><div class="lbl">Khách hàng thân thiết và VIP</div><div class="val">@cs.ThanThietVaVip</div><div class="sub">Trên tổng @cs.TongKhachHang khách hàng</div></div>
+    <div class="kpi"><div class="lbl">Chưa tri ân quá @cs.SoNgayDinhKy ngày</div><div class="val">@cs.ChuaTriAnQuaHan</div><div class="sub">Ưu tiên nhóm thân thiết và VIP</div></div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-head"><h2>Hoạt động đã thực hiện</h2>
+            <form method="get"><select name="hd" onchange="this.form.submit()" style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;font:inherit">
+                <option value="">Loại hoạt động: Tất cả</option>@foreach (var h in ct) { <option value="@h.MaHoatDong" selected="@(hd == h.MaHoatDong)">@h.TenHoatDong</option> }</select></form></div>
+        <table class="table">
+            <thead><tr><th>Khách hàng / học viên</th><th>Loại hoạt động</th><th>Nội dung</th><th>Ngày thực hiện</th><th>Người thực hiện</th></tr></thead>
+            <tbody>
+            @foreach (var t in Model)
+            {
+                <tr><td><a class="lead-name" href="/KhachHang/ChiTiet/@t.MaKhachHang">@(t.HocVien ?? t.TenKhachHang)</a> <span class="@Fmt.BadgeTrangThai(t.HangThanhVien)">@t.HangThanhVien</span>
+                        @if (t.HocVien != null && t.HocVien != t.TenKhachHang) { <div class="lead-sub">KH: @t.TenKhachHang</div> }</td>
+                    <td><span class="badge badge-outline">@t.TenHoatDong</span></td><td>@t.NoiDung</td><td class="nowrap">@Fmt.Ngay(t.NgayThucHien)</td><td>@t.TenNguoiThucHien</td></tr>
+            }
+            @if (Model.Count == 0) { <tr><td colspan="5" class="empty">Chưa có hoạt động.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+    <div class="card">
+        <div class="card-head"><h3>Cần tri ân sắp tới</h3></div>
+        <div class="card-body">
+            @foreach (var c in can)
+            {
+                <div class="row" style="padding:9px 0;border-bottom:1px solid var(--border-2);flex-wrap:nowrap">
+                    <span style="color:var(--brand)">@Icon.Svg(c.LyDo.StartsWith("Sinh") ? "gift" : c.LyDo.StartsWith("Hoàn") ? "check" : "clock", 16)</span>
+                    <div class="grow"><div class="strong">@(c.TenHocVien ?? c.TenKhachHang)</div><div class="muted small">@c.TenHoatDong · @c.LyDo</div>
+                        <span class="@Fmt.BadgeTrangThai(c.HangThanhVien)">@c.HangThanhVien</span></div>
+                    @if (u.LaCSKH) { <button type="button" class="btn btn-sm btn-outline" data-open="dlgTriAn" data-kh="@c.MaKhachHang · @c.TenKhachHang" data-hd="@c.MaHoatDong">Ghi nhận</button> }
+                </div>
+            }
+            @if (can.Count == 0) { <div class="muted">Không có khách hàng đến hạn tri ân.</div> }
+            <p class="muted small mt-12" style="margin-bottom:0">Danh sách ưu tiên theo ngày đến hạn, sau đó theo hạng thành viên.</p>
+        </div>
+    </div>
+</div>
+@if (u.LaCSKH)
+{
+    <dialog id="dlgTriAn" data-prefill-kh="@Context.Request.Query["ghiNhan"]" data-prefill-hd="@Context.Request.Query["chuongTrinh"]">
+        <form method="post" asp-antiforgery="true" action="/TriAn/GhiNhan">
+            <div class="dlg-head"><h2>Ghi nhận hoạt động tri ân</h2><button type="button" class="x" data-close>×</button></div>
+            <div class="dlg-body">
+                <div class="field"><label>Khách hàng <span class="req">*</span></label>
+                    <input type="text" list="dsKhTa" data-goiy-kh="#taMaKh" placeholder="Gõ tên học viên, khách hàng hoặc SĐT" required data-kh-input />
+                    <datalist id="dsKhTa"></datalist><input type="hidden" id="taMaKh" name="maKhachHang" /></div>
+                <div class="field"><label>Loại hoạt động <span class="req">*</span></label>
+                    <select name="maHoatDong" required data-hd-input>@foreach (var h in ct.Where(h => h.TrangThai == "Đang áp dụng")) { <option value="@h.MaHoatDong">@h.TenHoatDong — @h.DieuKienApDung</option> }</select></div>
+                <div class="field"><label>Ngày thực hiện <span class="req">*</span></label><input type="date" name="ngayThucHien" value="@Fmt.Iso(now)" max="@Fmt.Iso(now)" required /></div>
+                <div class="field"><label>Nội dung</label><textarea name="noiDung" placeholder="Món quà, mức giảm học phí, nội dung thư..."></textarea></div>
+            </div>
+            <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Lưu hoạt động</button></div>
+        </form>
+    </dialog>
+}

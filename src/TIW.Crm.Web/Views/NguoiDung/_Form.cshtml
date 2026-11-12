@@ -1,0 +1,34 @@
+@model NguoiDungInput
+@{
+    var u = User.ToScope();
+    var dsCoSo = (List<CoSo>)ViewBag.DsCoSo;
+    var dsVaiTro = (string[])ViewBag.DsVaiTro;
+    bool taoMoi = ViewData["TaoMoi"] is true;
+    string? Err(string k) => ViewData.ModelState[k]?.Errors.FirstOrDefault()?.ErrorMessage;
+    string Cls(string k) => Err(k) != null ? "field invalid" : "field";
+}
+<div class="form-grid">
+    <div class="@Cls("HoTen")"><label>Họ tên <span class="req">*</span></label><input type="text" name="HoTen" value="@Model.HoTen" maxlength="30" required @(taoMoi ? "data-goiy-tk" : "") />
+        @if (Err("HoTen") is string e1) { <div class="field-error">@e1</div> }</div>
+    <div class="field"><label>Giới tính <span class="req">*</span></label><select name="GioiTinh" required><option value="">—</option>@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinh == g)">@g</option> }</select></div>
+    <div class="@Cls("NgaySinh")"><label>Ngày sinh <span class="req">*</span></label><input type="date" name="NgaySinh" value="@Fmt.Iso(Model.NgaySinh)" required />
+        @if (Err("NgaySinh") is string e2) { <div class="field-error">@e2</div> }</div>
+    <div class="@Cls("CCCD")"><label>CCCD <span class="req">*</span></label><input type="text" name="CCCD" value="@Model.CCCD" maxlength="12" inputmode="numeric" required />
+        @if (Err("CCCD") is string e3) { <div class="field-error">@e3</div> }</div>
+    <div class="@Cls("SDT")"><label>Số điện thoại <span class="req">*</span></label><input type="tel" name="SDT" value="@Model.SDT" required />
+        @if (Err("SDT") is string e4) { <div class="field-error">@e4</div> }</div>
+    <div class="@Cls("DiaChi")"><label>Địa chỉ <span class="req">*</span></label><input type="text" name="DiaChi" value="@Model.DiaChi" maxlength="255" required /></div>
+    <div class="@Cls("MaVaiTro")"><label>Vai trò <span class="req">*</span></label>
+        <select name="MaVaiTro" required>@foreach (var v in dsVaiTro) { <option value="@v" selected="@(Model.MaVaiTro == v)">@Fmt.TenVaiTro(v)</option> }</select>
+        @if (Err("MaVaiTro") is string e5) { <div class="field-error">@e5</div> }</div>
+    <div class="field"><label>Cơ sở <span class="req">*</span></label>
+        @if (u.LaBGD) { <select name="MaCoSo" required>@foreach (var c in dsCoSo) { <option value="@c.MaCoSo" selected="@(Model.MaCoSo == c.MaCoSo)">@c.TenCoSo</option> }</select> }
+        else { <input type="text" value="@dsCoSo.FirstOrDefault(c => c.MaCoSo == u.MaCoSo)?.TenCoSo" disabled /> }</div>
+    @if (taoMoi)
+    {
+        <div class="@Cls("TaiKhoan")"><label>Tên tài khoản</label><input type="text" name="TaiKhoan" value="@Model.TaiKhoan" maxlength="20" data-tk placeholder="Tự sinh từ họ tên" />
+            <div class="hint">@(Err("TaiKhoan") ?? "Để trống để hệ thống tự sinh từ họ tên.")</div></div>
+        <div class="@Cls("MatKhauTam")"><label>Mật khẩu tạm</label><input type="text" name="MatKhauTam" value="@Model.MatKhauTam" placeholder="Để trống để hệ thống tự sinh" />
+            <div class="hint">@(Err("MatKhauTam") ?? "Người dùng bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.")</div></div>
+    }
+</div>

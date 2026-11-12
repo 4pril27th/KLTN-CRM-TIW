@@ -1,0 +1,30 @@
+@model PagedResult<KhachHangItem>
+@{
+    ViewData["Title"] = "Khách hàng";
+    var u = User.ToScope();
+}
+<div class="page-head"><div><h1>Khách hàng</h1><p>Người ra quyết định và chi trả học phí (học viên từ 18 tuổi hoặc người giám hộ).@(u.LaCSKH ? "" : " Chế độ tra cứu.")</p></div></div>
+<form method="get" class="filters">
+    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên, SĐT, CCCD, mã KH, tên học viên" style="min-width:300px" />
+    <select name="hang" onchange="this.form.submit()"><option value="">Hạng thành viên: Tất cả</option>@foreach (var h in DanhMuc.HangThanhVien) { <option selected="@((string?)ViewBag.Hang == h)">@h</option> }</select>
+    <button class="btn btn-outline" type="submit">Tìm</button>
+</form>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Khách hàng</th><th>Quan hệ</th><th>Học viên</th><th>Hạng</th><th class="right">Khóa đã ĐK</th><th>Đăng ký lần đầu</th></tr></thead>
+        <tbody>
+        @foreach (var k in Model.Items)
+        {
+            <tr class="clickable" onclick="location='/KhachHang/ChiTiet/@k.MaKhachHang'">
+                <td><div class="lead-name">@k.HoTen</div><div class="lead-sub">@k.MaKhachHang · @Fmt.MaskSdt(k.SDT)</div></td>
+                <td>@(k.QuanHe ?? "—")</td><td>@k.HocVien</td>
+                <td><span class="@Fmt.BadgeTrangThai(k.HangThanhVien)">@k.HangThanhVien</span></td>
+                <td class="right">@k.SoKhoaHocDaDK</td><td class="muted">@Fmt.Ngay(k.NgayDangKyLanDau)</td>
+            </tr>
+        }
+        @if (Model.Total == 0) { <tr><td colspan="6" class="empty">Không tìm thấy kết quả phù hợp.</td></tr> }
+        </tbody>
+    </table>
+    @{ ViewData["PageKey"] = "page"; }
+    <partial name="_Pager" model='PagerModel.Tu(Model, "khách hàng")' view-data="ViewData" />
+</div>

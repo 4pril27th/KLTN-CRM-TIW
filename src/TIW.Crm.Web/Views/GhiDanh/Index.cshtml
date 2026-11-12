@@ -1,0 +1,59 @@
+@model PagedResult<GhiDanhItem>
+@{
+    ViewData["Title"] = "Ghi danh";
+    var u = User.ToScope();
+    var lop = ViewBag.LopConCho as List<LopConCho> ?? [];
+}
+<div class="page-head"><div><h1>Ghi danh</h1><p>Tình trạng đăng ký của học viên vào từng lớp và trạng thái thanh toán của mỗi lượt ghi danh.</p></div>
+    @if (u.LaCSKH) { <button class="btn btn-primary" data-open="dlgGhiDanh">@Icon.Svg("plus", 16) Ghi danh mới</button> }</div>
+<form method="get" class="filters">
+    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên/mã học viên, mã ghi danh" />
+    <input type="text" name="lop" value="@ViewBag.Lop" placeholder="Mã lớp" style="min-width:110px" />
+    <select name="thanhToan" onchange="this.form.submit()"><option value="">Thanh toán: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiThanhToan) { <option selected="@((string?)ViewBag.ThanhToan == t)">@t</option> }</select>
+    <button class="btn btn-outline" type="submit">Tìm</button>
+</form>
+<div class="card">
+    <table class="table">
+        <thead><tr><th>Mã</th><th>Học viên</th><th>Lớp / khóa học</th><th>Ngày đăng ký</th><th class="right">Học phí</th><th>Thanh toán</th></tr></thead>
+        <tbody>
+        @foreach (var g in Model.Items)
+        {
+            <tr>
+                <td class="muted">@g.MaGhiDanh</td>
+                <td><a class="lead-name" href="/HocVien/ChiTiet/@g.MaHocVien">@g.TenHocVien</a><div class="lead-sub">@g.MaHocVien</div></td>
+                <td><a href="/LopHoc/ChiTiet/@g.MaLopHoc">@g.MaLopHoc</a><div class="lead-sub">@g.TenKhoaHoc · KG @Fmt.Ngay(g.NgayBatDau)</div></td>
+                <td>@Fmt.Ngay(g.NgayDangKy)</td><td class="right">@Fmt.Tien(g.DonGia)</td>
+                <td>
+                    @if (u.LaCSKH)
+                    {
+                        <form method="post" asp-antiforgery="true" action="/GhiDanh/ThanhToan/@g.MaGhiDanh">
+                            <select name="trangThai" onchange="this.form.submit()" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font:inherit">
+                                @foreach (var t in DanhMuc.TrangThaiThanhToan) { <option selected="@(g.TrangThaiThanhToan == t)">@t</option> }
+                            </select>
+                        </form>
+                    }
+                    else { <span class="@Fmt.BadgeTrangThai(g.TrangThaiThanhToan)">@g.TrangThaiThanhToan</span> }
+                </td>
+            </tr>
+        }
+        @if (Model.Total == 0) { <tr><td colspan="6" class="empty">Không có lượt ghi danh phù hợp.</td></tr> }
+        </tbody>
+    </table>
+    @{ ViewData["PageKey"] = "page"; }
+    <partial name="_Pager" model='PagerModel.Tu(Model, "lượt ghi danh")' view-data="ViewData" />
+</div>
+@if (u.LaCSKH)
+{
+    <dialog id="dlgGhiDanh">
+        <form method="post" asp-antiforgery="true" action="/GhiDanh/Tao">
+            <div class="dlg-head"><h2>Ghi danh học viên vào lớp</h2><button type="button" class="x" data-close>×</button></div>
+            <div class="dlg-body">
+                <div class="field"><label>Mã học viên <span class="req">*</span></label><input type="text" name="maHocVien" required placeholder="VD: HV01234" />
+                    <div class="hint">Học viên phải có sẵn trong danh mục Học viên (chuyển đổi từ lead).</div></div>
+                <div class="field"><label>Lớp học (còn chỗ) <span class="req">*</span></label>
+                    <select name="maLopHoc" required>@foreach (var l in lop) { <option value="@l.MaLopHoc">@l.MaLopHoc · @l.TenKhoaHoc · KG @Fmt.Ngay(l.NgayBatDau) · @l.SiSo/@l.SiSoToiDa</option> }</select></div>
+            </div>
+            <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Ghi danh</button></div>
+        </form>
+    </dialog>
+}

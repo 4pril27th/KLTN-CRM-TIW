@@ -1,0 +1,23 @@
+@{ ViewData["Title"] = "Đăng nhập"; Layout = "_LayoutTrong"; }
+<h2>Đăng nhập</h2>
+<p class="muted mt-8" style="margin-bottom:22px">Dùng tài khoản công việc được cấp để truy cập hệ thống.</p>
+@if (TempData["ok"] is string ok) { <div class="alert alert-ok">@ok</div> }
+@if (ViewBag.Loi is string loi) { <div class="alert alert-err">@Icon.Svg("alert", 16) <div>@loi</div></div> }
+<form method="post" asp-action="DangNhap" asp-route-returnUrl="@ViewBag.ReturnUrl">
+    <div class="field mb-16">
+        <label for="taiKhoan">Tài khoản</label>
+        <input type="text" id="taiKhoan" name="taiKhoan" value="@ViewBag.TaiKhoan" placeholder="vd: thuha" autocomplete="username" required autofocus />
+    </div>
+    <div class="field mb-16">
+        <label for="matKhau">Mật khẩu</label>
+        <div style="position:relative">
+            <input type="password" id="matKhau" name="matKhau" autocomplete="current-password" required style="padding-right:60px" />
+            <button type="button" class="btn-ghost" data-toggle-pw="matKhau" style="position:absolute;right:6px;top:6px;border:0;background:none;color:var(--brand);font-weight:600;cursor:pointer">Hiện</button>
+        </div>
+    </div>
+    <div class="row between mb-16">
+        <label class="checkbox"><input type="checkbox" name="ghiNho" value="true" checked /> Ghi nhớ đăng nhập</label>
+        <a href="/TaiKhoan/QuenMatKhau">Quên mật khẩu?</a>
+    </div>
+    <button class="btn btn-primary btn-block" type="submit" style="padding:12px">Đăng nhập</button>
+</form>

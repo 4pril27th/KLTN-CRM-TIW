@@ -1,0 +1,93 @@
+@model TongQuanQuanLy
+@{
+    ViewData["Title"] = "Tổng quan";
+    var ky = (KyBaoCao)ViewBag.Ky;
+    var u = User.ToScope();
+    var tenNguon = Model.Nguon.Count == 0 ? 1 : Model.Nguon.Max(n => n.SoLead);
+}
+<div class="page-head">
+    <div><h1>@(u.LaBGD ? "Tổng quan toàn hệ thống" : "Tổng quan cơ sở")</h1><p>Tình hình tuyển sinh, chăm sóc và chỉ số kinh doanh @ky.Ten.ToLower().</p></div>
+    <form method="get" class="filters" style="margin:0">
+        <select name="thang">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == ky.Thang)">Tháng @t</option> }</select>
+        <select name="nam">@for (var n = 2025; n <= Clock.Now.Year; n++) { <option value="@n" selected="@(n == ky.Nam)">@n</option> }</select>
+        <button class="btn btn-outline" type="submit">Xem</button>
+    </form>
+</div>
+<div class="kpis">
+    <div class="kpi"><div class="lbl">Lead tiếp nhận @ky.Ten.ToLower()</div><div class="val">@Model.LeadThang</div><div class="sub">Tháng trước: @Model.LeadThangTruoc</div></div>
+    <div class="kpi"><div class="lbl">Đã chuyển đổi (lead trong tháng)</div><div class="val">@Model.ChuyenDoiThang</div><div class="sub">Tỷ lệ chuyển đổi @Fmt.So(Model.TyLe)%</div></div>
+    <div class="kpi hl"><div class="lbl">Lead đang xử lý</div><div class="val">@Model.DangXuLy</div><div class="sub">@Model.QuaHan lead quá 3 ngày chưa tương tác</div></div>
+    <div class="kpi"><div class="lbl">Yêu cầu hỗ trợ đang mở</div><div class="val">@Model.YeuCauMo</div><div class="sub">@Model.YeuCauQuaHan yêu cầu quá hạn 3 ngày</div></div>
+</div>
+<div class="grid-2b">
+    <div class="card">
+        <div class="card-head"><h2>Kết quả làm việc của tư vấn viên</h2><a href="/BaoCao?loai=bc02&thang=@ky.Thang&nam=@ky.Nam">Báo cáo BC_02</a></div>
+        <table class="table">
+            <thead><tr><th>Tư vấn viên</th><th class="right">Lead</th><th class="right">Tương tác</th><th class="right">Chuyển đổi</th><th class="right">Tỷ lệ</th><th class="right">Quá hạn</th></tr></thead>
+            <tbody>
+            @foreach (var t in Model.TuVan)
+            {
+                <tr><td class="strong"><a href="/Lead?MaTuVan=@t.MaNguoiDung">@t.HoTen</a></td><td class="right">@t.LeadDuocPhan</td><td class="right">@t.SoLanTuongTac</td>
+                    <td class="right">@t.DaChuyenDoi</td><td class="right">@Fmt.So(t.TyLe)%</td><td class="right @(t.QuaHan > 0 ? "warn-text" : "")">@t.QuaHan</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="stack">
+        <div class="card">
+            <div class="card-head"><h3>Phễu lead @ky.Ten.ToLower()</h3><a href="/BaoCao?loai=bc01&thang=@ky.Thang&nam=@ky.Nam">BC_01</a></div>
+            <div class="card-body funnel">
+                @foreach (var (tt, n) in Model.Pheu.TheoTrangThai)
+                {
+                    <div class="r @(tt == TrangThaiLead.RoiBo ? "roibo" : "")"><span>@tt</span><span class="bar"><i style="width:@(Model.Pheu.Max == 0 ? 0 : 100 * n / Model.Pheu.Max)%"></i></span><b class="right">@n</b></div>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-head"><h3>Hiệu quả theo nguồn lead</h3></div>
+            <div class="card-body bars">
+                @foreach (var n in Model.Nguon)
+                {
+                    <div class="r"><span>@n.Nguon <span class="muted small">· @n.DaChuyenDoi chuyển đổi</span></span><span class="bar"><i style="width:@(100 * n.SoLead / tenNguon)%"></i></span><b class="right">@n.SoLead</b></div>
+                }
+                @if (Model.Nguon.Count == 0) { <div class="muted">Chưa có lead trong kỳ.</div> }
+            </div>
+        </div>
+    </div>
+</div>
+<div class="grid-2b mt-16">
+    <div class="card card-pad">
+        <h3>Chỉ số kinh doanh @ky.Ten.ToLower()</h3>
+        <div class="kpis mt-12" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+            <div class="kpi"><div class="lbl">Số khóa học bán được</div><div class="val">@Model.KinhDoanh.SoKhoaBan</div><div class="sub">Lượt ghi danh trong kỳ</div></div>
+            <div class="kpi"><div class="lbl">Doanh thu ghi danh (theo học phí niêm yết)</div><div class="val" style="font-size:20px">@Fmt.Tien(Model.KinhDoanh.DoanhThu)</div>
+                <div class="sub">@Model.KinhDoanh.DaThanhToanDu đã thanh toán đủ · @Model.KinhDoanh.ChuaThanhToan chưa thanh toán</div></div>
+        </div>
+    </div>
+    @if (u.LaBGD)
+    {
+        <div class="card">
+            <div class="card-head"><h3>Theo cơ sở</h3></div>
+            <table class="table">
+                <thead><tr><th>Cơ sở</th><th class="right">Lead</th><th class="right">Chuyển đổi</th><th class="right">Tỷ lệ</th></tr></thead>
+                <tbody>
+                @foreach (var c in Model.CoSo)
+                {
+                    <tr><td>@c.TenCoSo</td><td class="right">@c.Lead</td><td class="right">@c.ChuyenDoi</td><td class="right">@(c.Lead == 0 ? "—" : Fmt.So(100m * c.ChuyenDoi / c.Lead) + "%")</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="card card-pad">
+            <h3>Truy cập nhanh</h3>
+            <div class="row mt-12">
+                <a class="btn btn-outline" href="/Lead?TuongTac=quahan">Lead quá hạn chăm sóc</a>
+                <a class="btn btn-outline" href="/BaoCao?loai=bc03">Báo cáo dự đoán theo mức điểm</a>
+                <a class="btn btn-outline" href="/NguoiDung/Tao">Tạo tài khoản nhân viên</a>
+            </div>
+        </div>
+    }
+</div>

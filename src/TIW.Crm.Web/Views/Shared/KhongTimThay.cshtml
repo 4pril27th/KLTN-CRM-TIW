@@ -1,0 +1,6 @@
+@{ ViewData["Title"] = "Không tìm thấy"; }
+<div class="card card-pad" style="max-width:560px">
+    <h2>Không tìm thấy dữ liệu</h2>
+    <p class="muted">@(ViewData["ThongDiep"] as string ?? "Bản ghi không tồn tại hoặc đã bị xóa.")</p>
+    <a class="btn btn-outline" href="javascript:history.back()">Quay lại</a>
+</div>

@@ -1,0 +1,182 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TIW.Crm.Business;
+using TIW.Crm.Business.Services;
+using TIW.Crm.Web.Infrastructure;
+
+namespace TIW.Crm.Web.Controllers;
+
+/// <summary>UC_10 Quản lý khách hàng (CSKH) / UC_09 Tra cứu khách hàng (tư vấn viên, quản lý).</summary>
+[Authorize(Roles = VaiTroMa.TatCa)]
+public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCauService yeuCau) : CrmController
+{
+    public async Task<IActionResult> Index(string? q, string? hang, int page = 1)
+    {
+        ViewBag.Q = q; ViewBag.Hang = hang;
+        return View(await daoTao.KhachHangAsync(U, q, hang, page));
+    }
+
+    public async Task<IActionResult> ChiTiet(string id)
+    {
+        var kh = await daoTao.LayKhachHangAsync(U, id);
+        ViewBag.TriAn = await triAn.LichSuAsync(U, null, id, 50);
+        ViewBag.ChuongTrinh = await triAn.ChuongTrinhAsync(true);
+        ViewBag.YeuCau = (await yeuCau.DanhSachAsync(U, null, null, null, null)).Where(y => y.MaKhachHang == id).OrderByDescending(y => y.NgayTao).ToList();
+        return View(kh);
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> Sua(string id, KhachHangInput input)
+    {
+        await daoTao.CapNhatKhachHangAsync(U, id, input);
+        ThongBao("Đã cập nhật thông tin khách hàng.");
+        return RedirectToAction(nameof(ChiTiet), new { id });
+    }
+
+    /// <summary>Gợi ý khách hàng cho ô tìm kiếm (form yêu cầu hỗ trợ, ghi nhận tri ân).</summary>
+    [HttpGet]
+    public async Task<IActionResult> GoiY(string? q)
+    {
+        var ds = await daoTao.KhachHangAsync(U, q, null, 1, 12);
+        return Json(ds.Items.Select(k => new { ma = k.MaKhachHang, nhan = $"{k.MaKhachHang} · {k.HoTen} · {k.SDT} · HV: {k.HocVien}", k.HangThanhVien }));
+    }
+}
+
+/// <summary>UC_11 Quản lý học viên + xếp lớp (UAT_18).</summary>
+[Authorize(Roles = VaiTroMa.TatCa)]
+public class HocVienController(DaoTaoService daoTao, ConversionService conversion) : CrmController
+{
+    public async Task<IActionResult> Index(string? q, string? trangThai, bool cho = false, int page = 1)
+    {
+        ViewBag.Q = q; ViewBag.TrangThai = trangThai; ViewBag.Cho = cho;
+        ViewBag.SoCho = await daoTao.DemChoXepLopAsync(U);
+        return View(await daoTao.HocVienAsync(U, q, trangThai, cho, page));
+    }
+
+    public async Task<IActionResult> ChiTiet(string id)
+    {
+        var hv = await daoTao.LayHocVienAsync(U, id);
+        if (U.LaCSKH)
+        {
+            var maKhoa = hv.LopHoc?.MaKhoaHoc;
+            ViewBag.LopConCho = await conversion.LopConChoAsync(hv.MaCoSo, null);
+            ViewBag.MaKhoaHoc = maKhoa;
+        }
+        return View(hv);
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> Sua(string id, HocVienInput input)
+    {
+        await daoTao.CapNhatHocVienAsync(U, id, input);
+        ThongBao("Đã cập nhật học viên.");
+        return RedirectToAction(nameof(ChiTiet), new { id });
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> GhiDanh(string id, string maLopHoc)
+    {
+        await daoTao.GhiDanhAsync(U, id, maLopHoc);
+        ThongBao($"Đã ghi danh học viên {id} vào lớp {maLopHoc} (trạng thái thanh toán: Chưa thanh toán).");
+        return RedirectToAction(nameof(ChiTiet), new { id });
+    }
+}
+
+/// <summary>UC_05 Quản lý khóa học (BGD/QLCS) / tra cứu khóa học.</summary>
+[Authorize(Roles = VaiTroMa.TatCa)]
+public class KhoaHocController(DaoTaoService daoTao, Data.CrmDbContext db) : CrmController
+{
+    public async Task<IActionResult> Index(string? sua)
+    {
+        ViewBag.Sua = sua;
+        ViewBag.SoLop = await db.LopHocs.GroupBy(l => l.MaKhoaHoc).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);
+        return View(await daoTao.KhoaHocAsync());
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.QuanLy)]
+    public async Task<IActionResult> Luu(string? ma, KhoaHocInput input)
+    {
+        var m = await daoTao.LuuKhoaHocAsync(U, string.IsNullOrEmpty(ma) ? null : ma, input);
+        ThongBao(string.IsNullOrEmpty(ma) ? $"Đã thêm khóa học {m}." : $"Đã cập nhật khóa học {m}.");
+        return RedirectToAction(nameof(Index));
+    }
+}
+
+/// <summary>UC_13 Quản lý lớp học.</summary>
+[Authorize(Roles = VaiTroMa.TatCa)]
+public class LopHocController(DaoTaoService daoTao) : CrmController
+{
+    public async Task<IActionResult> Index(string? khoa, string? thoiGian = "sap")
+    {
+        ViewBag.Khoa = khoa; ViewBag.ThoiGian = thoiGian;
+        ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
+        return View(await daoTao.LopHocAsync(U, khoa, thoiGian));
+    }
+
+    public async Task<IActionResult> ChiTiet(string id)
+    {
+        ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
+        return View(await daoTao.LayLopAsync(U, id));
+    }
+
+    [HttpGet, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> Tao()
+    {
+        ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
+        return View(new LopHocInput { NgayBatDau = DateTime.Today.AddDays(14) });
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> Tao(LopHocInput input)
+    {
+        try
+        {
+            var ma = await daoTao.LuuLopAsync(U, null, input);
+            ThongBao($"Đã mở lớp {ma}.");
+            return RedirectToAction(nameof(ChiTiet), new { id = ma });
+        }
+        catch (NghiepVuException ex)
+        {
+            GhiLoi(ex);
+            ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
+            return View(input);
+        }
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> Sua(string id, LopHocInput input)
+    {
+        await daoTao.LuuLopAsync(U, id, input);
+        ThongBao("Đã cập nhật lớp học.");
+        return RedirectToAction(nameof(ChiTiet), new { id });
+    }
+}
+
+/// <summary>UC_12 Quản lý ghi danh + cập nhật trạng thái thanh toán.</summary>
+[Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
+public class GhiDanhController(DaoTaoService daoTao, ConversionService conversion) : CrmController
+{
+    public async Task<IActionResult> Index(string? q, string? thanhToan, string? lop, int page = 1)
+    {
+        ViewBag.Q = q; ViewBag.ThanhToan = thanhToan; ViewBag.Lop = lop;
+        if (U.LaCSKH) ViewBag.LopConCho = await conversion.LopConChoAsync(U.MaCoSo, null);
+        return View(await daoTao.GhiDanhAsync(U, q, thanhToan, lop, page));
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> Tao(string maHocVien, string maLopHoc)
+    {
+        await daoTao.GhiDanhAsync(U, maHocVien?.Split(' ')[0] ?? "", maLopHoc);
+        ThongBao($"Đã ghi danh học viên vào lớp {maLopHoc}.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> ThanhToan(string id, string trangThai)
+    {
+        await daoTao.CapNhatThanhToanAsync(U, id, trangThai);
+        ThongBao($"Đã cập nhật trạng thái thanh toán của {id}: {trangThai}.");
+        return QuayLai(Url.Action(nameof(Index))!);
+    }
+}
