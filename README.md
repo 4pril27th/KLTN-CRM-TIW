@@ -2,7 +2,7 @@
 
 Sản phẩm của khóa luận tốt nghiệp (Nguyễn Sơn Anh — HTTTQL 65A, NEU). Triển khai cho cơ sở Nguyễn Văn Cừ (Hà Nội), thiết kế đa cơ sở.
 
-> **Dữ liệu mô phỏng.** Lead / ChiTietLead / LichSuChamSoc lấy nguyên từ `ml-service/data/Du_lieu_mo_phong_lead_TIW.xlsx` (2.500 lead, 10.723 lần tương tác, chốt lúc 03/11/2026 06:00). Các bảng còn lại (người dùng, khách hàng, học viên, lớp, ghi danh, yêu cầu hỗ trợ, tri ân) được sinh bởi `tools/seed/generate_seed.py`, nhất quán với lead (khách hàng cũ mã 13–897, lead đã chuyển đổi...). Không phải dữ liệu thật của trung tâm.
+> **Dữ liệu mô phỏng.** Lead / ChiTietLead / LichSuChamSoc lấy nguyên từ `ml-service/data/Du_lieu_mo_phong_lead_TIW.xlsx` (2.500 lead LD00001–LD02500, 10.723 lần tương tác, trích xuất lúc 03/11/2026 06:00): giữ nguyên ngày tạo, tư vấn viên, trạng thái, khách hàng cũ và đặc trưng; chỉ bổ sung họ tên, SĐT mà file cố ý bỏ trống. Từ 03/11/2026 đến ngày sinh dữ liệu, `tools/seed/generate_seed.py` **mô phỏng tiếp vận hành** theo nhịp của file: tư vấn viên chăm sóc lead hằng ngày (~6–10 lần tương tác/người/ngày), ~5 lead mới/ngày (hồ sơ lấy mẫu từ phân phối của file), một phần lead chốt kết quả (xác suất đăng ký theo điểm mô hình). Lead đã có kết quả trong file không bị thay đổi. Các bảng còn lại (người dùng, khách hàng, học viên, lớp, ghi danh, yêu cầu hỗ trợ, tri ân) được sinh nhất quán với lead (khách hàng cũ mã 13–897, lead đã chuyển đổi...). Điểm dự đoán của mọi lead do chính mô hình đã huấn luyện chấm. Không phải dữ liệu thật của trung tâm.
 
 ## Kiến trúc
 
@@ -50,6 +50,8 @@ dotnet run --project src\TIW.Crm.Web --launch-profile http
 
 Nếu SQL Server là bản Express, sửa `ConnectionStrings:CrmDb` trong `src/TIW.Crm.Web/appsettings.json` thành `Server=localhost\SQLEXPRESS;...`.
 Khởi tạo lại dữ liệu ban đầu: dừng web rồi chạy `.\scripts\khoi-tao-lai-csdl.ps1`.
+Làm mới dữ liệu mô phỏng đến **thời điểm hiện tại** (nên chạy khi mở app sau nhiều ngày, để lead không bị "bỏ quên"): dừng web, chạy `.\scripts\lam-moi-du-lieu.ps1`, rồi chạy lại `.\scripts\chay-local.ps1`.
+Đối chiếu dữ liệu trong CSDL với file Excel và với mô hình: `ml-service\.venv\Scripts\python tools\seed\kiem_tra_du_lieu.py`.
 
 ### Tài khoản dùng thử (mật khẩu chung `Tiw@2026`)
 
@@ -107,7 +109,7 @@ Các bảng, kiểu dữ liệu và ràng buộc bám theo mục 3.3 (Bảng 3.1
 | Bổ sung | Lý do |
 |---|---|
 | `NguoiDung.BatBuocDoiMatKhau` | UC_03: buộc đổi mật khẩu ở lần đăng nhập đầu |
-| `Lead`: `SDT` (UNIQUE), `Email`, `ThoiHanThi`, `NgayTao`, `MaKhachHang`, `NgayDuDoan`, `PhienBanModel` | Có trong mô tả mục 3.3.2 / Bảng 3.19 và DSD nhưng thiếu trong Bảng 3.17 |
+| `Lead`: `SDT` (UNIQUE), `ThoiHanThi`, `NgayTao`, `MaKhachHang`, `NgayDuDoan`, `PhienBanModel` | Có trong mô tả mục 3.3.2 / Bảng 3.19 và DSD nhưng thiếu trong Bảng 3.17 |
 | `ChiTietLead.DaLamTestDauVao` | Có trong Bảng 3.18 và dữ liệu huấn luyện |
 | `KhachHang.MaLead` cho phép NULL | Khách hàng cũ (mã 13–897 được lead tham chiếu) có từ trước khi có CRM nên không có bản ghi lead |
 | `HocVien.MaLead`, `HocVien.TrangThai` | Mục 3.3.2 + UAT_15 (liên kết lead gốc); UC_11 (Đang học / Đã hoàn thành / Bảo lưu) |
@@ -120,4 +122,4 @@ Các bảng, kiểu dữ liệu và ràng buộc bám theo mục 3.3 (Bảng 3.1
 ## Lưu ý khi đọc kết quả
 
 - Mô hình được chọn (Logistic Regression, điều chuẩn L1 mạnh) cho điểm dồn quanh 40–60%, nên với ngưỡng mức điểm của BC_03 (Cao ≥ 70%, Thấp < 40%) hầu như không có lead "Cao". Đây là đặc điểm của mô hình đã chọn trong khóa luận, không phải lỗi hiển thị; có thể chỉnh ngưỡng trong `DuDoan:NguongCao` / `NguongThap`.
-- Dữ liệu lead dừng ở 03/11/2026, nên khi mở ứng dụng sau ngày đó, lead đang xử lý đều "quá 3 ngày chưa tương tác" và điểm giảm theo số ngày không tương tác.
+- Dữ liệu được mô phỏng đến lúc chạy `generate_seed.py`. Nếu mở ứng dụng nhiều ngày sau đó mà không làm mới, lead đang xử lý sẽ dần "quá 3 ngày chưa tương tác" (vì không ai ghi nhận thêm) và điểm giảm theo số ngày không tương tác. Chạy `.\scripts\lam-moi-du-lieu.ps1` để mô phỏng tiếp đến hôm nay.

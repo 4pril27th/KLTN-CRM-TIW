@@ -12,7 +12,7 @@ using TIW.Crm.Data;
 namespace TIW.Crm.Data.Migrations
 {
     [DbContext(typeof(CrmDbContext))]
-    [Migration("20261112060902_KhoiTaoCsdl")]
+    [Migration("20261112120702_KhoiTaoCsdl")]
     partial class KhoiTaoCsdl
     {
         /// <inheritdoc />
@@ -407,11 +407,6 @@ namespace TIW.Crm.Data.Migrations
                     b.Property<decimal?>("DiemDuDoan")
                         .HasPrecision(4, 2)
                         .HasColumnType("decimal(4,2)");
-
-                    b.Property<string>("Email")
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
 
                     b.Property<string>("GioiTinh")
                         .HasMaxLength(10)

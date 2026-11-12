@@ -89,7 +89,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         var c = l.ChiTiet!;
         return View(new LeadInput
         {
-            HoTen = l.HoTen, GioiTinh = l.GioiTinh, SDT = l.SDT, Email = l.Email, NguoiLienHeLaPhuHuynh = l.HoTenHocVien != null && l.HoTenHocVien != l.HoTen,
+            HoTen = l.HoTen, GioiTinh = l.GioiTinh, SDT = l.SDT, NguoiLienHeLaPhuHuynh = l.HoTenHocVien != null && l.HoTenHocVien != l.HoTen,
             HoTenHocVien = l.HoTenHocVien, NgaySinhHocVien = l.NgaySinhHocVien, NguonLead = c.NguonLead, KenhTiepCan = c.KenhTiepCan, DoiTuong = c.DoiTuong,
             BandDiemHienTai = c.BandDiemHienTai, MucTieuBandDiem = c.MucTieuBandDiem, ThoiHanThi = l.ThoiHanThi, DaLamTestDauVao = c.DaLamTestDauVao,
             MaKhachHang = l.MaKhachHang, MaNguoiDung = l.MaNguoiDung,

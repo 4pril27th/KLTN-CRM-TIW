@@ -30,7 +30,6 @@ public sealed class LeadInput
     public string? HoTen { get; set; }
     public string? GioiTinh { get; set; }
     public string? SDT { get; set; }
-    public string? Email { get; set; }
     public bool NguoiLienHeLaPhuHuynh { get; set; }
     public string? HoTenHocVien { get; set; }
     public DateTime? NgaySinhHocVien { get; set; }
@@ -184,7 +183,6 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         var trung = await db.Leads.AsNoTracking().Include(l => l.NguoiDung).FirstOrDefaultAsync(l => l.SDT == so && l.MaLead != maLeadHienTai, ct);
         if (trung != null)
             throw new NghiepVuException($"Số điện thoại đã tồn tại ở lead {trung.MaLead} - {trung.HoTen} (tư vấn viên phụ trách: {trung.NguoiDung?.HoTen}, trạng thái: {trung.TrangThai}).", nameof(i.SDT));
-        if (!string.IsNullOrWhiteSpace(i.Email) && !Validate.LaEmail(i.Email.Trim())) throw new NghiepVuException("Email không hợp lệ.", nameof(i.Email));
         if (i.GioiTinh != null && !DanhMuc.GioiTinh.Contains(i.GioiTinh)) throw new NghiepVuException("Giới tính không hợp lệ.", nameof(i.GioiTinh));
         if (i.NguoiLienHeLaPhuHuynh) Validate.BatBuoc(i.HoTenHocVien, "họ tên học viên", nameof(i.HoTenHocVien));
         if (i.NgaySinhHocVien is { } ns && (ns.Date > clock.Now.Date || ns.Year < 1940))
@@ -206,7 +204,6 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         l.HoTen = i.HoTen!.Trim();
         l.GioiTinh = i.GioiTinh;
         l.SDT = Validate.ChuanHoaSdt(i.SDT);
-        l.Email = string.IsNullOrWhiteSpace(i.Email) ? null : i.Email.Trim();
         l.HoTenHocVien = i.NguoiLienHeLaPhuHuynh ? i.HoTenHocVien!.Trim() : l.HoTen;
         l.NgaySinhHocVien = i.NgaySinhHocVien?.Date;
         l.ThoiHanThi = i.ThoiHanThi?.Date;

@@ -405,11 +405,6 @@ namespace TIW.Crm.Data.Migrations
                         .HasPrecision(4, 2)
                         .HasColumnType("decimal(4,2)");
 
-                    b.Property<string>("Email")
-                        .HasMaxLength(100)
-                        .IsUnicode(false)
-                        .HasColumnType("varchar(100)");
-
                     b.Property<string>("GioiTinh")
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");

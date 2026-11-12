@@ -8,7 +8,6 @@ public class Lead
     public string HoTen { get; set; } = "";
     public string? GioiTinh { get; set; }
     public string SDT { get; set; } = "";
-    public string? Email { get; set; }
     public string? HoTenHocVien { get; set; }
     public DateTime? NgaySinhHocVien { get; set; }
     public DateTime? ThoiHanThi { get; set; }

@@ -83,7 +83,6 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             e.Property(x => x.HoTen).HasMaxLength(30).IsRequired();
             e.Property(x => x.GioiTinh).HasMaxLength(10);
             e.Property(x => x.SDT).HasMaxLength(15).IsUnicode(false).IsRequired();
-            e.Property(x => x.Email).HasMaxLength(100).IsUnicode(false);
             e.Property(x => x.HoTenHocVien).HasMaxLength(30);
             e.Property(x => x.NgaySinhHocVien).HasColumnType("date");
             e.Property(x => x.ThoiHanThi).HasColumnType("date");

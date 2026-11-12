@@ -9,12 +9,6 @@ public static class Fmt
     private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
 
     public static string MaskSdt(string? s) => string.IsNullOrEmpty(s) || s.Length < 7 ? s ?? "" : $"{s[..4]} ••• {s[^3..]}";
-    public static string MaskEmail(string? s)
-    {
-        if (string.IsNullOrEmpty(s)) return "—";
-        var at = s.IndexOf('@');
-        return at <= 1 ? s : $"{s[0]}•••{s[at..]}";
-    }
     public static string Sdt(string? s) => string.IsNullOrEmpty(s) || s.Length != 10 ? s ?? "" : $"{s[..4]} {s[4..7]} {s[7..]}";
     public static string Ngay(DateTime? d) => d?.ToString("dd/MM/yyyy") ?? "—";
     public static string NgayGio(DateTime? d) => d?.ToString("dd/MM/yyyy, HH:mm") ?? "—";

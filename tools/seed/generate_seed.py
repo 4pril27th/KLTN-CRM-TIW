@@ -1,15 +1,17 @@
 """Sinh dữ liệu khởi tạo (seed) cho CSDL CRM từ file Excel mô phỏng + dữ liệu bổ sung tự sinh.
 
-- 3 sheet Lead / ChiTietLead / LichSuChamSoc được GIỮ NGUYÊN (chỉ đổi mã số sang định dạng VARCHAR(10) của CSDL
-  và bổ sung các cột định danh mà file Excel cố ý bỏ trống: họ tên, SĐT, email...).
+- 3 sheet Lead / ChiTietLead / LichSuChamSoc được GIỮ NGUYÊN (2.500 lead, 10.723 tương tác, trạng thái, tư vấn viên,
+  ngày tạo, đặc trưng): chỉ đổi mã số sang VARCHAR(10) và bổ sung họ tên, SĐT mà file Excel cố ý bỏ trống.
+- File Excel được trích xuất lúc 03/11/2026 06:00. Từ mốc đó đến ngày chạy (--den), script MÔ PHỎNG TIẾP hoạt động
+  vận hành theo đúng nhịp của file: tư vấn viên chăm sóc lead hằng ngày, lead mới đổ về, một phần lead chốt kết quả
+  (xác suất đăng ký theo điểm của mô hình), học viên mới chờ xếp lớp. Phần này KHÔNG thuộc dữ liệu huấn luyện.
 - Các bảng còn lại (NguoiDung, KhachHang, HocVien, KhoaHoc, LopHoc, GhiDanh, YeuCauHoTro, LichSuXuLyYeuCau,
   HoatDongTriAn, LichSuTriAn...) được sinh mới, nhất quán với lead (khách hàng cũ, lead đã chuyển đổi...).
 - Điểm dự đoán (DiemDuDoan) được chấm bằng chính mô hình đã huấn luyện (ml-service/models).
 
-Mốc "hiện tại" của dữ liệu = thời điểm trích xuất trong file Excel: 03/11/2026 06:00.
-
-Chạy:  ml-service\\.venv\\Scripts\\python.exe tools\\seed\\generate_seed.py
+Chạy:  ml-service\\.venv\\Scripts\\python.exe tools\\seed\\generate_seed.py [--den "2026-11-12 14:00"]
 """
+import argparse
 import json
 import math
 import random
@@ -29,7 +31,12 @@ from app.features import chuan_bi_dac_trung  # noqa: E402
 EXCEL = ROOT / "ml-service" / "data" / "Du_lieu_mo_phong_lead_TIW.xlsx"
 MODEL_DIR = ROOT / "ml-service" / "models"
 OUT = ROOT / "src" / "TIW.Crm.Web" / "SeedData"
-SNAPSHOT = datetime(2026, 11, 3, 6, 0)
+SNAPSHOT = datetime(2026, 11, 3, 6, 0)   # thời điểm trích xuất file Excel
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--den", help="mô phỏng hoạt động đến thời điểm này (mặc định: bây giờ)")
+_args = _ap.parse_args()
+END = datetime.fromisoformat(_args.den) if _args.den else datetime.now().replace(second=0, microsecond=0)
+END = max(END, SNAPSHOT)
 THOI_LUONG_KHOA = 84            # ngày (12 tuần) - thời lượng mô phỏng một khóa học
 rng = random.Random(2026)
 np.random.seed(2026)
@@ -281,10 +288,10 @@ def ghi_danh_moi(ma_hv, ma_khoa, ngay_dk):
     l = lop_cho(ma_khoa, ngay_dk)
     si_so[l["MaLopHoc"]] += 1
     ma = f"GD{len(ghi_danh) + 1:05d}"
-    ngay = ngay_dk + timedelta(days=rng.choice([0, 0, 0, 1, 2]))
+    ngay = min(ngay_dk + timedelta(days=rng.choice([0, 0, 0, 1, 2])), END)
     if ngay.date() >= l["_bd"].date():
         ngay = l["_bd"] - timedelta(days=1)
-    con = (SNAPSHOT - l["_bd"]).days
+    con = (END - l["_bd"]).days
     if con > 30:
         tt = "Đã thanh toán" if rng.random() < 0.95 else "Thanh toán một phần"
     else:
@@ -350,13 +357,10 @@ for k in range(1, N_KH_CU + 1):
 # ------------------------------------------------------------------ lead: bổ sung thông tin định danh
 leads, chi_tiet = [], []
 lead_info = {}
-for _, r in lead_x.iterrows():
-    i = int(r["MaLead"])
-    c = ct_x.loc[i]
-    ngay_tao = pd.Timestamp(r["NgayTao"]).to_pydatetime()
-    dob = lead_dob[i]
-    tre = (tuoi(dob, ngay_tao) < 18) if dob else c["DoiTuong"] == "Học sinh"
-    ma_kh = None if pd.isna(r["MaKhachHang"]) else f"KH{int(r['MaKhachHang']):05d}"
+
+
+def dinh_danh(ma_kh, dob, tre):
+    """Họ tên / SĐT người liên hệ và học viên dự kiến của một lead (phụ huynh liên hệ nếu học viên dưới 18)."""
     if ma_kh:
         kh = khach_hang[ma_kh]
         ho_ten, gt = kh["HoTen"], kh["GioiTinh"]
@@ -384,13 +388,24 @@ for _, r in lead_x.iterrows():
         ho_ten = ten_nguoi(gt)
         ten_hv, gt_hv = ho_ten, gt
         so = sdt()
+    return ho_ten, gt, ten_hv, gt_hv, so
+
+
+for _, r in lead_x.iterrows():
+    i = int(r["MaLead"])
+    c = ct_x.loc[i]
+    ngay_tao = pd.Timestamp(r["NgayTao"]).to_pydatetime()
+    dob = lead_dob[i]
+    tre = (tuoi(dob, ngay_tao) < 18) if dob else c["DoiTuong"] == "Học sinh"
+    ma_kh = None if pd.isna(r["MaKhachHang"]) else f"KH{int(r['MaKhachHang']):05d}"
+    ho_ten, gt, ten_hv, gt_hv, so = dinh_danh(ma_kh, dob, tre)
     lead_info[i] = {"ho_ten": ho_ten, "gt": gt, "ten_hv": ten_hv, "gt_hv": gt_hv, "sdt": so, "tre": tre, "ma_kh": ma_kh}
+    han = None if pd.isna(r["ThoiHanThi"]) else pd.Timestamp(r["ThoiHanThi"]).to_pydatetime()
     leads.append({"MaLead": ma_lead(i), "HoTen": ho_ten, "GioiTinh": gt, "SDT": so,
-                  "Email": email_tu_ten(ho_ten) if rng.random() < 0.55 else None,
                   "HoTenHocVien": ten_hv, "NgaySinhHocVien": d_only(r["NgaySinh"]), "ThoiHanThi": d_only(r["ThoiHanThi"]),
                   "DiemDuDoan": None, "NgayDuDoan": None, "PhienBanModel": None,
                   "TrangThai": r["TrangThaiPipeline"], "MaNguoiDung": ma_nd(r["MaNguoiDung"]), "MaCoSo": f"CS{int(r['MaCoSo']):02d}",
-                  "MaKhachHang": ma_kh, "NgayTao": dt(r["NgayTao"])})
+                  "MaKhachHang": ma_kh, "NgayTao": dt(r["NgayTao"]), "_ns": dob, "_tao": ngay_tao, "_han": han, "_excel": True})
     chi_tiet.append({"MaLead": ma_lead(i), "NguonLead": c["NguonLead"],
                      "KenhTiepCan": None if pd.isna(c["KenhTiepCan"]) else c["KenhTiepCan"],
                      "DaTungLaKhachHang": bool(c["DaTungLaKhachHang"]), "DaLamTestDauVao": bool(c["DaLamTestDauVao"]),
@@ -400,18 +415,187 @@ for _, r in lead_x.iterrows():
                      "SoNgayTuKhiTaoLead": int(c["SoNgayTuKhiTaoLead"]), "NgayCapNhat": dt(c["NgayCapNhat"])})
 assert len({l["SDT"] for l in leads}) == len(leads), "SĐT lead phải duy nhất"
 
-# ------------------------------------------------------------------ điểm dự đoán bằng mô hình đã huấn luyện
+# ------------------------------------------------------------------ mô hình đã huấn luyện (chấm điểm + mô phỏng)
 model = joblib.load(MODEL_DIR / "mo_hinh_chuyen_doi.joblib")
 cfg = json.loads((MODEL_DIR / "cau_hinh_mo_hinh.json").read_text(encoding="utf-8"))
-X = chuan_bi_dac_trung(ct_x.reset_index())[cfg["dac_trung_dua_vao_mo_hinh"]]
-proba = model.predict_proba(X)[:, 1]
-for l, ct, p in zip(leads, chi_tiet, proba):
+FEAT_RAW, FEAT_FINAL = cfg["dac_trung_dau_vao_api"], cfg["dac_trung_dua_vao_mo_hinh"]
+ISO = "%Y-%m-%dT%H:%M:%S"
+TT_DANG = ("Mới", "Đang tư vấn", "Đã hẹn test")
+
+
+def cham_diem(rows):
+    df = pd.DataFrame([{k: r[k] for k in FEAT_RAW} for r in rows])
+    return model.predict_proba(chuan_bi_dac_trung(df)[FEAT_FINAL])[:, 1]
+
+
+# kiểm tra: điểm tính từ bản ghi đã chuyển đổi khớp điểm tính trực tiếp từ file Excel
+p_excel = model.predict_proba(chuan_bi_dac_trung(ct_x.reset_index())[FEAT_FINAL])[:, 1]
+assert np.allclose(cham_diem(chi_tiet), p_excel), "Đặc trưng ChiTietLead lệch so với file Excel"
+
+lich_su = [{"MaLichSuChamSoc": f"LS{int(r.MaLichSu):07d}", "MaLead": ma_lead(r.MaLead), "MaNguoiDung": ma_nd(r.MaNguoiDung),
+            "NgayTuongTac": dt(r.NgayTuongTac), "HinhThuc": r.HinhThuc, "NoiDung": r.NoiDung, "KetQua": r.KetQua}
+           for r in ls_x.itertuples()]
+so_ls = int(ls_x["MaLichSu"].max())
+tt_theo_lead = {}
+for r in ls_x.itertuples():
+    tt_theo_lead.setdefault(ma_lead(r.MaLead), []).append(pd.Timestamp(r.NgayTuongTac).to_pydatetime())
+idx_lead = {l["MaLead"]: (l, c) for l, c in zip(leads, chi_tiet)}
+
+
+def tinh_dac_trung(l, c, obs):
+    """Cột dẫn xuất của ChiTietLead (Bảng 3.19) - cùng công thức notebook / tầng nghiệp vụ C#."""
+    tts = [t for t in tt_theo_lead.get(l["MaLead"], []) if t <= obs]
+    c["DaTungLaKhachHang"] = l["MaKhachHang"] is not None
+    c["Tuoi"] = None if l["_ns"] is None else math.floor((obs - l["_ns"]).days / 365.25)
+    c["SoNgayDenHanThi"] = None if l["_han"] is None else (l["_han"].date() - l["_tao"].date()).days
+    c["SoLanTuongTac"] = len(tts)
+    c["SoNgayTuLanTuongTacGanNhat"] = None if not tts else (obs.date() - max(tts).date()).days
+    c["SoNgayTuKhiTaoLead"] = (obs.date() - l["_tao"].date()).days
+    c["NgayCapNhat"] = obs.strftime(ISO)
+
+
+# kiểm tra: công thức tính lại cho ra đúng giá trị đặc trưng của file Excel (lead đang xử lý, quan sát 03/11 06:00)
+for l, c in zip(leads, chi_tiet):
+    if l["TrangThai"] in TT_DANG:
+        ban_sao = dict(c)
+        tinh_dac_trung(l, ban_sao, datetime.fromisoformat(c["NgayCapNhat"]))
+        assert all(ban_sao[k] == c[k] for k in ("Tuoi", "SoNgayDenHanThi", "SoLanTuongTac", "SoNgayTuLanTuongTacGanNhat", "SoNgayTuKhiTaoLead")), l["MaLead"]
+excel_dong = {l["MaLead"]: dict(c) for l, c in zip(leads, chi_tiet) if l["TrangThai"] not in TT_DANG}
+
+# ------------------------------------------------------------------ MÔ PHỎNG VẬN HÀNH từ lúc trích xuất file (03/11 06:00) đến END
+CAP = ls_x.groupby(["HinhThuc", "NoiDung", "KetQua"]).size().reset_index(name="n")
+KQ_ROI_BO = ["Từ chối vì học phí", "Chọn trung tâm khác", "Chưa có nhu cầu", "Không liên lạc được", "Lịch học không phù hợp"]
+POOL = {
+    "thuong": CAP[~CAP.KetQua.isin(KQ_ROI_BO + ["Đã đăng ký khóa học", "Đã hẹn test", "Đã làm test đầu vào"])],
+    "dau": CAP[CAP.KetQua.isin(["Quan tâm, cần tư vấn thêm", "Hỏi học phí và lịch học", "Không nghe máy", "Cần gọi lại", "Đã gửi thông tin khóa học"])],
+    "hen": CAP[CAP.KetQua == "Đã hẹn test"], "test": CAP[CAP.KetQua == "Đã làm test đầu vào"],
+    "roibo": CAP[CAP.KetQua.isin(KQ_ROI_BO)], "dangky": CAP[CAP.KetQua == "Đã đăng ký khóa học"],
+}
+
+
+def chon_cap(ten):
+    p = POOL[ten]
+    r = p.iloc[rng.choices(range(len(p)), weights=p.n.tolist())[0]]
+    return r.HinhThuc, r.NoiDung, r.KetQua
+
+
+def them_tuong_tac(l, gio, ht, nd, kq):
+    global so_ls
+    so_ls += 1
+    lich_su.append({"MaLichSuChamSoc": f"LS{so_ls:07d}", "MaLead": l["MaLead"], "MaNguoiDung": l["MaNguoiDung"],
+                    "NgayTuongTac": gio.strftime(ISO), "HinhThuc": ht, "NoiDung": nd, "KetQua": kq})
+    tt_theo_lead.setdefault(l["MaLead"], []).append(gio)
+
+
+TY_TRONG_TVV = [("ND002", 669), ("ND003", 549), ("ND004", 494), ("ND005", 446), ("ND006", 342)]   # theo số lead trong file
+mau_ho_so = ct_x.reset_index()
+lech_han_thi = [int(v) for v in ct_x.SoNgayDenHanThi.dropna() if 14 <= v <= 540]
+so_lead = int(lead_x.MaLead.max())
+
+
+def tao_lead_moi(tao):
+    """Lead mới phát sinh sau ngày trích xuất: hồ sơ nhu cầu học lấy mẫu từ phân phối thực của file Excel."""
+    global so_lead
+    so_lead += 1
+    m = mau_ho_so.iloc[rng.randrange(len(mau_ho_so))]
+    doi_tuong = m.DoiTuong
+    ma_kh = f"KH{rng.randint(1, N_KH_CU):05d}" if rng.random() < 0.09 else None
+    ns = None if rng.random() < 0.04 else ngay_sinh_theo_doi_tuong(doi_tuong, tao)
+    if ma_kh and not khach_hang[ma_kh]["_tre"]:                 # khách cũ tự học: học viên chính là khách hàng
+        ns = hoc_vien[hv_cua_kh[ma_kh][0]]["_ns"]
+        t = tuoi(ns, tao)
+        doi_tuong = "Người đi làm" if t >= 23 else "Sinh viên" if t >= 18 else "Học sinh"
+    tre = (tuoi(ns, tao) < 18) if ns else doi_tuong == "Học sinh"
+    ho_ten, gt, ten_hv, gt_hv, so = dinh_danh(ma_kh, ns, tre)
+    lead_info[so_lead] = {"ho_ten": ho_ten, "gt": gt, "ten_hv": ten_hv, "gt_hv": gt_hv, "sdt": so, "tre": tre, "ma_kh": ma_kh}
+    lead_dob[so_lead] = ns
+    han = None if rng.random() < 0.10 else datetime.combine(tao.date() + timedelta(days=rng.choice(lech_han_thi)), datetime.min.time())
+    l = {"MaLead": ma_lead(so_lead), "HoTen": ho_ten, "GioiTinh": gt, "SDT": so, "HoTenHocVien": ten_hv,
+         "NgaySinhHocVien": ns.strftime("%Y-%m-%dT00:00:00") if ns else None, "ThoiHanThi": han.strftime("%Y-%m-%dT00:00:00") if han else None,
+         "DiemDuDoan": None, "NgayDuDoan": None, "PhienBanModel": None, "TrangThai": "Mới",
+         "MaNguoiDung": chon_trong_so(TY_TRONG_TVV), "MaCoSo": "CS01", "MaKhachHang": ma_kh, "NgayTao": tao.strftime(ISO),
+         "_ns": ns, "_tao": tao, "_han": han, "_excel": False}
+    band = None if pd.isna(m.BandDiemHienTai) or rng.random() > 0.15 else float(m.BandDiemHienTai)
+    c = {"MaLead": l["MaLead"], "NguonLead": m.NguonLead, "KenhTiepCan": None if pd.isna(m.KenhTiepCan) else m.KenhTiepCan,
+         "DaTungLaKhachHang": ma_kh is not None, "DaLamTestDauVao": False, "BandDiemHienTai": band,
+         "MucTieuBandDiem": num(m.MucTieuBandDiem), "DoiTuong": doi_tuong}
+    tinh_dac_trung(l, c, tao)
+    leads.append(l)
+    chi_tiet.append(c)
+    idx_lead[l["MaLead"]] = (l, c)
+    return l["MaLead"]
+
+
+dang_xu_ly = [l["MaLead"] for l in leads if l["TrangThai"] in TT_DANG]
+ngay = SNAPSHOT.date()
+while ngay <= END.date():
+    # 1) lead mới đổ về (~5 lead/ngày như tháng 10 trong file)
+    for _ in range(np.random.poisson(5)):
+        tao = datetime.combine(ngay, datetime.min.time()) + timedelta(hours=8, minutes=rng.randint(0, 13 * 60))
+        if SNAPSHOT < tao <= END:
+            dang_xu_ly.append(tao_lead_moi(tao))
+    # 2) tư vấn viên chăm sóc lead mỗi ngày; một phần lead chốt kết quả
+    rng.shuffle(dang_xu_ly)
+    for ma in dang_xu_ly:
+        l, c = idx_lead[ma]
+        if l["TrangThai"] not in TT_DANG:
+            continue
+        tts = tt_theo_lead.get(ma, [])
+        cuoi = max(tts) if tts else None
+        gio = datetime.combine(ngay, datetime.min.time()) + timedelta(hours=8, minutes=30 + rng.randint(0, 12 * 60))
+        if gio <= SNAPSHOT or gio > END or gio <= l["_tao"] or (cuoi and gio <= cuoi):
+            continue
+        k = None if cuoi is None else (ngay - cuoi.date()).days
+        p = 0.70 if k is None else {0: 0.04, 1: 0.12, 2: 0.25, 3: 0.35}.get(k, 0.45 if k <= 6 else 0.30)
+        if rng.random() > p:
+            continue
+        tuoi_lead = (ngay - l["_tao"].date()).days
+        hazard = 0.0 if not tts or tuoi_lead < 3 else 0.06 + (0.05 if tuoi_lead > 30 else 0) + (0.05 if c["DaLamTestDauVao"] else 0)
+        if rng.random() < hazard:
+            tinh_dac_trung(l, c, gio)
+            s = float(cham_diem([c])[0])
+            chuyen = rng.random() < min(0.80, max(0.03, 0.26 + 2.0 * (s - 0.5)))   # lead điểm cao có xác suất đăng ký cao hơn
+            them_tuong_tac(l, gio, *chon_cap("dangky" if chuyen else "roibo"))
+            l["TrangThai"] = "Đã chuyển đổi" if chuyen else "Rời bỏ"
+            tinh_dac_trung(l, c, gio)          # chốt đặc trưng tại thời điểm có kết quả
+            continue
+        if cuoi is None:
+            loai = "dau"
+        elif not c["DaLamTestDauVao"] and l["TrangThai"] == "Đã hẹn test" and rng.random() < 0.45:
+            loai = "test"
+        elif not c["DaLamTestDauVao"] and l["TrangThai"] != "Đã hẹn test" and rng.random() < 0.06:
+            loai = "hen"
+        else:
+            loai = "thuong"
+        ht, nd, kq = chon_cap(loai)
+        them_tuong_tac(l, gio, ht, nd, kq)
+        if kq == "Đã hẹn test":
+            l["TrangThai"] = "Đã hẹn test"
+        elif l["TrangThai"] == "Mới":
+            l["TrangThai"] = "Đang tư vấn"
+        if kq == "Đã làm test đầu vào":
+            c["DaLamTestDauVao"] = True
+            if c["BandDiemHienTai"] is None:
+                mt = c["MucTieuBandDiem"] or 6.5
+                c["BandDiemHienTai"] = max(3.0, mt - rng.choice([0.5, 1.0, 1.0, 1.5, 1.5, 2.0]))
+    ngay += timedelta(days=1)
+
+# đặc trưng của lead đang xử lý tại thời điểm hiện tại; lead của file đã có kết quả giữ nguyên
+for l, c in zip(leads, chi_tiet):
+    if l["TrangThai"] in TT_DANG:
+        tinh_dac_trung(l, c, END)
+assert all(excel_dong[l["MaLead"]] == c for l, c in zip(leads, chi_tiet) if l["MaLead"] in excel_dong), "Lead đã có kết quả trong file bị thay đổi"
+
+# ------------------------------------------------------------------ điểm dự đoán bằng mô hình đã huấn luyện
+proba = cham_diem(chi_tiet)
+for l, c, p in zip(leads, chi_tiet, proba):
     l["DiemDuDoan"] = round(float(p), 2)
-    l["NgayDuDoan"] = ct["NgayCapNhat"] if l["TrangThai"] in ("Đã chuyển đổi", "Rời bỏ") else SNAPSHOT.strftime("%Y-%m-%dT%H:%M:%S")
+    l["NgayDuDoan"] = c["NgayCapNhat"]          # lead đã có kết quả: điểm tại lúc chốt; đang xử lý: điểm hiện tại (END)
     l["PhienBanModel"] = cfg["phien_ban"]
 
 # ------------------------------------------------------------------ lead đã chuyển đổi trong 2026 -> khách hàng / học viên / ghi danh
 so_kh = N_KH_CU
+so_cho_xep_lop = 0
 for l, ct in sorted(zip(leads, chi_tiet), key=lambda t: t[1]["NgayCapNhat"]):
     if l["TrangThai"] != "Đã chuyển đổi":
         continue
@@ -445,11 +629,16 @@ for l, ct in sorted(zip(leads, chi_tiet), key=lambda t: t[1]["NgayCapNhat"]):
                              "HangThanhVien": "Thường", "DiaChi": dia_chi(), "_tre": quan_he != "Bản thân", "_ho": ""}
         ma_hv = tao_hoc_vien(ma_kh, info["ten_hv"], gt_hv, dob, l["MaLead"])
         khoa = khoa_theo_muc_tieu(ct["MucTieuBandDiem"], ct["BandDiemHienTai"])
-    ghi_danh_moi(ma_hv, khoa, ngay_cd)
+    if ngay_cd >= END - timedelta(hours=36) and rng.random() < 0.55:
+        # vừa chuyển đổi: tư vấn viên đã chọn lớp dự kiến, chờ nhân viên CSKH xác nhận ghi danh
+        hoc_vien[ma_hv]["MaLopHoc"] = lop_cho(khoa, ngay_cd)["MaLopHoc"]
+        so_cho_xep_lop += 1
+    else:
+        ghi_danh_moi(ma_hv, khoa, ngay_cd)
 
 # lớp sắp khai giảng còn chỗ cho các lượt chuyển đổi mới trên ứng dụng
 for ma_khoa, *_ in KHOA_HOC:
-    bd = ngay_khai_giang_sau(ma_khoa, SNAPSHOT)
+    bd = ngay_khai_giang_sau(ma_khoa, END)
     for _ in range(2):
         if not any(l["MaKhoaHoc"] == ma_khoa and l["_bd"] == bd for l in lop_hoc):
             tao_lop(ma_khoa, bd)
@@ -461,7 +650,7 @@ for hv in hoc_vien.values():
     if not gds:
         continue
     bd = max(g["_bd"] for g in gds)
-    if SNAPSHOT > bd + timedelta(days=THOI_LUONG_KHOA):
+    if END > bd + timedelta(days=THOI_LUONG_KHOA):
         hv["TrangThai"] = "Đã hoàn thành"
     else:
         hv["TrangThai"] = "Bảo lưu" if rng.random() < 0.03 else "Đang học"
@@ -470,7 +659,7 @@ for hv in hoc_vien.values():
 YC = [
     ("Xin chuyển sang ca học tối do thay đổi lịch làm việc.", ["Đang kiểm tra các lớp cùng khóa còn chỗ ca tối.", "Đã chuyển học viên sang lớp ca tối từ tuần sau."]),
     ("Đề nghị đổi giáo viên do lịch dạy không phù hợp.", ["Đã trao đổi với quản lý lớp, đang chờ phương án.", "Đã sắp xếp giáo viên mới từ tuần sau."]),
-    ("Chưa nhận được hóa đơn điện tử sau khi thanh toán học phí.", ["Đã chuyển yêu cầu cho bộ phận kế toán.", "Đã gửi hóa đơn điện tử qua email cho khách hàng."]),
+    ("Chưa nhận được hóa đơn điện tử sau khi thanh toán học phí.", ["Đã chuyển yêu cầu cho bộ phận kế toán.", "Đã gửi hóa đơn điện tử qua Zalo cho khách hàng."]),
     ("Xin bổ sung tài liệu của buổi học đã nghỉ.", ["Đã liên hệ trợ giảng lấy tài liệu.", "Đã gửi tài liệu buổi học qua Zalo."]),
     ("Hỏi thủ tục bảo lưu khóa học trong 2 tháng.", ["Đã gửi quy định bảo lưu, chờ khách xác nhận.", "Đã hoàn tất thủ tục bảo lưu cho học viên."]),
     ("Phản ánh máy chiếu phòng học mờ, khó nhìn từ cuối lớp.", ["Đã báo bộ phận cơ sở vật chất kiểm tra.", "Đã thay bóng máy chiếu, phản hồi khách hàng."]),
@@ -486,17 +675,20 @@ YC = [
     ("Chưa nhận được tin nhắn xác nhận lịch khai giảng.", ["Đã gửi lại thông báo lịch khai giảng."]),
 ]
 yeu_cau, xu_ly = [], []
-kh_dang_hoc = sorted({hv["MaKhachHang"] for hv in hoc_vien.values()})
+# yêu cầu hỗ trợ chỉ đến từ khách hàng có học viên đang học (từ 1 tuần trước khai giảng đến 2 tuần sau khi kết thúc khóa)
+dang_hoc = [(g["_bd"] - timedelta(days=7), g["_bd"] + timedelta(days=THOI_LUONG_KHOA + 14), hoc_vien[g["MaHocVien"]]["MaKhachHang"])
+            for g in ghi_danh]
 ngay = datetime(2026, 1, 2, 8, 0)
-while ngay < SNAPSHOT:
+while ngay < END:
     so_trong_ngay = np.random.poisson(1.3)
     for _ in range(so_trong_ngay):
         tao = ngay.replace(hour=rng.randint(8, 20), minute=rng.randint(0, 59))
-        if tao >= SNAPSHOT:
+        ung_vien = [k for a, b, k in dang_hoc if a <= tao <= b]
+        if tao >= END or not ung_vien:
             continue
         ma = f"YC{len(yeu_cau) + 1:05d}"
         noi_dung, buoc = rng.choice(YC)
-        tuoi_yc = (SNAPSHOT - tao).total_seconds() / 86400
+        tuoi_yc = (END - tao).total_seconds() / 86400
         thoi_gian_xl = max(0.1, rng.gammavariate(1.6, 1.1))      # ngày, trung bình ~1,8
         nv = rng.choice(CSKH)
         if tuoi_yc <= 2.5 and rng.random() < 0.75:
@@ -507,7 +699,7 @@ while ngay < SNAPSHOT:
             tt, ngay_gq = "Đã giải quyết", tao + timedelta(days=thoi_gian_xl)
         else:
             tt, ngay_gq = "Đang xử lý", None
-        yeu_cau.append({"MaYeuCau": ma, "MaKhachHang": rng.choice(kh_dang_hoc), "MaNguoiDung": nv,
+        yeu_cau.append({"MaYeuCau": ma, "MaKhachHang": rng.choice(ung_vien), "MaNguoiDung": nv,
                         "NgayTao": tao.strftime("%Y-%m-%dT%H:%M:%S"), "NoiDung": noi_dung, "TrangThai": tt,
                         "NgayGiaiQuyet": ngay_gq.strftime("%Y-%m-%dT%H:%M:%S") if ngay_gq else None})
         if tt == "Mới":
@@ -517,7 +709,7 @@ while ngay < SNAPSHOT:
             moc = tao + (ngay_gq - tao) / 3
         buoc_ghi = [(moc, "Đang xử lý", "Đã tiếp nhận, liên hệ khách hàng để làm rõ yêu cầu.")]
         if len(buoc) > 1 and (tt == "Đang xử lý" or rng.random() < 0.6):
-            giua = moc + ((ngay_gq or SNAPSHOT) - moc) / 2
+            giua = moc + ((ngay_gq or END) - moc) / 2
             buoc_ghi.append((giua, "Đang xử lý", buoc[0]))
         if tt == "Đã giải quyết":
             buoc_ghi.append((ngay_gq, "Đã giải quyết", buoc[-1]))
@@ -537,7 +729,7 @@ CAP_HANG = {"Thường": 1, "Thân thiết": 2, "VIP": 3}
 
 
 def ghi_tri_an(ma_kh, hd, ngay_th):
-    if ngay_th >= SNAPSHOT or ngay_th < datetime(2026, 1, 1):
+    if ngay_th >= END or ngay_th < datetime(2026, 1, 1):
         return
     tri_an.append({"MaLichSuTriAn": f"TA{len(tri_an) + 1:05d}", "MaKhachHang": ma_kh, "MaHoatDong": hd,
                    "MaNguoiDung": rng.choice(CSKH), "NgayThucHien": ngay_th.strftime("%Y-%m-%dT00:00:00"),
@@ -553,7 +745,7 @@ for hv in hoc_vien.values():
 for g in ghi_danh:
     ket_thuc = g["_bd"] + timedelta(days=THOI_LUONG_KHOA)
     kh = khach_hang[hoc_vien[g["MaHocVien"]]["MaKhachHang"]]
-    if datetime(2026, 1, 1) <= ket_thuc < SNAPSHOT:
+    if datetime(2026, 1, 1) <= ket_thuc < END:
         if rng.random() < 0.4:
             ghi_tri_an(kh["MaKhachHang"], "HD02", ket_thuc + timedelta(days=rng.randint(0, 5)))
         if CAP_HANG[kh["HangThanhVien"]] >= 2 and rng.random() < 0.4:
@@ -561,12 +753,12 @@ for g in ghi_danh:
 for kh in khach_hang.values():
     if kh["HangThanhVien"] == "VIP":
         t = datetime(2026, 1, 10) + timedelta(days=rng.randint(0, 60))
-        while t < SNAPSHOT:
+        while t < END:
             if rng.random() < 0.6:
                 ghi_tri_an(kh["MaKhachHang"], "HD04", t)
             t += timedelta(days=rng.randint(85, 120))
     if CAP_HANG[kh["HangThanhVien"]] >= 2 and rng.random() < 0.4:
-        ghi_tri_an(kh["MaKhachHang"], "HD05", datetime(2026, 1, 15) + timedelta(days=rng.randint(0, 280)))
+        ghi_tri_an(kh["MaKhachHang"], "HD05", datetime(2026, 1, 15) + timedelta(days=rng.randint(0, max(1, (END - datetime(2026, 1, 15)).days))))
 tri_an.sort(key=lambda r: r["NgayThucHien"])
 for i, r in enumerate(tri_an, 1):
     r["MaLichSuTriAn"] = f"TA{i:05d}"
@@ -591,10 +783,8 @@ files = {
     "DanhMucNguonLead": [{"TenNguon": n, "DangSuDung": True} for n in NGUON_LEAD],
     "KhoaHoc": [{"MaKhoaHoc": m, "TenKhoaHoc": t, "DonGia": g} for m, t, g, _ in KHOA_HOC],
     "LopHoc": sach(lop_hoc), "KhachHang": sach(khach_hang.values()), "HocVien": sach(hoc_vien.values()),
-    "GhiDanh": sach(ghi_danh), "Lead": leads, "ChiTietLead": chi_tiet,
-    "LichSuChamSoc": [{"MaLichSuChamSoc": f"LS{int(r.MaLichSu):07d}", "MaLead": ma_lead(r.MaLead), "MaNguoiDung": ma_nd(r.MaNguoiDung),
-                       "NgayTuongTac": dt(r.NgayTuongTac), "HinhThuc": r.HinhThuc, "NoiDung": r.NoiDung, "KetQua": r.KetQua}
-                      for r in ls_x.itertuples()],
+    "GhiDanh": sach(ghi_danh), "Lead": sach(leads), "ChiTietLead": sach(chi_tiet),
+    "LichSuChamSoc": sach(lich_su),
     "YeuCauHoTro": yeu_cau, "LichSuXuLyYeuCau": xu_ly,
     "HoatDongTriAn": [{"MaHoatDong": m, "TenHoatDong": t, "DieuKienApDung": d, "MoTa": mt, "TrangThai": "Đang áp dụng"}
                       for m, t, d, mt in HOAT_DONG],
@@ -611,3 +801,14 @@ print("Sĩ số TB/lớp có học viên:", round(np.mean([v for v in si_so.valu
       "| lớp trống (sắp khai giảng):", sum(1 for v in si_so.values() if v == 0))
 print("Tri ân theo tháng (2026):", pd.Series([r["NgayThucHien"][:7] for r in tri_an]).value_counts().sort_index().to_dict())
 print("Phân phối điểm lead đang xử lý:", pd.Series([l["DiemDuDoan"] for l in leads if l["TrangThai"] not in ("Đã chuyển đổi", "Rời bỏ")]).describe().round(3).to_dict())
+print(f"Mô phỏng: {SNAPSHOT:%d/%m/%Y %H:%M} -> {END:%d/%m/%Y %H:%M} | lead mới: {sum(1 for l in leads if not l['_excel'])}"
+      f" | tương tác mới: {len(lich_su) - len(ls_x)} | chờ xếp lớp: {so_cho_xep_lop}")
+moc = {"0": (0, 0), "1-2": (1, 2), "3-6": (3, 6), "7-13": (7, 13), "14+": (14, 10 ** 6)}
+for ma_tvv, _ in TY_TRONG_TVV:
+    ds = [(l, c) for l, c in zip(leads, chi_tiet) if l["MaNguoiDung"] == ma_tvv and l["TrangThai"] in TT_DANG]
+    rc = [c["SoNgayTuLanTuongTacGanNhat"] for _, c in ds]
+    phan = {k: sum(1 for v in rc if v is not None and a <= v <= b) for k, (a, b) in moc.items()}
+    phan["chưa LH"] = sum(1 for v in rc if v is None)
+    tt_ngay = pd.Series([r["NgayTuongTac"][:10] for r in lich_su if r["MaNguoiDung"] == ma_tvv and r["NgayTuongTac"] >= "2026-10-01"]).value_counts()
+    print(f"  {ma_tvv}: {len(ds):3d} lead đang xử lý | ngày từ TT gần nhất {phan} | TB {tt_ngay.mean():.1f} TT/ngày (từ 10/2026)")
+print("Lead đang xử lý theo trạng thái:", pd.Series([l["TrangThai"] for l in leads if l["TrangThai"] in TT_DANG]).value_counts().to_dict())

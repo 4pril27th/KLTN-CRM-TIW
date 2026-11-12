@@ -30,8 +30,10 @@ public sealed class DashboardService(CrmDbContext db, IClock clock, LeadService 
         var chuaLh = await dang.CountAsync(l => !l.LichSuChamSocs.Any(), ct);
         var cao = await dang.CountAsync(l => l.DiemDuDoan >= du.Value.NguongCao, ct);
         var dauThang = new DateTime(clock.Now.Year, clock.Now.Month, 1);
-        var leadThang = await q.CountAsync(l => l.NgayTao >= dauThang, ct);
-        var cdThang = await q.CountAsync(l => l.NgayTao >= dauThang && l.TrangThai == TrangThaiLead.DaChuyenDoi, ct);
+        // kết quả cá nhân trong tháng: lead CHỐT trong tháng (NgayCapNhat của lead đã kết thúc = thời điểm chốt)
+        var chotThang = q.Where(l => !TrangThaiLead.DangXuLy.Contains(l.TrangThai) && l.ChiTiet!.NgayCapNhat >= dauThang);
+        var leadThang = await chotThang.CountAsync(ct);
+        var cdThang = await chotThang.CountAsync(l => l.TrangThai == TrangThaiLead.DaChuyenDoi, ct);
         var pheu = await q.Where(l => l.NgayTao >= dauThang.AddMonths(-2) || TrangThaiLead.DangXuLy.Contains(l.TrangThai))
             .GroupBy(l => l.TrangThai).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
         // Lead ưu tiên liên hệ hôm nay: lead đang xử lý chưa liên hệ hôm nay, xếp theo điểm dự đoán giảm dần

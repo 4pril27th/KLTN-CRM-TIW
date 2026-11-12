@@ -33,7 +33,6 @@
             <dl class="kv" style="grid-template-columns:170px 1fr">
                 <dt>Người liên hệ</dt><dd>@Model.HoTen @(Model.GioiTinh != null ? $"({Model.GioiTinh})" : "")</dd>
                 <dt>Số điện thoại</dt><dd>@(laChuSo || u.LaQuanLy ? Fmt.Sdt(Model.SDT) : Fmt.MaskSdt(Model.SDT))</dd>
-                <dt>Email</dt><dd>@(Model.Email ?? "—")</dd>
                 <dt>Học viên dự kiến</dt><dd>@(Model.HoTenHocVien ?? Model.HoTen)</dd>
                 <dt>Ngày sinh học viên</dt><dd>@Fmt.Ngay(Model.NgaySinhHocVien)</dd>
                 <dt>Thời hạn thi dự kiến</dt><dd>@Fmt.Ngay(Model.ThoiHanThi)</dd>

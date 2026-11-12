@@ -113,12 +113,10 @@ public static class Validate
 {
     private static readonly Regex Sdt = new(@"^0\d{9}$");
     private static readonly Regex Cccd = new(@"^\d{12}$");
-    private static readonly Regex Email = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 
     public static string ChuanHoaSdt(string? s) => new string((s ?? "").Where(char.IsDigit).ToArray());
     public static bool LaSdt(string s) => Sdt.IsMatch(s);
     public static bool LaCccd(string? s) => s != null && Cccd.IsMatch(s);
-    public static bool LaEmail(string? s) => s != null && Email.IsMatch(s);
 
     /// <summary>Mật khẩu tối thiểu 8 ký tự, gồm cả chữ và số (UAT_04).</summary>
     public static bool MatKhauDuManh(string? s) => s != null && s.Length >= 8 && s.Any(char.IsLetter) && s.Any(char.IsDigit);

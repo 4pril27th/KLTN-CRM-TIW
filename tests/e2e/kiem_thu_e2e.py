@@ -88,7 +88,7 @@ for path in ["/KhachHang", "/HocVien", "/KhoaHoc", "/Lead/Tao"]:
 # UAT_07 tạo lead mới (học viên 14 tuổi, phụ huynh liên hệ)
 sdt = "09" + "".join(random.choice("0123456789") for _ in range(8))
 st, html, loc = p.post("/Lead/Tao", {
-    "HoTen": "Lê Thị Hương", "SDT": sdt, "Email": "huong.le@example.com", "GioiTinh": "Nữ",
+    "HoTen": "Lê Thị Hương", "SDT": sdt, "GioiTinh": "Nữ",
     "NguoiLienHeLaPhuHuynh": ["true", "false"], "HoTenHocVien": "Nguyễn Bảo Châu", "NgaySinhHocVien": "2012-03-14",
     "NguonLead": "Giới thiệu", "KenhTiepCan": "Zalo", "DoiTuong": "Học sinh", "BandDiemHienTai": "4.5", "MucTieuBandDiem": "6.5",
     "ThoiHanThi": "2027-06-30", "DaLamTestDauVao": "false", "MaKhachHang": ""}, token_from="/Lead/Tao")

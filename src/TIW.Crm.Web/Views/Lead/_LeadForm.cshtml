@@ -18,8 +18,6 @@
         <div class="@Inv("SDT")"><label>Số điện thoại <span class="req">*</span></label>
             <input type="tel" name="SDT" value="@Model.SDT" required data-check-sdt="@maLead" />
             <div class="hint" data-sdt-hint>@(Err("SDT") ?? "Số điện thoại là khóa chống trùng lead.")</div></div>
-        <div class="@Inv("Email")"><label>Email</label><input type="email" name="Email" value="@Model.Email" maxlength="100" />
-            @if (Err("Email") is string e2) { <div class="field-error">@e2</div> }</div>
         <div class="field"><label>Giới tính người liên hệ</label>
             <select name="GioiTinh"><option value="">—</option>@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinh == g)">@g</option> }</select></div>
     </div>

@@ -296,7 +296,6 @@ namespace TIW.Crm.Data.Migrations
                     HoTen = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
                     GioiTinh = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: true),
                     SDT = table.Column<string>(type: "varchar(15)", unicode: false, maxLength: 15, nullable: false),
-                    Email = table.Column<string>(type: "varchar(100)", unicode: false, maxLength: 100, nullable: true),
                     HoTenHocVien = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: true),
                     NgaySinhHocVien = table.Column<DateTime>(type: "date", nullable: true),
                     ThoiHanThi = table.Column<DateTime>(type: "date", nullable: true),
