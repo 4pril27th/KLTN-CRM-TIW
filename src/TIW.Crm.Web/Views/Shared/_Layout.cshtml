@@ -73,7 +73,7 @@
         </nav>
         <div class="user-card">
             <a class="avatar" href="/TaiKhoan/DoiMatKhau" title="Đổi mật khẩu">@Fmt.Initials(u.HoTen)</a>
-            <div>
+            <div class="who" title="@u.HoTen · @Fmt.TenVaiTro(u.VaiTro) · @tenCoSo">
                 <div class="name">@u.HoTen</div>
                 <div class="role">@Fmt.TenVaiTro(u.VaiTro) · @tenCoSo.Replace("The IELTS Workshop ", "")</div>
             </div>
@@ -82,6 +82,7 @@
     </aside>
     <div class="main">
         <header class="topbar">
+            <button class="menu-btn" type="button" data-nav-toggle aria-label="Mở menu">@Icon.Svg("menu", 20)</button>
             <div class="title">@tieuDe</div>
             @if (u.LaTVV || u.LaQuanLy)
             {
@@ -104,6 +105,7 @@
             @RenderBody()
         </main>
     </div>
+    <div class="nav-backdrop" data-nav-toggle></div>
 </div>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)

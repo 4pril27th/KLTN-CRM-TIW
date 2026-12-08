@@ -38,6 +38,7 @@ public static class Icon
         ["edit"] = "<path d='M12 20h9'/><path d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/>",
         ["lock"] = "<rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>",
         ["calendar"] = "<rect x='3' y='4' width='18' height='18' rx='2'/><path d='M16 2v4M8 2v4M3 10h18'/>",
+        ["menu"] = "<path d='M4 6h16M4 12h16M4 18h16'/>",
     };
 
     public static IHtmlContent Svg(string name, int size = 18, string? cls = null) =>

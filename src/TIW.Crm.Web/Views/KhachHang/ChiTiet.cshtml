@@ -40,29 +40,29 @@
         }
         <div class="card">
             <div class="card-head"><h3>Học viên (@Model.HocViens.Count)</h3></div>
-            <table class="table"><thead><tr><th>Học viên</th><th>Ngày sinh</th><th>Lớp hiện tại</th><th>Trạng thái</th></tr></thead><tbody>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Học viên</th><th>Ngày sinh</th><th>Lớp hiện tại</th><th>Trạng thái</th></tr></thead><tbody>
             @foreach (var h in Model.HocViens)
             {
                 <tr class="clickable" onclick="location='/HocVien/ChiTiet/@h.MaHocVien'"><td class="strong">@h.HoTen <span class="muted small">@h.MaHocVien</span></td><td>@Fmt.Ngay(h.NgaySinh)</td>
                     <td>@h.MaLopHoc<div class="lead-sub">@h.LopHoc?.KhoaHoc?.TenKhoaHoc</div></td><td><span class="@Fmt.BadgeTrangThai(h.TrangThai)">@h.TrangThai</span></td></tr>
             }
-            </tbody></table>
+            </tbody></table></div>
         </div>
     </div>
     <div class="stack">
         <div class="card">
             <div class="card-head"><h3>Lịch sử tri ân (@triAn.Count)</h3></div>
-            <table class="table"><thead><tr><th>Ngày</th><th>Hoạt động</th><th>Nội dung</th><th>Người thực hiện</th></tr></thead><tbody>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Ngày</th><th>Hoạt động</th><th>Nội dung</th><th>Người thực hiện</th></tr></thead><tbody>
             @foreach (var t in triAn) { <tr><td class="nowrap">@Fmt.Ngay(t.NgayThucHien)</td><td>@t.TenHoatDong</td><td>@t.NoiDung</td><td>@t.TenNguoiThucHien</td></tr> }
             @if (triAn.Count == 0) { <tr><td colspan="4" class="empty">Chưa có hoạt động tri ân.</td></tr> }
-            </tbody></table>
+            </tbody></table></div>
         </div>
         <div class="card">
             <div class="card-head"><h3>Yêu cầu hỗ trợ (@yc.Count)</h3></div>
-            <table class="table"><thead><tr><th>Yêu cầu</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>
+            <div class="table-wrap"><table class="table"><thead><tr><th>Yêu cầu</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>
             @foreach (var y in yc) { <tr class="clickable" onclick="location='/YeuCau/ChiTiet/@y.MaYeuCau'"><td>@y.MaYeuCau · @y.NoiDung</td><td><span class="@Fmt.BadgeTrangThai(y.TrangThai)">@y.TrangThai</span></td><td class="nowrap">@Fmt.Ngay(y.NgayTao)</td></tr> }
             @if (yc.Count == 0) { <tr><td colspan="3" class="empty">Chưa có yêu cầu hỗ trợ.</td></tr> }
-            </tbody></table>
+            </tbody></table></div>
         </div>
     </div>
 </div>

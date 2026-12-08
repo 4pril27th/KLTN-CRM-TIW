@@ -151,4 +151,13 @@
     const r = await fetch('/NguoiDung/GoiYTaiKhoan?hoTen=' + encodeURIComponent(ten.value));
     tk.placeholder = await r.json();
   });
+
+  // ---------- menu trên màn hình nhỏ ----------
+  // tên mục hiện dạng tooltip khi menu thu gọn còn icon (màn hình 761–1100px)
+  $$('.nav a').forEach(a => { if (!a.title) a.title = a.textContent.trim(); });
+  const app = $('.app');
+  $$('[data-nav-toggle]').forEach(b => b.addEventListener('click', () => app.classList.toggle('nav-open')));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') app?.classList.remove('nav-open'); });
+  // màn hình hẹp: panel chi tiết nằm dưới danh sách -> cuộn tới khi vừa chọn một lead
+  if (params.get('chon') && matchMedia('(max-width: 1000px)').matches) $('.split .side')?.scrollIntoView({ block: 'start' });
 })();

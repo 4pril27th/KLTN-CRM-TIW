@@ -67,7 +67,7 @@
                 <td>@l.TenTuVan</td>
                 <td><span class="@Fmt.BadgeTrangThai(l.TrangThai)">@l.TrangThai</span></td>
                 <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
-                <td class="@(!ketThuc && Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now) <span class="lead-sub">(@l.SoLanTuongTac lần)</span></td>
+                <td class="nowrap @(!ketThuc && Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now) <span class="lead-sub">(@l.SoLanTuongTac lần)</span></td>
                 <td class="muted">@Fmt.Ngay(l.NgayTao)</td>
             </tr>
         }

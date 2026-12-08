@@ -3,14 +3,14 @@
 <div class="page-head"><div><h1>Danh mục nguồn lead</h1><p>Tư vấn viên chọn nguồn lead từ danh mục này (không nhập tự do). Nguồn mới chưa có trong dữ liệu huấn luyện sẽ được mô hình bỏ qua khi tính điểm cho đến lần huấn luyện lại.</p></div></div>
 <div class="grid-2">
     <div class="card">
-        <table class="table"><thead><tr><th>Nguồn lead</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Nguồn lead</th><th>Trạng thái</th><th></th></tr></thead><tbody>
         @foreach (var n in Model)
         {
             <tr><td class="strong">@n.TenNguon</td><td><span class="@(n.DangSuDung ? "badge badge-ok" : "badge badge-danger")">@(n.DangSuDung ? "Đang sử dụng" : "Ngừng sử dụng")</span></td>
                 <td class="right"><form method="post" asp-antiforgery="true" action="/DanhMuc/DoiTrangThaiNguon"><input type="hidden" name="ten" value="@n.TenNguon" /><input type="hidden" name="dangSuDung" value="@((!n.DangSuDung).ToString().ToLower())" />
                     <button class="btn btn-sm btn-outline" type="submit">@(n.DangSuDung ? "Ngừng sử dụng" : "Bật lại")</button></form></td></tr>
         }
-        </tbody></table>
+        </tbody></table></div>
     </div>
     <form method="post" asp-antiforgery="true" action="/DanhMuc/ThemNguon" class="card">
         <div class="form-section"><h3 class="mb-16">Thêm nguồn lead</h3>

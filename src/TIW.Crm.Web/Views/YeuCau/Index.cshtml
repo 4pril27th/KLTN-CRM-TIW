@@ -16,7 +16,7 @@
     <div class="kpi"><div class="lbl">Đã giải quyết tháng @thang</div><div class="val">@cs.DaGiaiQuyetThang</div><div class="sub">Thời gian xử lý trung bình @(cs.ThoiGianXuLyTb is { } tb ? tb.ToString("0.0") + " ngày" : "—")</div></div>
 </div>
 <form method="get" class="filters">
-    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tìm theo học viên hoặc nội dung" style="min-width:280px" />
+    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tìm theo học viên hoặc nội dung" class="wide" />
     <select name="nv" onchange="this.form.submit()"><option value="">Người xử lý: Tất cả</option>@foreach (var n in nv) { <option value="@n.MaNguoiDung" selected="@((string?)ViewBag.Nv == n.MaNguoiDung)">@n.HoTen</option> }</select>
     <select name="thang" onchange="this.form.submit()">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == thang)">Thời gian: Tháng @t/@nam</option> }</select>
     <input type="hidden" name="nam" value="@nam" />

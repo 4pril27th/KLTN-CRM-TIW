@@ -41,16 +41,16 @@
         </div>
         <div class="card">
             <div class="card-head"><h2>Lịch sử chăm sóc (@lichSu.Count)</h2></div>
-            <table class="table">
-                <thead><tr><th>Thời điểm</th><th>Hình thức</th><th>Nội dung</th><th>Kết quả</th><th>Người thực hiện</th></tr></thead>
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Thời điểm</th><th>Hình thức</th><th>Nội dung</th><th>Kết quả</th><th class="col-phu-rong">Người thực hiện</th></tr></thead>
                 <tbody>
                 @foreach (var h in lichSu)
                 {
-                    <tr><td class="nowrap">@Fmt.NgayGio(h.NgayTuongTac)</td><td>@h.HinhThuc</td><td>@h.NoiDung</td><td><span class="badge badge-outline">@h.KetQua</span></td><td>@h.NguoiDung?.HoTen</td></tr>
+                    <tr><td class="nowrap">@Fmt.NgayGio(h.NgayTuongTac)</td><td class="nowrap">@h.HinhThuc</td><td>@h.NoiDung</td><td><span class="badge badge-outline">@h.KetQua</span></td><td class="col-phu-rong nowrap">@h.NguoiDung?.HoTen</td></tr>
                 }
                 @if (lichSu.Count == 0) { <tr><td colspan="5" class="empty">Chưa có tương tác nào.</td></tr> }
                 </tbody>
-            </table>
+            </table></div>
         </div>
     </div>
     <div class="stack">

@@ -33,7 +33,7 @@
 <div class="grid-2">
     <div class="card">
         <div class="card-head"><h2>Lead ưu tiên liên hệ hôm nay</h2><a href="/Lead">Xem tất cả lead</a></div>
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>Lead</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>
             <tbody>
             @foreach (var l in Model.UuTien)
@@ -42,13 +42,13 @@
                     <td><a class="lead-name" href="/Lead?chon=@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.NguonLead · Mục tiêu @Fmt.Band(l.MucTieu)</div></td>
                     <td><span class="badge badge-outline">@l.TrangThai</span></td>
                     <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
-                    <td class="@(Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</td>
+                    <td class="nowrap @(Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</td>
                     <td><a class="btn-call" href="/Lead?chon=@l.MaLead&ghiNhan=1">Gọi</a></td>
                 </tr>
             }
             @if (Model.UuTien.Count == 0) { <tr><td colspan="5" class="empty">Không còn lead cần liên hệ hôm nay.</td></tr> }
             </tbody>
-        </table>
+        </table></div>
     </div>
     <div class="stack">
         <div class="card">

@@ -39,7 +39,7 @@
 {
     <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@(ViewBag.ThongBaoDiem ?? "Điểm dự đoán tạm thời chưa khả dụng.")</div></div>
 }
-<div class="grid-2b" style="grid-template-columns:380px 1fr">
+<div class="grid-gauge">
     <div class="card card-pad">
         <h3>Điểm hiện tại</h3>
         <div class="muted small">Xác suất lead đăng ký học theo mô hình dự đoán</div>
@@ -110,7 +110,7 @@
     <div class="card card-pad">
         <h3>Dữ liệu đầu vào của mô hình</h3>
         <div class="muted small mb-16">Các đặc trưng của lead tại lần tính điểm gần nhất</div>
-        <dl class="kv" style="grid-template-columns:1fr auto 1fr auto;gap:10px 14px">
+        <dl class="kv kv-4">
             <dt>Nguồn lead</dt><dd>@c.NguonLead</dd><dt>Số lần tương tác</dt><dd>@c.SoLanTuongTac</dd>
             <dt>Kênh tiếp cận</dt><dd>@(c.KenhTiepCan ?? "Không xác định")</dd><dt>Ngày từ lần tương tác gần nhất</dt><dd>@(c.SoNgayTuLanTuongTacGanNhat?.ToString() ?? "—")</dd>
             <dt>Đối tượng</dt><dd>@c.DoiTuong</dd><dt>Ngày từ khi tạo lead</dt><dd>@c.SoNgayTuKhiTaoLead</dd>

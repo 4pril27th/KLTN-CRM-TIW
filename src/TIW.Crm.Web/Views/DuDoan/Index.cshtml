@@ -26,7 +26,7 @@
 <div class="grid-2">
     <div class="card">
         <div class="card-head"><h2>Xếp hạng lead theo điểm</h2></div>
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>#</th><th>Lead</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>
             <tbody>
             @{ var stt = (Math.Max(1, page) - 1) * 15; }
@@ -40,7 +40,7 @@
             }
             @if (Model.Count == 0) { <tr><td colspan="6" class="empty">Không có lead đang xử lý.</td></tr> }
             </tbody>
-        </table>
+        </table></div>
         @{ ViewData["PageKey"] = "page"; }
         <partial name="_Pager" model='new PagerModel(Math.Max(1, page), Math.Max(1, (int)Math.Ceiling(tatCa.Count / 15.0)), tatCa.Count == 0 ? 0 : (Math.Max(1, page) - 1) * 15 + 1, Math.Min(tatCa.Count, Math.Max(1, page) * 15), tatCa.Count, "lead")' view-data="ViewData" />
     </div>

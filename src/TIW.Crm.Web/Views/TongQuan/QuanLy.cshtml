@@ -22,7 +22,7 @@
 <div class="grid-2b">
     <div class="card">
         <div class="card-head"><h2>Kết quả làm việc của tư vấn viên</h2><a href="/BaoCao?loai=bc02&thang=@ky.Thang&nam=@ky.Nam">Báo cáo BC_02</a></div>
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>Tư vấn viên</th><th class="right">Lead</th><th class="right">Tương tác</th><th class="right">Chuyển đổi</th><th class="right">Tỷ lệ</th><th class="right">Quá hạn</th></tr></thead>
             <tbody>
             @foreach (var t in Model.TuVan)
@@ -31,7 +31,7 @@
                     <td class="right">@t.DaChuyenDoi</td><td class="right">@Fmt.So(t.TyLe)%</td><td class="right @(t.QuaHan > 0 ? "warn-text" : "")">@t.QuaHan</td></tr>
             }
             </tbody>
-        </table>
+        </table></div>
     </div>
     <div class="stack">
         <div class="card">
@@ -68,7 +68,7 @@
     {
         <div class="card">
             <div class="card-head"><h3>Theo cơ sở</h3></div>
-            <table class="table">
+            <div class="table-wrap"><table class="table">
                 <thead><tr><th>Cơ sở</th><th class="right">Lead</th><th class="right">Chuyển đổi</th><th class="right">Tỷ lệ</th></tr></thead>
                 <tbody>
                 @foreach (var c in Model.CoSo)
@@ -76,7 +76,7 @@
                     <tr><td>@c.TenCoSo</td><td class="right">@c.Lead</td><td class="right">@c.ChuyenDoi</td><td class="right">@(c.Lead == 0 ? "—" : Fmt.So(100m * c.ChuyenDoi / c.Lead) + "%")</td></tr>
                 }
                 </tbody>
-            </table>
+            </table></div>
         </div>
     }
     else

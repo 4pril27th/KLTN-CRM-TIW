@@ -14,7 +14,7 @@
 {
     <div class="alert alert-ok">@Icon.Svg("key", 16) <div>Thông tin đăng nhập cấp cho nhân viên (chỉ hiển thị một lần): tài khoản <b>@moi[0]</b> · mật khẩu tạm <b>@moi[1]</b>. Nhân viên sẽ phải đổi mật khẩu khi đăng nhập.</div></div>
 }
-<div class="grid-2" style="grid-template-columns:1fr 360px">
+<div class="grid-2">
     <form method="post" asp-antiforgery="true" action="/NguoiDung/Sua/@nd.MaNguoiDung" class="card" novalidate>
         <div class="form-section"><h3 class="mb-16">Hồ sơ nhân viên</h3><partial name="_Form" model="Model" view-data="ViewData" /></div>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu hồ sơ</button></div>

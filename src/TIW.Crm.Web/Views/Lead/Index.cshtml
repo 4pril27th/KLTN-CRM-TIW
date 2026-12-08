@@ -55,17 +55,17 @@
     <div class="card">
         <div class="table-wrap">
         <table class="table">
-            <thead><tr><th>Lead</th><th>Band hiện tại → mục tiêu</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th></tr></thead>
+            <thead><tr><th>Lead</th><th class="col-phu" title="Band hiện tại → mục tiêu">Band điểm</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th></tr></thead>
             <tbody>
             @foreach (var l in Model.Items)
             {
                 var soNgay = Fmt.SoNgay(l.LanTuongTacCuoi, now);
                 <tr class="clickable @(chon?.MaLead == l.MaLead ? "selected" : "")" onclick="location='@Ui.Url(req, ("chon", l.MaLead), ("Page", f.Page.ToString()))'">
                     <td><div class="lead-name">@l.HoTen</div><div class="lead-sub">@Fmt.MaskSdt(l.SDT) · @l.NguonLead</div></td>
-                    <td>@(l.BandHienTai is null ? "Chưa có" : Fmt.Band(l.BandHienTai)) → @Fmt.Band(l.MucTieu)</td>
+                    <td class="col-phu nowrap">@(l.BandHienTai is null ? "Chưa có" : Fmt.Band(l.BandHienTai)) → @Fmt.Band(l.MucTieu)</td>
                     <td><span class="@Fmt.BadgeTrangThai(l.TrangThai)">@l.TrangThai</span></td>
                     <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
-                    <td>
+                    <td class="nowrap">
                         @if (l.LanTuongTacCuoi is null) { <div class="warn-text">Chưa liên hệ</div><div class="lead-sub">Tạo @Fmt.TuongDoi(l.NgayTao, now).ToLower()</div> }
                         else { <div class="@(soNgay >= 3 && !TrangThaiLead.DaKetThuc(l.TrangThai) ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</div><div class="lead-sub">@l.SoLanTuongTac lần</div> }
                     </td>

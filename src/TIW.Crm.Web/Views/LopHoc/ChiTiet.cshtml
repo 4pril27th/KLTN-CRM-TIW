@@ -9,14 +9,14 @@
 <div class="@(u.LaCSKH ? "grid-2b" : "")">
     <div class="card">
         <div class="card-head"><h3>Học viên đã ghi danh (@Model.GhiDanhs.Count)</h3></div>
-        <table class="table"><thead><tr><th>Học viên</th><th>Ngày đăng ký</th><th>Thanh toán</th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Học viên</th><th>Ngày đăng ký</th><th>Thanh toán</th></tr></thead><tbody>
         @foreach (var g in Model.GhiDanhs.OrderBy(g => g.HocVien?.HoTen))
         {
             <tr><td><a class="lead-name" href="/HocVien/ChiTiet/@g.MaHocVien">@g.HocVien?.HoTen</a><div class="lead-sub">@g.MaHocVien · @g.MaGhiDanh</div></td><td>@Fmt.Ngay(g.NgayDangKy)</td>
                 <td><span class="@Fmt.BadgeTrangThai(g.TrangThaiThanhToan)">@g.TrangThaiThanhToan</span></td></tr>
         }
         @if (Model.GhiDanhs.Count == 0) { <tr><td colspan="3" class="empty">Chưa có học viên ghi danh.</td></tr> }
-        </tbody></table>
+        </tbody></table></div>
     </div>
     @if (u.LaCSKH)
     {

@@ -14,6 +14,7 @@ import io
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import joblib
@@ -32,9 +33,13 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 
 def sql(q):
-    """Chạy truy vấn bằng sqlcmd (đăng nhập Windows), trả về DataFrame."""
-    out = subprocess.run(["sqlcmd", "-S", args.server, "-d", args.db, "-E", "-C", "-f", "65001", "-s", "\t", "-W",
-                          "-Q", "SET NOCOUNT ON; " + q], capture_output=True, check=True).stdout.decode("utf-8")
+    """Chạy truy vấn bằng sqlcmd (đăng nhập Windows), trả về DataFrame.
+    Kết quả ghi ra file Unicode (-u) để tiếng Việt không bị đổi mã trang dù chạy từ PowerShell hay Git Bash."""
+    with tempfile.TemporaryDirectory() as tmp:
+        f = Path(tmp) / "kq.txt"
+        subprocess.run(["sqlcmd", "-S", args.server, "-d", args.db, "-E", "-C", "-u", "-o", str(f), "-s", "\t", "-W",
+                        "-Q", "SET NOCOUNT ON; " + q], check=True)
+        out = f.read_text(encoding="utf-16")
     lines = [ln for i, ln in enumerate(out.splitlines()) if i != 1 and ln.strip()]   # bỏ dòng gạch ngang
     return pd.read_csv(io.StringIO("\n".join(lines)), sep="\t", na_values=["NULL"], keep_default_na=False)
 

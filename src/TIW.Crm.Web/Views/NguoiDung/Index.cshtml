@@ -12,7 +12,7 @@
     <button class="btn btn-outline" type="submit">Tìm</button>
 </form>
 <div class="card">
-    <table class="table">
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Người dùng</th><th>Tài khoản</th><th>Vai trò</th><th>Cơ sở</th><th>Số điện thoại</th><th>Trạng thái</th><th></th></tr></thead>
         <tbody>
         @foreach (var n in Model)
@@ -24,5 +24,5 @@
                 <td class="right">@if (NguoiDungService.VaiTroDuocGan(u).Contains(n.MaVaiTro)) { <a class="btn btn-sm btn-outline" href="/NguoiDung/Sua/@n.MaNguoiDung">Quản lý</a> }</td></tr>
         }
         </tbody>
-    </table>
+    </table></div>
 </div>

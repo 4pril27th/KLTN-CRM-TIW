@@ -9,7 +9,7 @@
 <div class="page-head"><div><h1>Chương trình tri ân khách hàng</h1><p>Điều kiện áp dụng là căn cứ để hệ thống gợi ý khách hàng cần tri ân và để bộ phận CSKH thực hiện.</p></div></div>
 <div class="@(u.LaQuanLy ? "grid-2" : "")" style="@(u.LaQuanLy ? "grid-template-columns:1fr 380px" : "")">
     <div class="card">
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>Mã</th><th>Tên hoạt động</th><th>Điều kiện áp dụng</th><th>Mô tả</th><th>Trạng thái</th>@if (u.LaQuanLy) { <th></th> }</tr></thead>
             <tbody>
             @foreach (var h in Model)
@@ -19,7 +19,7 @@
                     @if (u.LaQuanLy) { <td><a class="btn btn-sm btn-outline" href="/TriAn/ChuongTrinh?sua=@h.MaHoatDong">Sửa</a></td> }</tr>
             }
             </tbody>
-        </table>
+        </table></div>
     </div>
     @if (u.LaQuanLy)
     {

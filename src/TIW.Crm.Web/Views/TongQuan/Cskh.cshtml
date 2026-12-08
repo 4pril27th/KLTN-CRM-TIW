@@ -17,7 +17,7 @@
 <div class="grid-2b">
     <div class="card">
         <div class="card-head"><h2>Yêu cầu hỗ trợ đang mở</h2><a href="/YeuCau">Bảng theo dõi</a></div>
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>Yêu cầu</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
             <tbody>
             @foreach (var y in yc)
@@ -25,16 +25,16 @@
                 <tr class="clickable" onclick="location='/YeuCau/ChiTiet/@y.MaYeuCau'">
                     <td><div class="lead-name">@y.TenKhachHang</div><div class="lead-sub">@y.MaYeuCau · @y.NoiDung</div></td>
                     <td><span class="@Fmt.BadgeTrangThai(y.TrangThai)">@y.TrangThai</span></td>
-                    <td class="@(y.QuaHan ? "warn-text" : "muted")">@(y.SoNgay == 0 ? "Hôm nay" : $"Đã {y.SoNgay} ngày")</td>
+                    <td class="nowrap @(y.QuaHan ? "warn-text" : "muted")">@(y.SoNgay == 0 ? "Hôm nay" : $"Đã {y.SoNgay} ngày")</td>
                 </tr>
             }
             @if (yc.Count == 0) { <tr><td colspan="3" class="empty">Không có yêu cầu đang mở.</td></tr> }
             </tbody>
-        </table>
+        </table></div>
     </div>
     <div class="card">
         <div class="card-head"><h2>Học viên mới chờ xếp lớp</h2><a href="/HocVien?cho=true">Xem tất cả</a></div>
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>Học viên</th><th>Khóa học dự kiến</th><th></th></tr></thead>
             <tbody>
             @foreach (var h in cho.Items)
@@ -45,12 +45,12 @@
             }
             @if (cho.Total == 0) { <tr><td colspan="3" class="empty">Không có học viên chờ xếp lớp.</td></tr> }
             </tbody>
-        </table>
+        </table></div>
     </div>
 </div>
 <div class="card mt-16">
     <div class="card-head"><h2>Cần tri ân sắp tới</h2><a href="/TriAn">Quản lý hoạt động tri ân</a></div>
-    <table class="table">
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Khách hàng</th><th>Hạng</th><th>Chương trình</th><th>Lý do</th><th></th></tr></thead>
         <tbody>
         @foreach (var c in can)
@@ -60,5 +60,5 @@
         }
         @if (can.Count == 0) { <tr><td colspan="5" class="empty">Không có khách hàng đến hạn tri ân.</td></tr> }
         </tbody>
-    </table>
+    </table></div>
 </div>

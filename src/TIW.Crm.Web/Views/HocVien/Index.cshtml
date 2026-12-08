@@ -11,12 +11,12 @@
 </nav>
 <form method="get" class="filters">
     <input type="hidden" name="cho" value="@cho.ToString().ToLower()" />
-    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên học viên, mã HV, tên/SĐT khách hàng" style="min-width:300px" />
+    <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên học viên, mã HV, tên/SĐT khách hàng" class="wide" />
     <select name="trangThai" onchange="this.form.submit()"><option value="">Trạng thái: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiHocVien) { <option selected="@((string?)ViewBag.TrangThai == t)">@t</option> }</select>
     <button class="btn btn-outline" type="submit">Tìm</button>
 </form>
 <div class="card">
-    <table class="table">
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Học viên</th><th>Ngày sinh</th><th>Khách hàng</th><th>Lớp / khóa học</th><th>Trạng thái</th><th class="right">Số khóa</th></tr></thead>
         <tbody>
         @foreach (var h in Model.Items)
@@ -30,7 +30,7 @@
         }
         @if (Model.Total == 0) { <tr><td colspan="6" class="empty">@(cho ? "Không có học viên chờ xếp lớp." : "Không tìm thấy kết quả phù hợp.")</td></tr> }
         </tbody>
-    </table>
+    </table></div>
     @{ ViewData["PageKey"] = "page"; }
     <partial name="_Pager" model='PagerModel.Tu(Model, "học viên")' view-data="ViewData" />
 </div>

@@ -13,7 +13,7 @@
     <button class="btn btn-outline" type="submit">Tìm</button>
 </form>
 <div class="card">
-    <table class="table">
+    <div class="table-wrap"><table class="table">
         <thead><tr><th>Mã</th><th>Học viên</th><th>Lớp / khóa học</th><th>Ngày đăng ký</th><th class="right">Học phí</th><th>Thanh toán</th></tr></thead>
         <tbody>
         @foreach (var g in Model.Items)
@@ -38,7 +38,7 @@
         }
         @if (Model.Total == 0) { <tr><td colspan="6" class="empty">Không có lượt ghi danh phù hợp.</td></tr> }
         </tbody>
-    </table>
+    </table></div>
     @{ ViewData["PageKey"] = "page"; }
     <partial name="_Pager" model='PagerModel.Tu(Model, "lượt ghi danh")' view-data="ViewData" />
 </div>

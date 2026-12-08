@@ -9,7 +9,7 @@
 <div class="page-head"><div><h1>Khóa học</h1><p>Danh mục khóa học và học phí niêm yết dùng khi tư vấn, báo giá.@(u.LaQuanLy ? "" : " Chế độ tra cứu.")</p></div></div>
 <div class="@(u.LaQuanLy ? "grid-2" : "")">
     <div class="card">
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <thead><tr><th>Mã</th><th>Tên khóa học</th><th class="right">Học phí</th><th class="right">Số lớp đã mở</th>@if (u.LaQuanLy) { <th></th> }</tr></thead>
             <tbody>
             @foreach (var k in Model)
@@ -18,7 +18,7 @@
                     @if (u.LaQuanLy) { <td class="right"><a class="btn btn-sm btn-outline" href="/KhoaHoc?sua=@k.MaKhoaHoc">Sửa</a></td> }</tr>
             }
             </tbody>
-        </table>
+        </table></div>
     </div>
     @if (u.LaQuanLy)
     {
