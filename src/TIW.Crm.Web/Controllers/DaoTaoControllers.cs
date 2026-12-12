@@ -34,12 +34,21 @@ public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCa
         return RedirectToAction(nameof(ChiTiet), new { id });
     }
 
+    /// <summary>Nút "hiện số" (số mặc định được che): CSKH và quản lý xem số đầy đủ của khách hàng trong phạm vi cơ sở; tư vấn viên không được.</summary>
+    [HttpGet, Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
+    public async Task<IActionResult> Sdt(string id)
+    {
+        var kh = await daoTao.LayKhachHangAsync(U, id);
+        return Json(new { sdt = Fmt.Sdt(kh.SDT) });
+    }
+
     /// <summary>Gợi ý khách hàng cho ô tìm kiếm (form yêu cầu hỗ trợ, ghi nhận tri ân).</summary>
     [HttpGet]
     public async Task<IActionResult> GoiY(string? q)
     {
         var ds = await daoTao.KhachHangAsync(U, q, null, 1, 12);
-        return Json(ds.Items.Select(k => new { ma = k.MaKhachHang, nhan = $"{k.MaKhachHang} · {k.HoTen} · {k.SDT} · HV: {k.HocVien}", k.HangThanhVien }));
+        var xemSdt = U.LaCSKH || U.LaQuanLy;   // cùng quy tắc với nút hiện số: tư vấn viên chỉ thấy số đã che
+        return Json(ds.Items.Select(k => new { ma = k.MaKhachHang, nhan = $"{k.MaKhachHang} · {k.HoTen} · {(xemSdt ? k.SDT : Fmt.MaskSdt(k.SDT))} · HV: {k.HocVien}", k.HangThanhVien }));
     }
 }
 

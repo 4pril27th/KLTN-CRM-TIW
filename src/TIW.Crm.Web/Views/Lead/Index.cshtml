@@ -61,7 +61,7 @@
             {
                 var soNgay = Fmt.SoNgay(l.LanTuongTacCuoi, now);
                 <tr class="clickable @(chon?.MaLead == l.MaLead ? "selected" : "")" onclick="location='@Ui.Url(req, ("chon", l.MaLead), ("Page", f.Page.ToString()))'">
-                    <td><div class="lead-name">@l.HoTen</div><div class="lead-sub">@Fmt.MaskSdt(l.SDT) · @l.NguonLead</div></td>
+                    <td><div class="lead-name">@l.HoTen</div><div class="lead-sub">@Ui.SdtChe(l.MaLead, l.SDT) · @l.NguonLead</div></td>
                     <td class="col-phu nowrap">@(l.BandHienTai is null ? "Chưa có" : Fmt.Band(l.BandHienTai)) → @Fmt.Band(l.MucTieu)</td>
                     <td><span class="@Fmt.BadgeTrangThai(l.TrangThai)">@l.TrangThai</span></td>
                     <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
@@ -89,13 +89,13 @@
             </div>
             <div class="card-body">
                 <dl class="kv mt-12">
-                    <dt>Số điện thoại</dt><dd>@Fmt.MaskSdt(chon.SDT)</dd>
+                    <dt>Số điện thoại</dt><dd>@Ui.SdtChe(chon.MaLead, chon.SDT)</dd>
                     @if (chon.HoTenHocVien != null && chon.HoTenHocVien != chon.HoTen) { <dt>Học viên dự kiến</dt><dd>@chon.HoTenHocVien</dd> }
                     <dt>Kênh tiếp cận</dt><dd>@(c.KenhTiepCan ?? "Không xác định")</dd>
                     <dt>Band điểm</dt><dd>@Fmt.Band(c.BandDiemHienTai) → @Fmt.Band(c.MucTieuBandDiem)</dd>
                     <dt>Thời hạn thi</dt><dd>@(chon.ThoiHanThi is { } th ? $"{th:dd/MM/yyyy} ({((th.Date - now.Date).TotalDays >= 0 ? $"còn {(th.Date - now.Date).TotalDays:0} ngày" : "đã qua")})" : "Chưa có dự định")</dd>
                 </dl>
-                <div class="score-box mt-16">
+                <div class="score-box mt-16 @(khaDung && chon.DiemDuDoan != null ? Fmt.MucCss(MucDiemHelper.Tinh(chon.DiemDuDoan, o)) : "")">
                     <div><div class="muted small">Khả năng chuyển đổi</div><div class="big">@(khaDung ? Fmt.PhanTram(chon.DiemDuDoan) : "—")</div></div>
                     <a href="/DuDoan/Lead/@chon.MaLead">Xem chi tiết điểm</a>
                 </div>

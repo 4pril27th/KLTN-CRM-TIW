@@ -29,6 +29,16 @@ public static class Ui
         return new HtmlString($"<span class='badge badge-{Fmt.MucCss(m)}'>{(m == MucDiem.ChuaCo ? "Chưa có điểm" : "Mức " + MucDiemHelper.Ten(m).ToLower())}</span>");
     }
 
+    /// <summary>Số điện thoại lead dạng che kèm nút hiện nhanh: số đầy đủ chỉ tải khi bấm (GET /Lead/Sdt/{ma}, kiểm tra phạm vi xem lead).</summary>
+    public static IHtmlContent SdtChe(string maLead, string? sdt) => SdtCheUrl("/Lead/Sdt/" + Uri.EscapeDataString(maLead), sdt);
+
+    /// <summary>Số điện thoại khách hàng dạng che kèm nút hiện nhanh (GET /KhachHang/Sdt/{ma}: CSKH và quản lý, trong phạm vi cơ sở).</summary>
+    public static IHtmlContent SdtCheKhachHang(string maKhachHang, string? sdt) => SdtCheUrl("/KhachHang/Sdt/" + Uri.EscapeDataString(maKhachHang), sdt);
+
+    private static IHtmlContent SdtCheUrl(string url, string? sdt) =>
+        new HtmlString($"<span class='sdt' data-sdt-url='{System.Net.WebUtility.HtmlEncode(url)}'><span class='so'>{System.Net.WebUtility.HtmlEncode(Fmt.MaskSdt(sdt))}</span>" +
+                       $"<button type='button' class='sdt-btn' data-sdt-toggle title='Hiện số điện thoại' aria-label='Hiện số điện thoại'>{Icon.Svg("eye", 15, "hien")}{Icon.Svg("eye-off", 15, "an")}</button></span>");
+
     public static string PageUrl(HttpRequest req, int page, string key = "Page")
     {
         var q = QueryHelpers(req, key);

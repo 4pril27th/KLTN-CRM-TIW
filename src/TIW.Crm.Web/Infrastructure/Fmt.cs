@@ -12,7 +12,7 @@ public static class Fmt
     public static string Sdt(string? s) => string.IsNullOrEmpty(s) || s.Length != 10 ? s ?? "" : $"{s[..4]} {s[4..7]} {s[7..]}";
     public static string Ngay(DateTime? d) => d?.ToString("dd/MM/yyyy") ?? "—";
     public static string NgayGio(DateTime? d) => d?.ToString("dd/MM/yyyy, HH:mm") ?? "—";
-    public static string NgayNgan(DateTime? d) => d?.ToString("dd/MM, HH:mm") ?? "—";
+    public static string NgayNgan(DateTime? d) => d?.ToString("dd/MM/yyyy HH:mm") ?? "—";
     public static string Iso(DateTime? d) => d?.ToString("yyyy-MM-dd") ?? "";
     public static string Tien(decimal v) => v.ToString("#,##0", Vi) + "đ";
     public static string So(decimal v, int le = 1) => v.ToString(le == 0 ? "#,##0" : "#,##0." + new string('#', le), Vi);

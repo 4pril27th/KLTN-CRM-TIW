@@ -36,7 +36,7 @@
         else
         {
             <div class="card card-pad"><h3 class="mb-16">Thông tin khách hàng</h3>
-                <dl class="kv"><dt>Số điện thoại</dt><dd>@Fmt.MaskSdt(Model.SDT)</dd><dt>Giới tính</dt><dd>@Model.GioiTinh</dd><dt>Địa chỉ</dt><dd>@(Model.DiaChi ?? "—")</dd></dl></div>
+                <dl class="kv"><dt>Số điện thoại</dt><dd>@if (u.LaQuanLy) { @Ui.SdtCheKhachHang(Model.MaKhachHang, Model.SDT) } else { @Fmt.MaskSdt(Model.SDT) }</dd><dt>Giới tính</dt><dd>@Model.GioiTinh</dd><dt>Địa chỉ</dt><dd>@(Model.DiaChi ?? "—")</dd></dl></div>
         }
         <div class="card">
             <div class="card-head"><h3>Học viên (@Model.HocViens.Count)</h3></div>

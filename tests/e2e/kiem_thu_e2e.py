@@ -12,6 +12,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+# Console Windows mặc định cp1252/cp1258 không in được tiếng Việt -> ép UTF-8
+sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
+
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5080"
 MK = "Tiw@2026"
 ket_qua = []

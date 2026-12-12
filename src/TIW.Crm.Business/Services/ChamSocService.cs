@@ -236,7 +236,7 @@ public sealed class TriAnService(CrmDbContext db, IIdGenerator ids, IClock clock
                             var sn = SinhNhatKeTiep(hv.NgaySinh, now);
                             if ((sn - now).TotalDays <= NV.SoNgayCanhBaoTriAn && (daTriAn == default || daTriAn < now.AddDays(-30)))
                                 kq.Add(new(k.MaKhachHang, k.HoTen, k.HangThanhVien, hv.HoTen, h.MaHoatDong, h.TenHoatDong,
-                                    sn == now ? $"Sinh nhật hôm nay ({hv.HoTen})" : $"Sinh nhật {sn:dd/MM} ({hv.HoTen})", sn));
+                                    sn == now ? $"Sinh nhật hôm nay ({hv.HoTen})" : $"Sinh nhật {sn:dd/MM/yyyy} ({hv.HoTen})", sn));
                         }
                         break;
                     case DipTriAn.HoanThanhKhoa:
@@ -245,7 +245,7 @@ public sealed class TriAnService(CrmDbContext db, IIdGenerator ids, IClock clock
                             var ketThuc = hv.NgayBatDau!.Value.AddDays(NV.ThoiLuongKhoaHocNgay);
                             if (ketThuc >= now.AddDays(-14) && ketThuc <= now.AddDays(NV.SoNgayCanhBaoTriAn) && (daTriAn == default || daTriAn < hv.NgayBatDau))
                                 kq.Add(new(k.MaKhachHang, k.HoTen, k.HangThanhVien, hv.HoTen, h.MaHoatDong, h.TenHoatDong,
-                                    $"Hoàn thành khóa ~{ketThuc:dd/MM} ({hv.HoTen})", ketThuc));
+                                    $"Hoàn thành khóa ~{ketThuc:dd/MM/yyyy} ({hv.HoTen})", ketThuc));
                         }
                         break;
                     case DipTriAn.DinhKy:

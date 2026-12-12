@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Khách hàng";
     var u = User.ToScope();
+    var xemSdt = u.LaCSKH || u.LaQuanLy;   // tư vấn viên chỉ tra cứu, không xem số đầy đủ của khách hàng
 }
 <div class="page-head"><div><h1>Khách hàng</h1><p>Người ra quyết định và chi trả học phí (học viên từ 18 tuổi hoặc người giám hộ).@(u.LaCSKH ? "" : " Chế độ tra cứu.")</p></div></div>
 <form method="get" class="filters">
@@ -16,7 +17,7 @@
         @foreach (var k in Model.Items)
         {
             <tr class="clickable" onclick="location='/KhachHang/ChiTiet/@k.MaKhachHang'">
-                <td><div class="lead-name">@k.HoTen</div><div class="lead-sub">@k.MaKhachHang · @Fmt.MaskSdt(k.SDT)</div></td>
+                <td><div class="lead-name">@k.HoTen</div><div class="lead-sub">@k.MaKhachHang · @if (xemSdt) { @Ui.SdtCheKhachHang(k.MaKhachHang, k.SDT) } else { @Fmt.MaskSdt(k.SDT) }</div></td>
                 <td>@(k.QuanHe ?? "—")</td><td>@k.HocVien</td>
                 <td><span class="@Fmt.BadgeTrangThai(k.HangThanhVien)">@k.HangThanhVien</span></td>
                 <td class="right">@k.SoKhoaHocDaDK</td><td class="muted">@Fmt.Ngay(k.NgayDangKyLanDau)</td>

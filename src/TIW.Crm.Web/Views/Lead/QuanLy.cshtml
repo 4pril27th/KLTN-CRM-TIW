@@ -63,7 +63,7 @@
             var ketThuc = TrangThaiLead.DaKetThuc(l.TrangThai);
             <tr>
                 <td><input type="checkbox" name="maLeads" value="@l.MaLead" disabled="@ketThuc" /></td>
-                <td><a class="lead-name" href="/Lead/ChiTiet/@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.MaLead · @Fmt.MaskSdt(l.SDT) · @l.NguonLead</div></td>
+                <td><a class="lead-name" href="/Lead/ChiTiet/@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.MaLead · @Ui.SdtChe(l.MaLead, l.SDT) · @l.NguonLead</div></td>
                 <td>@l.TenTuVan</td>
                 <td><span class="@Fmt.BadgeTrangThai(l.TrangThai)">@l.TrangThai</span></td>
                 <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>

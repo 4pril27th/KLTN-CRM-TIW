@@ -52,7 +52,7 @@
                 @for (var i = 0; i < 10; i++)
                 {
                     var h = 110.0 * bins[i] / maxBin;
-                    var color = i / 10m >= o.NguongCao ? "#0e6b63" : i / 10m >= o.NguongThap ? "#f2b544" : "#8f9aa4";
+                    var color = i / 10m >= o.NguongCao ? "#0e6b63" : i / 10m >= o.NguongThap ? "#f2b544" : "#d92d20";
                     <rect x="@(10 + i * 28)" y="@(120 - h)" width="22" height="@h" rx="3" fill="@color" />
                     @:<text x="@(21 + i * 28)" y="@(116 - h)" font-size="9" text-anchor="middle" fill="#6b7785">@(bins[i] > 0 ? bins[i].ToString() : "")</text>
                     @:<text x="@(21 + i * 28)" y="135" font-size="9" text-anchor="middle" fill="#6b7785">@(i * 10)</text>

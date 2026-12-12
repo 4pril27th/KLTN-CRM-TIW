@@ -48,7 +48,7 @@
                 <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="#e9ecef" stroke-width="18" stroke-linecap="round" />
                 @if (khaDung && Model.DiemDuDoan != null)
                 {
-                    <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="@(muc == MucDiem.Cao ? "#0e6b63" : muc == MucDiem.TrungBinh ? "#f2b544" : "#8f9aa4")" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="@pct 100" />
+                    <path d="M 20 110 A 90 90 0 0 1 200 110" fill="none" stroke="@(muc == MucDiem.Cao ? "#0e6b63" : muc == MucDiem.TrungBinh ? "#f2b544" : "#d92d20")" stroke-width="18" stroke-linecap="round" pathLength="100" stroke-dasharray="@pct 100" />
                 }
             </svg>
             <div class="val">@(khaDung ? Fmt.PhanTram(Model.DiemDuDoan) : "—")</div>
@@ -68,8 +68,13 @@
         {
             const int W = 640, H = 230, L = 44, R = 16, T = 18, B = 34;
             var n = bienDong.Count;
+            var buocNhan = Math.Max(1, (int)Math.Ceiling(n / 7.0));   // tối đa ~7 nhãn ngày dd/MM/yyyy
             double X(int i) => n == 1 ? L + (W - L - R) / 2.0 : L + i * (W - L - R) / (double)(n - 1);
             double Y(decimal p) => T + (double)(1 - p) * (H - T - B);
+            // Nhãn ngưỡng nằm ở góc trái (~110px đầu): xét các điểm trong đoạn đó để chọn phía đặt nhãn
+            var diemDau = bienDong.Where((p, i) => X(i) <= L + 120).Select(p => p.Diem).ToList();
+            var caoXuongDuoi = diemDau.Any(d => d > o.NguongCao && d <= o.NguongCao + 0.09m);
+            var thapLenTren = diemDau.Any(d => d < o.NguongThap && d >= o.NguongThap - 0.09m);
             <svg viewBox="0 0 @W @H" class="mt-12">
                 @foreach (var g in new[] { 0m, 0.5m, 1m })
                 {
@@ -77,9 +82,7 @@
                     @:<text x="@(L - 8)" y="@(Y(g) + 4)" font-size="11" fill="#98a2ad" text-anchor="end">@((int)(g * 100))%</text>
                 }
                 <line x1="@L" x2="@(W - R)" y1="@Y(o.NguongCao)" y2="@Y(o.NguongCao)" stroke="#0e6b63" stroke-dasharray="4 4" opacity=".5" />
-                <text x="@(L + 6)" y="@(Y(o.NguongCao) - 5)" font-size="10.5" fill="#0e6b63">Ngưỡng cao @Fmt.PhanTram(o.NguongCao)</text>
-                <line x1="@L" x2="@(W - R)" y1="@Y(o.NguongThap)" y2="@Y(o.NguongThap)" stroke="#8f9aa4" stroke-dasharray="4 4" opacity=".6" />
-                <text x="@(L + 6)" y="@(Y(o.NguongThap) + 14)" font-size="10.5" fill="#6b7785">Ngưỡng thấp @Fmt.PhanTram(o.NguongThap)</text>
+                <line x1="@L" x2="@(W - R)" y1="@Y(o.NguongThap)" y2="@Y(o.NguongThap)" stroke="#d92d20" stroke-dasharray="4 4" opacity=".55" />
                 @for (var i = 0; i < n; i++)
                 {
                     if (ngayTT.Contains(bienDong[i].Ngay.Date))
@@ -89,14 +92,21 @@
                         var anchor = i == 0 && n > 1 ? "start" : i == n - 1 && n > 1 ? "end" : "middle";
                         @:<text x="@X(i)" y="@(T - 4)" font-size="10" fill="#6b7785" text-anchor="@anchor">@h</text>
                     }
-                    @:<text x="@X(i)" y="@(H - 12)" font-size="11" fill="#6b7785" text-anchor="middle">@bienDong[i].Ngay.ToString("dd/MM")</text>
+                    if ((n - 1 - i) % buocNhan == 0)   // tính từ ngày cuối để các nhãn cách đều, không chồng nhau
+                    {
+                        var neo = n > 1 && i == 0 ? "start" : n > 1 && i == n - 1 ? "end" : "middle";
+                        @:<text x="@X(i)" y="@(H - 12)" font-size="10.5" fill="#6b7785" text-anchor="@neo">@bienDong[i].Ngay.ToString("dd/MM/yyyy")</text>
+                    }
                 }
                 <polyline fill="none" stroke="#0e6b63" stroke-width="2.4" points="@string.Join(" ", bienDong.Select((p, i) => $"{X(i):0.#},{Y(p.Diem):0.#}"))" />
                 @for (var i = 0; i < n; i++)
                 {
                     <circle cx="@X(i)" cy="@Y(bienDong[i].Diem)" r="@(i == n - 1 ? 5 : 3.5)" fill="#0e6b63" />
                 }
-                <text x="@X(n - 1)" y="@(Y(bienDong[n - 1].Diem) - 10)" font-size="12" font-weight="700" fill="#0e6b63" text-anchor="end">@Fmt.PhanTram(bienDong[n - 1].Diem)</text>
+                @* Nhãn ngưỡng vẽ sau đường điểm, có viền trắng; đặt ở phía (trên/dưới vạch) không có điểm nào trong đoạn đầu biểu đồ để khỏi bị đè *@
+                <text x="@(L + 6)" y="@(Y(o.NguongCao) + (caoXuongDuoi ? 14 : -5))" font-size="10.5" fill="#0e6b63" stroke="#fff" stroke-width="3" paint-order="stroke">Ngưỡng cao @Fmt.PhanTram(o.NguongCao)</text>
+                <text x="@(L + 6)" y="@(Y(o.NguongThap) + (thapLenTren ? -5 : 14))" font-size="10.5" fill="#d92d20" stroke="#fff" stroke-width="3" paint-order="stroke">Ngưỡng thấp @Fmt.PhanTram(o.NguongThap)</text>
+                <text x="@X(n - 1)" y="@(Y(bienDong[n - 1].Diem) - 10)" font-size="12" font-weight="700" fill="#0e6b63" text-anchor="end" stroke="#fff" stroke-width="3" paint-order="stroke">@Fmt.PhanTram(bienDong[n - 1].Diem)</text>
             </svg>
             <p class="muted small" style="margin:6px 0 0">Đường nét đứt dọc đánh dấu ngày có tương tác. Hồ sơ (nguồn, band...) lấy theo giá trị hiện tại; đặc trưng tương tác tính theo từng ngày.</p>
         }

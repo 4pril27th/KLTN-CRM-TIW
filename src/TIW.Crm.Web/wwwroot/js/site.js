@@ -160,4 +160,65 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') app?.classList.remove('nav-open'); });
   // màn hình hẹp: panel chi tiết nằm dưới danh sách -> cuộn tới khi vừa chọn một lead
   if (params.get('chon') && matchMedia('(max-width: 1000px)').matches) $('.split .side')?.scrollIntoView({ block: 'start' });
+
+  // ---------- hiện nhanh số điện thoại đang che ----------
+  // gắn trực tiếp lên nút (không ủy quyền) để chặn được onclick mở lead của dòng chứa nó
+  $$('[data-sdt-toggle]').forEach(b => b.addEventListener('click', async e => {
+    e.preventDefault(); e.stopPropagation();
+    const w = b.closest('[data-sdt-url]'), so = $('.so', w);
+    if (w.classList.contains('mo')) { so.textContent = w.dataset.che; w.classList.remove('mo'); b.title = 'Hiện số điện thoại'; return; }
+    if (!w.dataset.full) {
+      try {
+        const r = await fetch(w.dataset.sdtUrl, { headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error();
+        w.dataset.full = (await r.json()).sdt;
+      } catch { b.title = 'Không tải được số điện thoại, thử lại sau'; return; }
+    }
+    w.dataset.che = w.dataset.che || so.textContent;
+    so.textContent = w.dataset.full; w.classList.add('mo'); b.title = 'Ẩn số điện thoại';
+  }));
+
+  // ---------- ô ngày luôn hiển thị dd/mm/yyyy ----------
+  // Ô date của trình duyệt tự định dạng theo ngôn ngữ máy (có máy hiện mm/dd/yyyy), nên thay bằng ô chữ dd/mm/yyyy;
+  // ô date gốc được giữ (ẩn) để gửi giá trị yyyy-mm-dd lên máy chủ và để mở lịch chọn ngày.
+  const sangDmy = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  const sangIso = v => {
+    const m = /^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\s*$/.exec(v || '');
+    if (!m) return null;
+    const d = new Date(+m[3], +m[2] - 1, +m[1]);
+    if (d.getFullYear() !== +m[3] || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[1]) return null;
+    return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  };
+  const LICH = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+  $$('input[type="date"]').forEach(goc => {
+    const wrap = document.createElement('div'), txt = document.createElement('input'), nut = document.createElement('button');
+    wrap.className = 'date-input';
+    Object.assign(txt, { type: 'text', inputMode: 'numeric', placeholder: 'dd/mm/yyyy', autocomplete: 'off', maxLength: 10, value: sangDmy(goc.value), required: goc.required });
+    if (goc.id) { txt.id = goc.id; goc.removeAttribute('id'); }
+    goc.required = false; goc.tabIndex = -1; goc.setAttribute('aria-hidden', 'true'); goc.classList.add('date-native');
+    Object.assign(nut, { type: 'button', className: 'date-btn', title: 'Chọn ngày', tabIndex: -1, innerHTML: LICH });
+    goc.parentNode.insertBefore(wrap, goc); wrap.append(txt, nut, goc);
+    const dongBo = () => {
+      const v = txt.value.trim(), iso = v ? sangIso(v) : '';
+      goc.value = iso || '';
+      if (iso === null) txt.setCustomValidity('Nhập ngày theo dạng dd/mm/yyyy, ví dụ 08/12/2026.');
+      else if (iso && goc.min && iso < goc.min) txt.setCustomValidity(`Ngày không được trước ${sangDmy(goc.min)}.`);
+      else if (iso && goc.max && iso > goc.max) txt.setCustomValidity(`Ngày không được sau ${sangDmy(goc.max)}.`);
+      else txt.setCustomValidity('');
+    };
+    txt.addEventListener('input', e => {
+      // tự thêm dấu "/" sau ngày và tháng khi gõ liền các chữ số
+      if (e.inputType === 'insertText' && /^(\d{2}|\d{2}\/\d{2})$/.test(txt.value)) txt.value += '/';
+      dongBo();
+    });
+    txt.addEventListener('change', () => {
+      const so = txt.value.replace(/\D/g, '');
+      if (/^\d{8}$/.test(txt.value.trim())) txt.value = `${so.slice(0, 2)}/${so.slice(2, 4)}/${so.slice(4)}`;
+      dongBo();
+      if (goc.value) txt.value = sangDmy(goc.value);
+      goc.dispatchEvent(new Event('change'));   // các xử lý cũ (tính tuổi, hạn thi...) vẫn nghe trên ô date gốc
+    });
+    nut.addEventListener('click', () => { try { goc.showPicker(); } catch { txt.focus(); } });
+    goc.addEventListener('change', e => { if (e.isTrusted) { txt.value = sangDmy(goc.value); dongBo(); } });
+  });
 })();

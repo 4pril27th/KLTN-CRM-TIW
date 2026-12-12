@@ -110,7 +110,7 @@ print("4. Lịch sử chăm sóc của file")
 hx["NgayTuongTac"] = d(hx.NgayTuongTac, "%Y-%m-%dT%H:%M:%S")
 k = ["MaLead", "NgayTuongTac", "HinhThuc", "NoiDung", "KetQua"]
 co = hx[k].merge(ls[k].drop_duplicates(), on=k, how="left", indicator=True)
-kiem((co["_merge"] == "both").all(), f"đủ {len(hx)} lần tương tác của file trong CSDL (thêm {len(ls) - len(hx)} lần ghi nhận sau đó)")
+kiem((co["_merge"] == "both").all(), f"đủ {len(hx)} lần tương tác của file trong CSDL (thêm {len(ls) - len(hx)} lần của lead bổ sung và giai đoạn sau ngày trích xuất)")
 
 print("5. Điểm dự đoán = mô hình đã huấn luyện")
 model = joblib.load(ROOT / "ml-service" / "models" / "mo_hinh_chuyen_doi.joblib")

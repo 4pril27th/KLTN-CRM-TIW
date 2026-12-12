@@ -48,6 +48,14 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         });
     }
 
+    /// <summary>Nút "hiện số" trên danh sách lead (số mặc định được che): trả về số đầy đủ của lead trong phạm vi được xem.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Sdt(string id)
+    {
+        var lead = await leads.LayAsync(U, id);
+        return Json(new { sdt = Fmt.Sdt(lead.SDT) });
+    }
+
     [HttpGet]
     public async Task<IActionResult> Tao()
     {
