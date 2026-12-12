@@ -73,6 +73,7 @@ h1 { font-size: 22px; } h2 { font-size: 17px; } h3 { font-size: 15px; }
 .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .card-pad { padding: 18px 20px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; gap: 12px; }
+.card-foot { padding: 12px 20px; border-top: 1px solid var(--border-2); }
 .card-head h2, .card-head h3 { font-size: 15.5px; }
 .card-body { padding: 0 20px 18px; }
 .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 18px; }

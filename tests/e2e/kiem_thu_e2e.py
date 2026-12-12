@@ -73,7 +73,7 @@ def kiem(ten, dk, chi_tiet=""):
 
 def dang_nhap(tk, mk=MK):
     p = Phien()
-    st, html, loc = p.post("/TaiKhoan/DangNhap", {"taiKhoan": tk, "matKhau": mk, "ghiNho": "true"})
+    st, html, loc = p.post("/TaiKhoan/DangNhap", {"taiKhoan": tk, "matKhau": mk})
     return p, st, loc, html
 
 

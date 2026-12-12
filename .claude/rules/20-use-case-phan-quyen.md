@@ -20,6 +20,10 @@
   - Sau khi đăng nhập, xác định vai trò và cơ sở rồi chuyển tới màn hình của vai trò đó.
   - Sai tài khoản hoặc mật khẩu: báo chung "Đăng nhập không thành công", không nói rõ sai phần nào, và không tạo phiên.
   - Giới hạn số lần nhập sai (mặc định 5 lần, khóa tạm thời).
+  - Không ghi nhớ đăng nhập; mỗi lần mở lại app đều phải đăng nhập lại:
+    - cookie đăng nhập là cookie phiên (đóng trình duyệt là mất);
+    - phiên cấp trước lần khởi động server hiện tại bị từ chối (claim `tiw:khoidong`);
+    - `Mo-TIW-CRM.cmd` mở `/TaiKhoan/DangNhap?moLai=1`, bỏ phiên cũ còn sót trong trình duyệt.
   - Luồng phụ 1 — Quên mật khẩu: nhập SĐT đã đăng ký, nhận liên kết đặt lại, nhập mật khẩu mới và xác nhận.
   - Luồng phụ 2 — Đổi mật khẩu:
     - bắt buộc ở lần đăng nhập đầu tiên, hoặc tự mở từ trang cá nhân;

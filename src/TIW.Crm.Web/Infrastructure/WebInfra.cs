@@ -15,6 +15,11 @@ public static class CrmClaims
     public const string MaCoSo = "tiw:coso";
     public const string TenCoSo = "tiw:tencoso";
     public const string DoiMatKhau = "tiw:doimk";
+    public const string KhoiDong = "tiw:khoidong";
+
+    /// <summary>Mã của lần khởi động ứng dụng hiện tại. Phiên đăng nhập cấp trước lần khởi động này bị từ chối,
+    /// nên mỗi lần mở lại app đều phải đăng nhập lại.</summary>
+    public static readonly string LanKhoiDong = Guid.NewGuid().ToString("N");
 
     public static ClaimsPrincipal TaoPrincipal(NguoiDung nd) => new(new ClaimsIdentity(
     [
@@ -24,6 +29,7 @@ public static class CrmClaims
         new Claim(MaCoSo, nd.MaCoSo),
         new Claim(TenCoSo, nd.CoSo?.TenCoSo ?? nd.MaCoSo),
         new Claim(DoiMatKhau, nd.BatBuocDoiMatKhau ? "1" : "0"),
+        new Claim(KhoiDong, LanKhoiDong),
     ], CookieAuthenticationDefaults.AuthenticationScheme));
 
     public static UserScope ToScope(this ClaimsPrincipal u) => new(
@@ -32,7 +38,8 @@ public static class CrmClaims
 
     /// <summary>
     /// Kiểm tra lại phiên mỗi request: tài khoản bị khóa, đổi vai trò/cơ sở hay đổi mật khẩu thì phiên cũ hết hiệu lực
-    /// (UAT_32, UAT_33). Phiên phải buộc đổi mật khẩu được làm mới khi người dùng đã đổi xong.
+    /// (UAT_32, UAT_33); phiên cấp trước lần khởi động app hiện tại cũng hết hiệu lực.
+    /// Phiên phải buộc đổi mật khẩu được làm mới khi người dùng đã đổi xong.
     /// </summary>
     public static async Task KiemTraPhienAsync(CookieValidatePrincipalContext ctx)
     {
@@ -41,8 +48,8 @@ public static class CrmClaims
         var db = ctx.HttpContext.RequestServices.GetRequiredService<CrmDbContext>();
         var ma = p.FindFirstValue(ClaimTypes.NameIdentifier);
         var nd = await db.NguoiDungs.AsNoTracking().Include(n => n.CoSo).FirstOrDefaultAsync(n => n.MaNguoiDung == ma);
-        if (nd == null || nd.TrangThai != TrangThaiNguoiDung.HoatDong || nd.MaVaiTro != p.FindFirstValue(ClaimTypes.Role)
-            || nd.MaCoSo != p.FindFirstValue(MaCoSo))
+        if (p.FindFirstValue(KhoiDong) != LanKhoiDong || nd == null || nd.TrangThai != TrangThaiNguoiDung.HoatDong
+            || nd.MaVaiTro != p.FindFirstValue(ClaimTypes.Role) || nd.MaCoSo != p.FindFirstValue(MaCoSo))
         {
             ctx.RejectPrincipal();
             await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

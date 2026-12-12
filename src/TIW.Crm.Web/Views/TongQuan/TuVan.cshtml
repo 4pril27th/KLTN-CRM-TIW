@@ -39,16 +39,28 @@
             @foreach (var l in Model.UuTien)
             {
                 <tr>
-                    <td><a class="lead-name" href="/Lead?chon=@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.NguonLead · Mục tiêu @Fmt.Band(l.MucTieu)</div></td>
+                    <td><a class="lead-name" href="/Lead?chon=@l.MaLead">@l.HoTen</a><div class="lead-sub">@Ui.SdtChe(l.MaLead, l.SDT) · @(l.KenhTiepCan ?? "Chưa rõ kênh")</div></td>
                     <td><span class="badge badge-outline">@l.TrangThai</span></td>
                     <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
-                    <td class="nowrap @(Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</td>
+                    @if (l.LanTuongTacCuoi is null)
+                    {
+                        <td class="nowrap"><div class="warn-text">Chưa liên hệ</div><div class="lead-sub">Tạo @Fmt.TuongDoi(l.NgayTao, now).ToLower()</div></td>
+                    }
+                    else
+                    {
+                        <td class="nowrap @(Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</td>
+                    }
                     <td><a class="btn-call" href="/Lead?chon=@l.MaLead&ghiNhan=1">Gọi</a></td>
                 </tr>
             }
             @if (Model.UuTien.Count == 0) { <tr><td colspan="5" class="empty">Không còn lead cần liên hệ hôm nay.</td></tr> }
             </tbody>
         </table></div>
+        @{ var conChuaLh = Model.ChuaLienHe - Model.UuTien.Count(l => l.LanTuongTacCuoi is null); }
+        @if (conChuaLh > 0)
+        {
+            <div class="card-foot muted small">Còn @conChuaLh lead mới chưa liên hệ khác · <a href="/Lead?TuongTac=chua">Xem tất cả lead chưa liên hệ</a></div>
+        }
     </div>
     <div class="stack">
         <div class="card">

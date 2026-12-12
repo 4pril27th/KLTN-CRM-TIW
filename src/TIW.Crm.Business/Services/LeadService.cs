@@ -12,7 +12,7 @@ public sealed class LeadFilter
     public string? NguonLead { get; set; }
     public string? MucDiem { get; set; }      // cao | trungbinh | thap | chuaco
     public string? TuongTac { get; set; }     // chua | quahan | ganday
-    public string? SapXep { get; set; }       // diem_giam (mặc định) | diem_tang | moi_nhat | tuong_tac
+    public string? SapXep { get; set; }       // diem_giam (mặc định) | diem_tang | moi_nhat | cu_nhat | tuong_tac
     public string? Q { get; set; }
     public string? MaTuVan { get; set; }
     public string? MaCoSo { get; set; }
@@ -23,7 +23,7 @@ public sealed class LeadFilter
 public sealed record LeadListItem(
     string MaLead, string HoTen, string SDT, string NguonLead, decimal? BandHienTai, decimal? MucTieu, string TrangThai,
     decimal? DiemDuDoan, DateTime? NgayDuDoan, DateTime? LanTuongTacCuoi, int SoLanTuongTac, DateTime NgayTao,
-    string MaNguoiDung, string TenTuVan, string DoiTuong, string? KetQuaCuoi);
+    string MaNguoiDung, string TenTuVan, string DoiTuong, string? KetQuaCuoi, string? KenhTiepCan = null);
 
 public sealed class LeadInput
 {
@@ -116,7 +116,7 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         {
             l.MaLead, l.HoTen, l.SDT, l.ChiTiet!.NguonLead, l.ChiTiet.BandDiemHienTai, l.ChiTiet.MucTieuBandDiem, l.TrangThai,
             l.DiemDuDoan, l.NgayDuDoan, Cuoi = l.LichSuChamSocs.Max(x => (DateTime?)x.NgayTuongTac), SoLan = l.LichSuChamSocs.Count(),
-            l.NgayTao, l.MaNguoiDung, TenTuVan = l.NguoiDung!.HoTen, l.ChiTiet.DoiTuong,
+            l.NgayTao, l.MaNguoiDung, TenTuVan = l.NguoiDung!.HoTen, l.ChiTiet.DoiTuong, l.ChiTiet.KenhTiepCan,
             KetQuaCuoi = l.LichSuChamSocs.OrderByDescending(x => x.NgayTuongTac).Select(x => x.KetQua).FirstOrDefault(),
         });
         // Lead đang xử lý luôn đứng trước lead đã kết thúc (điểm của lead đã kết thúc là điểm đã chốt, không còn để ưu tiên chăm sóc)
@@ -125,13 +125,14 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         {
             "diem_tang" => theoTt.ThenBy(x => x.DiemDuDoan == null).ThenBy(x => x.DiemDuDoan).ThenBy(x => x.MaLead),
             "moi_nhat" => proj.OrderByDescending(x => x.NgayTao),
+            "cu_nhat" => proj.OrderBy(x => x.NgayTao).ThenBy(x => x.MaLead),   // chờ lâu nhất trước
             "tuong_tac" => theoTt.ThenBy(x => x.Cuoi == null ? 0 : 1).ThenBy(x => x.Cuoi),
             _ => theoTt.ThenBy(x => x.DiemDuDoan == null).ThenByDescending(x => x.DiemDuDoan).ThenBy(x => x.MaLead),
         };
         var page = Math.Max(1, f.Page);
         var rows = await proj.Skip((page - 1) * f.PageSize).Take(f.PageSize).ToListAsync(ct);
         var items = rows.Select(x => new LeadListItem(x.MaLead, x.HoTen, x.SDT, x.NguonLead, x.BandDiemHienTai, x.MucTieuBandDiem,
-            x.TrangThai, x.DiemDuDoan, x.NgayDuDoan, x.Cuoi, x.SoLan, x.NgayTao, x.MaNguoiDung, x.TenTuVan, x.DoiTuong, x.KetQuaCuoi)).ToList();
+            x.TrangThai, x.DiemDuDoan, x.NgayDuDoan, x.Cuoi, x.SoLan, x.NgayTao, x.MaNguoiDung, x.TenTuVan, x.DoiTuong, x.KetQuaCuoi, x.KenhTiepCan)).ToList();
         return new PagedResult<LeadListItem>(items, total, page, f.PageSize);
     }
 

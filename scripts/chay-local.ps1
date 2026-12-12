@@ -2,7 +2,7 @@
 # Cách dùng: nháy đúp file Mo-TIW-CRM.cmd ở thư mục gốc dự án, hoặc trong PowerShell (ở bất kỳ thư mục nào):
 #     C:\Users\Admin\tiw-crm\scripts\chay-local.ps1
 # - App đang chạy sẵn thì script chỉ mở trình duyệt, không chạy bản thứ hai.
-# - Trình duyệt tự mở http://localhost:5080 khi web sẵn sàng.
+# - Trình duyệt tự mở http://localhost:5080 khi web sẵn sàng. Mỗi lần mở app đều phải đăng nhập lại.
 # - Dừng app: Ctrl+C trong cửa sổ này; dịch vụ dự đoán chạy ở cửa sổ riêng, đóng cửa sổ đó để dừng.
 # Tham số: -BoQuaML (không chạy dịch vụ dự đoán), -CaiLaiPython (tạo lại môi trường Python)
 param([switch]$BoQuaML, [switch]$CaiLaiPython)
@@ -10,6 +10,8 @@ $ErrorActionPreference = "Stop"
 $goc = Split-Path -Parent $PSScriptRoot
 Set-Location $goc
 $url = "http://localhost:5080"
+# Mỗi lần mở app đều bắt đăng nhập lại: trang đăng nhập với moLai=1 bỏ phiên cũ còn sót trong trình duyệt
+$urlMo = "$url/TaiKhoan/DangNhap?moLai=1"
 
 function Test-CongDangMo([int]$cong) {
     try { return [bool](Get-NetTCPConnection -LocalPort $cong -State Listen -ErrorAction Stop) } catch { return $false }
@@ -39,12 +41,12 @@ if (-not $BoQuaML) {
 
 if (Test-CongDangMo 5080) {
     Write-Host "==> Ứng dụng web đã chạy sẵn, mở $url" -ForegroundColor Green
-    Start-Process $url
+    Start-Process $urlMo
     return
 }
 
 # Chạy ngầm một tiến trình nhỏ: chờ web trả lời (tối đa 3 phút) rồi mở trình duyệt, không chặn cửa sổ này.
-$cho = "for (`$i = 0; `$i -lt 180; `$i++) { try { Invoke-WebRequest '$url/TaiKhoan/DangNhap' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process '$url'; break } catch { Start-Sleep -Seconds 1 } }"
+$cho = "for (`$i = 0; `$i -lt 180; `$i++) { try { Invoke-WebRequest '$url/TaiKhoan/DangNhap' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process '$urlMo'; break } catch { Start-Sleep -Seconds 1 } }"
 $choMaHoa = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cho))
 Start-Process powershell -WindowStyle Hidden -ArgumentList "-NoProfile", "-EncodedCommand", $choMaHoa
 

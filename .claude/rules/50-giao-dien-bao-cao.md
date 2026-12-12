@@ -2,10 +2,13 @@
 (Khóa luận mục 3.5.1.3–3.5.1.4; Hình 3.21–3.30)
 
 ## Màn hình chính phải có (Hình 3.21–3.27)
-- **Đăng nhập** (3.21): ô tài khoản và mật khẩu, nút "Đăng nhập", liên kết "Quên mật khẩu".
+- **Đăng nhập** (3.21): ô tài khoản và mật khẩu, nút "Đăng nhập", liên kết "Quên mật khẩu". Không có "Ghi nhớ đăng nhập" (xem UC_01 trong `20-use-case-phan-quyen.md`).
 - **Tổng quan TVV** (3.22):
   - phễu theo trạng thái;
-  - lead cần ưu tiên theo điểm;
+  - "Lead ưu tiên liên hệ hôm nay" gồm các lead đang xử lý chưa được liên hệ trong hôm nay:
+    - lead mới tạo chưa từng liên hệ luôn đứng đầu, lead chờ lâu nhất trước (tối đa 10 dòng, còn nữa thì có dòng "Còn N lead mới chưa liên hệ khác" dẫn tới danh sách lọc "Chưa liên hệ");
+    - sau đó là lead đã từng liên hệ, xếp theo điểm dự đoán giảm dần (6 dòng);
+    - dưới tên lead hiển thị SĐT dạng che (có nút xem) và kênh tiếp cận, để TVV liên hệ nhanh; cột tương tác ghi "Chưa liên hệ · Tạo …" với lead chưa từng liên hệ;
   - lead cần tái liên hệ (quá 3 ngày hoặc "Cần gọi lại").
 - **Lead của tôi** (3.23):
   - thẻ trạng thái kèm số lượng;

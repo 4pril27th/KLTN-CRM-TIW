@@ -193,4 +193,39 @@ public class KiemThuDonVi
         Assert.Contains(nameof(LeadInput.NgaySinhHocVien), truong);
         Assert.Equal(soLeadTruoc, await mt.Db.Leads.CountAsync());
     }
+
+    // ---------------- Tổng quan TVV: lead ưu tiên liên hệ hôm nay ----------------
+    [Fact(DisplayName = "Tổng quan TVV: lead mới chưa liên hệ đứng đầu (chờ lâu nhất trước), sau đó theo điểm; kèm kênh tiếp cận")]
+    public async Task TongQuanTuVan_LeadChuaLienHeDungDau_SauDoTheoDiem()
+    {
+        using var mt = new MoiTruong();
+        foreach (var (ma, tt) in new[] { ("LD00011", TrangThaiLead.Moi), ("LD00012", TrangThaiLead.Moi), ("LD00013", TrangThaiLead.DangTuVan),
+                     ("LD00014", TrangThaiLead.DaHenTest), ("LD00015", TrangThaiLead.DangTuVan), ("LD00016", TrangThaiLead.RoiBo) })
+            mt.TaoLead(ma, tt, null);
+        var ds = await mt.Db.Leads.Include(l => l.ChiTiet).ToDictionaryAsync(l => l.MaLead);
+        ds["LD00011"].NgayTao = MoiTruong.Now.AddHours(-2);          // mới tạo sáng nay, chưa có điểm
+        ds["LD00011"].ChiTiet!.KenhTiepCan = "Zalo";
+        ds["LD00012"].NgayTao = MoiTruong.Now.AddDays(-3);           // chờ lâu hơn -> đứng trước
+        ds["LD00012"].DiemDuDoan = 0.20m;
+        ds["LD00013"].DiemDuDoan = 0.40m;
+        ds["LD00014"].DiemDuDoan = 0.85m;
+        ds["LD00015"].DiemDuDoan = 0.95m;                            // đã liên hệ hôm nay -> không cần nhắc
+        ds["LD00016"].DiemDuDoan = 0.99m;                            // đã kết thúc -> không có trong danh sách
+        LichSuChamSoc Ls(string ma, string lead, DateTime ngay) => new() { MaLichSuChamSoc = ma, MaLead = lead, MaNguoiDung = "ND002", NgayTuongTac = ngay, HinhThuc = "Gọi điện", KetQua = "Quan tâm" };
+        mt.Db.LichSuChamSocs.AddRange(Ls("LS90001", "LD00013", MoiTruong.Now.AddDays(-2)), Ls("LS90002", "LD00014", MoiTruong.Now.AddDays(-1)),
+            Ls("LS90003", "LD00015", MoiTruong.Now.AddHours(-1)), Ls("LS90004", "LD00016", MoiTruong.Now.AddDays(-5)));
+        await mt.Db.SaveChangesAsync();
+        mt.Db.ChangeTracker.Clear();
+
+        var du = Microsoft.Extensions.Options.Options.Create(new DuDoanOptions());
+        var nv = Microsoft.Extensions.Options.Options.Create(new NghiepVuOptions());
+        var dash = new DashboardService(mt.Db, mt.Clock, mt.Leads, new ReportService(mt.Db, mt.Clock, du, nv), du, nv);
+        var tq = await dash.TuVanVienAsync(mt.TuVan);
+
+        Assert.Equal(new[] { "LD00012", "LD00011", "LD00014", "LD00013" }, tq.UuTien.Select(l => l.MaLead));
+        Assert.Equal(2, tq.ChuaLienHe);
+        Assert.Null(tq.UuTien[1].LanTuongTacCuoi);
+        Assert.Equal("Zalo", tq.UuTien[1].KenhTiepCan);
+        Assert.False(string.IsNullOrEmpty(tq.UuTien[1].SDT));
+    }
 }

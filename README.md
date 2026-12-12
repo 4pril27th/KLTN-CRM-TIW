@@ -10,7 +10,7 @@ Chụp từ bản chạy local trên dữ liệu mô phỏng (1440×900). Đủ 
 
 | | |
 |---|---|
-| <img src="docs/anh-giao-dien/02-tvv-tong-quan.png" width="420"><br>Tư vấn viên: tổng quan, lịch liên hệ trong ngày | <img src="docs/anh-giao-dien/03-tvv-lead-cua-toi.png" width="420"><br>Lead của tôi: sắp theo điểm dự đoán, SĐT che kèm nút hiện, phân trang « ‹ 1 2 3 … n-1 n › » |
+| <img src="docs/anh-giao-dien/02-tvv-tong-quan.png" width="420"><br>Tư vấn viên: tổng quan; lead ưu tiên liên hệ hôm nay (lead mới chưa liên hệ đứng đầu, kèm SĐT và kênh tiếp cận) | <img src="docs/anh-giao-dien/03-tvv-lead-cua-toi.png" width="420"><br>Lead của tôi: sắp theo điểm dự đoán, SĐT che kèm nút hiện, phân trang « ‹ 1 2 3 … n-1 n › » |
 | <img src="docs/anh-giao-dien/04-tvv-lead-diem-thap.png" width="420"><br>Khung điểm đổi màu theo mức (thấp: đỏ) | <img src="docs/anh-giao-dien/08-tvv-bien-dong-diem.png" width="420"><br>Điểm dự đoán của một lead và biến động theo ngày |
 | <img src="docs/anh-giao-dien/05-tvv-tao-lead.png" width="420"><br>Tạo lead: kiểm tra trùng SĐT, ô ngày dd/mm/yyyy | <img src="docs/anh-giao-dien/07-tvv-diem-du-doan.png" width="420"><br>Phân bố điểm dự đoán |
 | <img src="docs/anh-giao-dien/09-cskh-tong-quan.png" width="420"><br>CSKH: tổng quan | <img src="docs/anh-giao-dien/11-cskh-khach-hang.png" width="420"><br>CSKH: khách hàng |
@@ -72,6 +72,8 @@ Làm mới dữ liệu mô phỏng đến **thời điểm hiện tại** (nên 
 
 ### Tài khoản dùng thử (mật khẩu chung `Tiw@2026`)
 
+Ứng dụng không ghi nhớ đăng nhập: mỗi lần mở lại app (hoặc đóng hẳn trình duyệt) đều phải đăng nhập lại.
+
 | Tài khoản | Họ tên | Vai trò |
 |---|---|---|
 | `thuha`, `quangvinh`, `hongnhung`, `ducthang`, `minhanh` | 5 tư vấn viên (mã ND002–ND006 trong file dữ liệu) | Tư vấn viên |
@@ -115,7 +117,7 @@ cd ml-service; .venv\Scripts\python train.py
 ## Kiểm thử
 
 ```powershell
-dotnet test                                                                  # 34 ca: UT_01–03, IT_01–03 và quy tắc nghiệp vụ
+dotnet test                                                                  # 35 ca: UT_01–03, IT_01–03 và quy tắc nghiệp vụ
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py                     # UAT_01–UAT_36 (trừ UAT_14) trên app đang chạy
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py --khong-ml          # UAT_14: chạy khi đã TẮT dịch vụ dự đoán
 ml-service\.venv\Scripts\python ml-service\smoke_test.py                      # kiểm tra nhanh dịch vụ dự đoán

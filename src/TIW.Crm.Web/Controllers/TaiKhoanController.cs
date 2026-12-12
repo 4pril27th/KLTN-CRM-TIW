@@ -12,15 +12,21 @@ namespace TIW.Crm.Web.Controllers;
 public class TaiKhoanController(AuthService auth, ILogger<TaiKhoanController> log, IWebHostEnvironment env) : CrmController
 {
     [AllowAnonymous, HttpGet]
-    public IActionResult DangNhap(string? returnUrl)
+    public async Task<IActionResult> DangNhap(string? returnUrl, string? moLai)
     {
+        // moLai=1: trình khởi chạy (Mo-TIW-CRM.cmd) mở app -> bỏ phiên cũ còn sót trong trình duyệt, bắt đăng nhập lại
+        if (!string.IsNullOrEmpty(moLai))
+        {
+            if (User.Identity?.IsAuthenticated == true) await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction(nameof(DangNhap));
+        }
         if (User.Identity?.IsAuthenticated == true) return RedirectToAction("Index", "TongQuan");
         ViewBag.ReturnUrl = returnUrl;
         return View();
     }
 
     [AllowAnonymous, HttpPost]
-    public async Task<IActionResult> DangNhap(string? taiKhoan, string? matKhau, bool ghiNho, string? returnUrl)
+    public async Task<IActionResult> DangNhap(string? taiKhoan, string? matKhau, string? returnUrl)
     {
         var kq = await auth.DangNhapAsync(taiKhoan, matKhau);
         if (!kq.ThanhCong)
@@ -31,7 +37,7 @@ public class TaiKhoanController(AuthService auth, ILogger<TaiKhoanController> lo
             return View();
         }
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, CrmClaims.TaoPrincipal(kq.NguoiDung!),
-            new AuthenticationProperties { IsPersistent = ghiNho });
+            new AuthenticationProperties { IsPersistent = false });   // cookie phiên: đóng trình duyệt là mất đăng nhập
         log.LogInformation("Người dùng {Ma} đăng nhập", kq.NguoiDung!.MaNguoiDung);
         if (kq.NguoiDung.BatBuocDoiMatKhau) return RedirectToAction(nameof(DoiMatKhau), new { batBuoc = true });
         return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction("Index", "TongQuan");
