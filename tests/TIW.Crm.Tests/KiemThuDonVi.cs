@@ -177,4 +177,20 @@ public class KiemThuDonVi
         Assert.Equal(0.55m, lead.DiemDuDoan);
         Assert.Equal(MoiTruong.Now, lead.NgayDuDoan);
     }
+
+    [Fact(DisplayName = "UAT_09: form lead thiếu/sai nhiều trường -> báo lỗi tại từng trường, không lưu")]
+    public async Task TaoLead_NhieuTruongSai_BaoLoiTungTruong()
+    {
+        using var mt = new MoiTruong();
+        var soLeadTruoc = await mt.Db.Leads.CountAsync();
+        var ex = await Assert.ThrowsAsync<LoiDuLieuException>(() => mt.Leads.TaoAsync(mt.TuVan, new LeadInput
+        {
+            HoTen = "", SDT = "123", NgaySinhHocVien = MoiTruong.Now.AddYears(1), NguonLead = "Ads", DoiTuong = "Sinh viên",
+        }));
+        var truong = ex.Loi.Select(x => x.Key).ToList();
+        Assert.Contains(nameof(LeadInput.HoTen), truong);
+        Assert.Contains(nameof(LeadInput.SDT), truong);
+        Assert.Contains(nameof(LeadInput.NgaySinhHocVien), truong);
+        Assert.Equal(soLeadTruoc, await mt.Db.Leads.CountAsync());
+    }
 }

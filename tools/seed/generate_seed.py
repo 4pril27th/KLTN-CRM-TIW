@@ -921,7 +921,7 @@ for ma, ten, gt, tk, vt, cs in NGUOI_DUNG_DEF:
     ns = datetime(rng.randint(1982, 2000), rng.randint(1, 12), rng.randint(1, 28))
     nguoi_dung.append({"MaNguoiDung": ma, "HoTen": ten, "GioiTinh": gt, "NgaySinh": ns.strftime("%Y-%m-%dT00:00:00"),
                        "TaiKhoan": tk, "CCCD": cccd(gt, ns.year), "SDT": sdt(), "DiaChi": dia_chi(),
-                       "MaVaiTro": vt, "MaCoSo": cs, "TrangThai": "Hoạt động", "BatBuocDoiMatKhau": False})
+                       "MaVaiTro": vt, "MaCoSo": cs, "TrangThai": "Đang hoạt động", "BatBuocDoiMatKhau": False})
 
 
 # ------------------------------------------------------------------ ghi file

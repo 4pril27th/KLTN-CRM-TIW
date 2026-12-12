@@ -49,7 +49,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
         b.Entity<NguoiDung>(e =>
         {
             e.ToTable("NguoiDung", t => t.HasCheckConstraint("CK_NguoiDung_TrangThai",
-                "[TrangThai] IN (N'Hoạt động', N'Đã khóa', N'Ngừng hoạt động')"));
+                "[TrangThai] IN (N'Đang hoạt động', N'Đã khóa', N'Ngừng hoạt động')"));
             e.HasKey(x => x.MaNguoiDung);
             Ma(e.Property(x => x.MaNguoiDung));
             e.Property(x => x.HoTen).HasMaxLength(30).IsRequired();

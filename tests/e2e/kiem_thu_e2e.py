@@ -1,13 +1,18 @@
-"""Kiểm thử end-to-end (mô phỏng các kịch bản UAT) trên ứng dụng đang chạy.
+"""Kiểm thử chấp nhận người dùng (UAT_01 - UAT_36, khóa luận mục 3.5.2.3) chạy tự động trên ứng dụng đang chạy.
 
-Yêu cầu: web app chạy tại http://localhost:5080 và dịch vụ dự đoán tại http://127.0.0.1:8000.
-Chạy:  ml-service\\.venv\\Scripts\\python.exe tests\\e2e\\kiem_thu_e2e.py
-Lưu ý: script TẠO DỮ LIỆU MỚI (lead, học viên, yêu cầu...) trong CSDL.
+Yêu cầu: web app tại http://localhost:5080 và dịch vụ dự đoán tại http://127.0.0.1:8000.
+Chạy:
+    ml-service\\.venv\\Scripts\\python.exe tests\\e2e\\kiem_thu_e2e.py            # UAT_01 - UAT_36 (trừ UAT_14)
+    ml-service\\.venv\\Scripts\\python.exe tests\\e2e\\kiem_thu_e2e.py --khong-ml  # UAT_14: chạy khi ĐÃ TẮT dịch vụ dự đoán
+Lưu ý: script TẠO DỮ LIỆU MỚI (lead, học viên, yêu cầu, tài khoản...) trong CSDL -> chạy xong nên drop DB để seed lại.
 """
+import datetime as dt
 import http.cookiejar
+import os
 import random
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -16,9 +21,24 @@ import urllib.request
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5080"
+THAM_SO = [a for a in sys.argv[1:] if not a.startswith("--")]
+KHONG_ML = "--khong-ml" in sys.argv
+BASE = THAM_SO[0] if THAM_SO else "http://localhost:5080"
 MK = "Tiw@2026"
+GOC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+HOM_NAY = dt.date.today()
+
+# Mức ưu tiên theo khóa luận (Bảng 3.46 - 3.51)
+UU_TIEN = {1: "Cao", 2: "Cao", 3: "Cao", 4: "Trung bình", 5: "Cao", 6: "Cao", 7: "Cao", 8: "Cao", 9: "Trung bình", 10: "Trung bình",
+           11: "Cao", 12: "Cao", 13: "Cao", 14: "Cao", 15: "Cao", 16: "Cao", 17: "Cao", 18: "Cao", 19: "Cao", 20: "Cao", 21: "Cao",
+           22: "Trung bình", 23: "Trung bình", 24: "Trung bình", 25: "Cao", 26: "Trung bình", 27: "Cao", 28: "Cao", 29: "Cao", 30: "Thấp",
+           31: "Cao", 32: "Cao", 33: "Trung bình", 34: "Cao", 35: "Trung bình", 36: "Trung bình"}
 ket_qua = []
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
 
 
 class Phien:
@@ -45,14 +65,10 @@ class Phien:
             return e.code, e.read().decode("utf-8", "replace"), e.headers.get("Location")
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *a, **k):
-        return None
-
-
 def kiem(ten, dk, chi_tiet=""):
-    ket_qua.append((ten, dk))
-    print(("  [ĐẠT]     " if dk else "  [KHÔNG ĐẠT] ") + ten + ("" if dk else f"  -> {chi_tiet}"))
+    ket_qua.append((ten, bool(dk)))
+    print(("  [ĐẠT]       " if dk else "  [KHÔNG ĐẠT] ") + ten + ("" if dk else f"  -> {chi_tiet}"))
+    return bool(dk)
 
 
 def dang_nhap(tk, mk=MK):
@@ -64,147 +80,528 @@ def dang_nhap(tk, mk=MK):
 def trang_ok(p, path, chua=None):
     st, html, loc = p.get(path)
     ok = st == 200 and "Unhandled" not in html and "Exception" not in html and (chua is None or chua in html)
-    kiem(f"GET {path} -> {st}", ok, f"status={st} loc={loc} {'thiếu: ' + chua if chua and chua not in html else ''}")
+    kiem(f"  (trang) GET {path} -> {st}", ok, f"status={st} loc={loc} {'thiếu: ' + chua if chua and chua not in html else ''}")
     return html
 
 
-print("== Nhóm 1: Chức năng chung ==")
-p, st, loc, _ = dang_nhap("thuha")
-kiem("UAT_01 Đăng nhập hợp lệ (tư vấn viên) chuyển tới Tổng quan", st == 302 and loc in ("/", "/TongQuan"), f"{st} {loc}")
-_, st, loc, html = dang_nhap("thuha", "sai-mat-khau1")
-kiem("UAT_02 Sai mật khẩu bị từ chối, báo lỗi chung", st == 200 and "Đăng nhập không thành công" in html, st)
-cskh, *_ = dang_nhap("minhkhoa")
-st, html, loc = cskh.get("/Lead")
-kiem("UAT_03 CSKH truy cập trang Lead của tư vấn viên bị chặn", st in (302, 403) and (st == 403 or "KhongCoQuyen" in (loc or "")), f"{st} {loc}")
+def so(s):
+    """Số định dạng vi-VN: 1.234,5 -> 1234.5"""
+    return float(s.replace(".", "").replace(",", "."))
 
-print("== Nhóm 2: Tư vấn viên ==")
-html = trang_ok(p, "/", "lead cần liên hệ")
+
+def ngau_nhien(n):
+    return "".join(random.choice("0123456789") for _ in range(n))
+
+
+def doi_mat_khau(p, cu, moi):
+    return p.post("/TaiKhoan/DoiMatKhau", {"matKhauHienTai": cu, "matKhauMoi": moi, "xacNhanMatKhau": moi}, token_from="/TaiKhoan/DoiMatKhau")
+
+
+def dem_tab(html, ten):
+    m = re.search(re.escape(ten) + r' <span class="count">(\d+)</span>', html)
+    return int(m.group(1)) if m else None
+
+
+def tong_hien_thi(html):
+    m = re.search(r"trên ([\d.]+) ", html)
+    return int(m.group(1).replace(".", "")) if m else 0
+
+
+def tao_lead(p, ho_ten, sdt, **them):
+    data = {"HoTen": ho_ten, "SDT": sdt, "GioiTinh": "Nữ", "NguoiLienHeLaPhuHuynh": "false", "HoTenHocVien": "", "NgaySinhHocVien": "",
+            "NguonLead": "Fanpage", "KenhTiepCan": "Messenger", "DoiTuong": "Sinh viên", "BandDiemHienTai": "5.0", "MucTieuBandDiem": "6.5",
+            "ThoiHanThi": (HOM_NAY + dt.timedelta(days=150)).isoformat(), "DaLamTestDauVao": "false", "MaKhachHang": ""}
+    data.update(them)
+    st, html, loc = p.post("/Lead/Tao", data, token_from="/Lead/Tao")
+    m = re.search(r"chon=(LD\d+)", loc or "") or re.search(r"/Lead/ChiTiet/(LD\d+)", loc or "")
+    return (m.group(1) if m else None), st, html, loc
+
+
+def tao_tai_khoan(bgd, ho_ten, vai_tro, mk_tam="TamThoi123"):
+    cccd, sdt = "001" + ngau_nhien(9), "03" + ngau_nhien(8)
+    data = {"HoTen": ho_ten, "GioiTinh": "Nam", "NgaySinh": "1998-05-05", "CCCD": cccd, "SDT": sdt, "DiaChi": "Hà Nội",
+            "MaVaiTro": vai_tro, "MaCoSo": "CS01", "TaiKhoan": "", "MatKhauTam": mk_tam}
+    st, html, loc = bgd.post("/NguoiDung/Tao", data, token_from="/NguoiDung/Tao")
+    trang = bgd.get(loc)[1] if loc else ""
+    tk = re.search(r"tài khoản <b>([a-z0-9._]+)</b> · mật khẩu tạm", trang)
+    ds = bgd.get("/NguoiDung?q=" + urllib.parse.quote(ho_ten))[1]
+    ma = re.search(r"/NguoiDung/Sua/(ND\d+)", ds)
+    return {"st": st, "html": html, "tk": tk.group(1) if tk else None, "ma": ma.group(1) if ma else None, "ds": ds, "data": data}
+
+
+# ===================================================================================================
+if KHONG_ML:
+    print("== UAT_14: dịch vụ dự đoán KHÔNG phản hồi (đã tắt FastAPI) ==")
+    log_path = os.path.join(GOC, "src", "TIW.Crm.Web", "logs", f"tiw-crm-{HOM_NAY:%Y%m%d}.log")
+    co_truoc = os.path.getsize(log_path) if os.path.exists(log_path) else 0
+    p, st, loc, _ = dang_nhap("thuha")
+    t0 = time.time()
+    st, html, _ = p.get("/Lead")
+    tg = time.time() - t0
+    kiem("UAT_14 Danh sách lead vẫn hiển thị đầy đủ (không treo giao diện)", st == 200 and len(re.findall(r"chon=(LD\d+)", html)) > 0 and tg < 10, f"{st} {tg:.1f}s")
+    kiem("UAT_14 Không kèm điểm, có thông báo điểm tạm thời chưa khả dụng",
+         "tạm thời chưa khả dụng" in html and "<span class='pct'>" not in html, "thiếu thông báo hoặc vẫn hiện điểm")
+    ma, st, html, loc = tao_lead(p, "Kiểm Thử Mất Kết Nối", "09" + ngau_nhien(8))
+    kiem("UAT_14 Vẫn tạo lead được khi dịch vụ dự đoán ngừng", ma is not None, f"{st} {loc}")
+    if ma:
+        st, _, _ = p.post(f"/Lead/GhiNhanTuongTac/{ma}", {"HinhThuc": "Gọi điện", "NoiDung": "Gọi lần đầu (UAT_14).", "KetQua": "Cần gọi lại"},
+                          token_from=f"/Lead?chon={ma}")
+        html = p.get(f"/Lead/ChiTiet/{ma}")[1]
+        kiem("UAT_14 Vẫn ghi nhận chăm sóc được khi dịch vụ dự đoán ngừng", st == 302 and "Gọi lần đầu (UAT_14)" in html, st)
+    time.sleep(1.5)
+    noi_dung_log = open(log_path, encoding="utf-8", errors="replace").read()[co_truoc:] if os.path.exists(log_path) else ""
+    kiem("UAT_14 Lỗi được ghi vào nhật ký ứng dụng", "dịch vụ dự đoán" in noi_dung_log.lower(), log_path)
+    dat = sum(1 for _, d in ket_qua if d)
+    print(f"\nKẾT QUẢ UAT_14: {dat}/{len(ket_qua)} kiểm tra đạt")
+    sys.exit(0 if dat == len(ket_qua) else 1)
+
+# ===================================================================================================
+print("== Nhóm 1: Chức năng chung (Bảng 3.46) ==")
+p, st, loc, _ = dang_nhap("thuha")
+html = p.get("/")[1] if st == 302 else ""
+kiem("UAT_01 Đăng nhập hợp lệ (tư vấn viên) chuyển tới Tổng quan", st == 302 and loc in ("/", "/TongQuan"), f"{st} {loc}")
+kiem("UAT_01 Họ tên và vai trò hiển thị đúng trên thanh điều hướng",
+     '<div class="name">Nguyễn Thu Hà</div>' in html and "Tư vấn viên" in html and "Lead của tôi" in html)
+
+sai, st, loc, html = dang_nhap("thuha", "sai-mat-khau1")
+kiem("UAT_02 Sai mật khẩu bị từ chối, báo lỗi chung (không nói sai tên hay mật khẩu)",
+     st == 200 and "Đăng nhập không thành công" in html and "Tên tài khoản hoặc mật khẩu không đúng" in html, st)
+st, _, loc = sai.get("/")
+kiem("UAT_02 Không tạo phiên làm việc (vào trang chủ bị đưa về đăng nhập)", st == 302 and "DangNhap" in (loc or ""), f"{st} {loc}")
+
+cskh, *_ = dang_nhap("minhkhoa")
+html = cskh.get("/")[1]
+kiem("UAT_03 Thanh điều hướng CSKH chỉ có mục của CSKH & quản lý lớp học",
+     all(x in html for x in ('href="/YeuCau"', 'href="/TriAn"', 'href="/LopHoc"')) and "Lead của tôi" not in html and 'href="/BaoCao"' not in html)
+st, html, loc = cskh.get("/Lead")
+kiem("UAT_03 CSKH truy cập trực tiếp trang Lead của tư vấn viên bị chặn", st == 403 or (st == 302 and "KhongCoQuyen" in (loc or "")), f"{st} {loc}")
+
+# UAT_04 đổi mật khẩu (dùng tài khoản minhanh, cuối cùng đổi lại mật khẩu cũ)
+mk_moi = "DoiMoi2026"
+nv4, *_ = dang_nhap("minhanh")
+st, html, _ = doi_mat_khau(nv4, "SaiHienTai99", mk_moi)
+kiem("UAT_04 Bước 3: sai mật khẩu hiện tại bị từ chối", st == 200 and "Mật khẩu hiện tại không đúng" in html, st)
+st, html, _ = doi_mat_khau(nv4, MK, "ngan1")
+kiem("UAT_04 Mật khẩu mới yếu (dưới 8 ký tự) bị từ chối", st == 200 and "tối thiểu 8 ký tự" in html, st)
+st, _, loc = doi_mat_khau(nv4, MK, mk_moi)
+kiem("UAT_04 Bước 4: mật khẩu hợp lệ được cập nhật", st == 302, f"{st} {loc}")
+nv4.post("/TaiKhoan/DangXuat", {}, token_from="/")
+_, st_moi, _, _ = dang_nhap("minhanh", mk_moi)
+_, st_cu, _, html_cu = dang_nhap("minhanh", MK)
+kiem("UAT_04 Bước 5: đăng nhập bằng mật khẩu mới thành công, mật khẩu cũ không dùng được",
+     st_moi == 302 and st_cu == 200 and "Đăng nhập không thành công" in html_cu, f"mới={st_moi} cũ={st_cu}")
+nv4, *_ = dang_nhap("minhanh", mk_moi)
+doi_mat_khau(nv4, mk_moi, MK)   # trả lại mật khẩu chung
+
+print("== Nhóm 2: Tư vấn viên (Bảng 3.47) ==")
+ql, *_ = dang_nhap("hongvan")
+trang_ok(p, "/", "lead cần liên hệ")
 html = trang_ok(p, "/Lead", "Danh sách lead được phân cho tôi")
 ma_dau = re.findall(r"chon=(LD\d+)", html)
-kiem("UAT_06 Danh sách chỉ có lead của tư vấn viên + điểm dự đoán", "Khả năng chuyển đổi" in html and len(ma_dau) > 0)
-trang_ok(p, "/Lead?TrangThai=" + urllib.parse.quote("Đang tư vấn") + "&NguonLead=Fanpage&SapXep=diem_giam")
+diem = [int(x) for x in re.findall(r"<span class='pct'>(\d+)%</span>", html)]
+kiem("UAT_06 Danh sách có điểm dự đoán, mặc định xếp theo điểm giảm dần", len(diem) > 1 and diem == sorted(diem, reverse=True), diem[:10])
+lead_khac = re.search(r'name="maLeads" value="(LD\d+)"', ql.get("/Lead?MaTuVan=ND003")[1])
+st, _, loc = p.get(f"/Lead/ChiTiet/{lead_khac.group(1)}") if lead_khac else (0, "", "")
+kiem("UAT_06 Không xem được lead của tư vấn viên khác", st in (403, 404) or "KhongCoQuyen" in (loc or ""), f"{st} {loc}")
+dang = dem_tab(html, "Đang tư vấn")
+html_dang = p.get("/Lead?TrangThai=" + urllib.parse.quote("Đang tư vấn"))[1]
+kiem("UAT_06 Số lượng ở thẻ trạng thái 'Đang tư vấn' đúng với danh sách", dang is not None and dang == tong_hien_thi(html_dang), f"thẻ={dang} ds={tong_hien_thi(html_dang)}")
+html_loc = p.get("/Lead?TrangThai=" + urllib.parse.quote("Đang tư vấn") + "&NguonLead=Fanpage&MucDiem=cao")[1]
+diem_loc = [int(x) for x in re.findall(r"<span class='pct'>(\d+)%</span>", html_loc)]
+kiem("UAT_06 Lọc nguồn Fanpage + mức Cao chỉ còn lead mức Cao", tong_hien_thi(html_loc) <= tong_hien_thi(html_dang) and all(d >= 70 for d in diem_loc),
+     diem_loc)
 trang_ok(p, "/DuDoan", "Xếp hạng lead theo điểm")
+st, html_ct, _ = p.get(f"/Lead?chon={ma_dau[0]}")
+diem_ds = re.search(r'<div class="big">(\d+%)</div>', html_ct)
 html = trang_ok(p, "/DuDoan/Lead/" + ma_dau[0], "Biến động điểm dự đoán")
-kiem("UAT_13 Trang điểm có biểu đồ biến động + mức độ quan trọng đặc trưng", "polyline" in html and "Mức độ quan trọng của đặc trưng" in html)
+kiem("UAT_13 Trang điểm có %, mức, biểu đồ biến động, dữ liệu đầu vào, mức độ quan trọng đặc trưng",
+     "polyline" in html and "Mức độ quan trọng của đặc trưng" in html and re.search(r"Mức (cao|trung bình|thấp)", html) is not None)
+kiem("UAT_13 Điểm ở danh sách và ở trang chi tiết là cùng một giá trị", diem_ds is not None and diem_ds.group(1) in html,
+     diem_ds.group(1) if diem_ds else None)
 for path in ["/KhachHang", "/HocVien", "/KhoaHoc", "/Lead/Tao"]:
     trang_ok(p, path)
 
 # UAT_07 tạo lead mới (học viên 14 tuổi, phụ huynh liên hệ)
-sdt = "09" + "".join(random.choice("0123456789") for _ in range(8))
-st, html, loc = p.post("/Lead/Tao", {
-    "HoTen": "Lê Thị Hương", "SDT": sdt, "GioiTinh": "Nữ",
-    "NguoiLienHeLaPhuHuynh": ["true", "false"], "HoTenHocVien": "Nguyễn Bảo Châu", "NgaySinhHocVien": "2012-03-14",
-    "NguonLead": "Giới thiệu", "KenhTiepCan": "Zalo", "DoiTuong": "Học sinh", "BandDiemHienTai": "4.5", "MucTieuBandDiem": "6.5",
-    "ThoiHanThi": "2027-06-30", "DaLamTestDauVao": "false", "MaKhachHang": ""}, token_from="/Lead/Tao")
-ma_moi = re.search(r"chon=(LD\d+)", loc or "")
-kiem("UAT_07 Tạo lead mới hợp lệ -> trạng thái Mới, gán cho tư vấn viên", st == 302 and ma_moi is not None, f"{st} {loc} {html[:300]}")
-ma_moi = ma_moi.group(1) if ma_moi else None
+tab_truoc = p.get("/Lead")[1]
+sdt = "09" + ngau_nhien(8)
+ns14 = HOM_NAY.replace(year=HOM_NAY.year - 14) - dt.timedelta(days=30)
+ma_moi, st, html, loc = tao_lead(p, "Lê Thị Hương", sdt, NguoiLienHeLaPhuHuynh=["true", "false"], HoTenHocVien="Nguyễn Bảo Châu",
+                                 NgaySinhHocVien=ns14.isoformat(), NguonLead="Giới thiệu", KenhTiepCan="Zalo", DoiTuong="Học sinh",
+                                 BandDiemHienTai="4.5", MucTieuBandDiem="6.5", ThoiHanThi="2027-06-30")
+html = p.get(loc)[1] if loc else ""
+kiem("UAT_07 Tạo lead hợp lệ -> trạng thái Mới, có trong 'Lead của tôi'", ma_moi is not None and "Lê Thị Hương" in html, f"{st} {loc}")
+kiem("UAT_07 Cảnh báo học viên chưa đủ 18 tuổi", "chưa đủ 18 tuổi" in html)
+if ma_moi:
+    ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
+    kiem("UAT_07 Lưu cả Lead và ChiTietLead, gán tư vấn viên đang đăng nhập",
+         ">Mới</span>" in ct and "Nguyễn Thu Hà" in ct and "Giới thiệu" in ct and re.search(r"Tuổi</dt><dd>14<", ct) is not None)
+html = p.get("/Lead?Q=" + sdt[-6:])[1]
+kiem("UAT_06 Tìm theo một phần số điện thoại", ma_moi is not None and ma_moi in html and tong_hien_thi(html) >= 1, tong_hien_thi(html))
+
 st, html, _ = p.post("/Lead/Tao", {"HoTen": "Trùng Số", "SDT": sdt, "NguonLead": "Ads", "DoiTuong": "Sinh viên"}, token_from="/Lead/Tao")
-kiem("UAT_08 Tạo lead trùng SĐT bị từ chối, chỉ ra tư vấn viên phụ trách", st == 200 and "đã tồn tại" in html and "Nguyễn Thu Hà" in html, st)
-st, html, _ = p.post("/Lead/Tao", {"HoTen": "", "SDT": "123", "NguonLead": "Ads", "DoiTuong": "Sinh viên", "NgaySinhHocVien": "2030-01-01"}, token_from="/Lead/Tao")
-kiem("UAT_09 Thiếu/sai dữ liệu -> không lưu, báo lỗi", st == 200 and ("Vui lòng nhập" in html or "không hợp lệ" in html), st)
+kiem("UAT_08 Trùng SĐT bị từ chối, hiện lead trùng và tư vấn viên phụ trách", st == 200 and "đã tồn tại" in html and "Nguyễn Thu Hà" in html, st)
+st, html, _ = p.post("/Lead/Tao", {"HoTen": "", "SDT": "123", "NguonLead": "Ads", "KenhTiepCan": "Hotline", "DoiTuong": "Sinh viên",
+                                   "NgaySinhHocVien": "2030-01-01", "MucTieuBandDiem": "7.0"}, token_from="/Lead/Tao")
+loi_truong = re.findall(r'<div class="field-error">([^<]+)</div>', html)
+kiem("UAT_09 Thiếu/sai dữ liệu -> không lưu, báo lỗi tại TỪNG trường chưa hợp lệ",
+     st == 200 and len(loi_truong) >= 2 and "Vui lòng nhập họ tên" in html and "10 chữ số" in html and "tương lai" in html, loi_truong)
+kiem("UAT_09 Dữ liệu đã nhập ở các trường khác được giữ nguyên",
+     re.search(r'<option[^>]*selected[^>]*>Hotline</option>', html) is not None and re.search(r'value="7.0" selected', html) is not None)
 
 if ma_moi:
-    html = trang_ok(p, f"/Lead?chon={ma_moi}", "Lê Thị Hương")
-    kiem("Lead mới có điểm dự đoán sau khi tạo", re.search(r'<div class="big">\d+%</div>', html) is not None)
+    trang_ok(p, f"/Lead?chon={ma_moi}", "Lê Thị Hương")
     st, _, loc = p.post(f"/Lead/GhiNhanTuongTac/{ma_moi}", {"HinhThuc": "Gọi điện", "NoiDung": "Tư vấn lộ trình, phụ huynh quan tâm lớp tối.",
                                                             "KetQua": "Cần gọi lại"}, token_from=f"/Lead?chon={ma_moi}")
-    html = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
-    kiem("UAT_11 Ghi nhận tương tác -> lịch sử + trạng thái chuyển sang Đang tư vấn + số lần tương tác = 1",
-         st == 302 and "Đang tư vấn" in html and "Tư vấn lộ trình" in html and re.search(r"Số lần tương tác</dt><dd>1<", html) is not None, st)
+    ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
+    dong_dau = re.search(r'<tr><td class="nowrap">[^<]+</td><td class="nowrap">Gọi điện</td><td>([^<]*)</td>.*?<td class="col-phu-rong nowrap">([^<]*)</td>', ct)
+    kiem("UAT_11 Bản ghi đứng đầu Lịch sử chăm sóc kèm thời điểm và người thực hiện",
+         st == 302 and dong_dau is not None and "Tư vấn lộ trình" in dong_dau.group(1) and dong_dau.group(2) == "Nguyễn Thu Hà", st)
+    kiem("UAT_11 Số lần tương tác = 1, tương tác gần nhất cập nhật, trạng thái sang Đang tư vấn",
+         "Đang tư vấn" in ct and re.search(r"Số lần tương tác</dt><dd>1<", ct) and re.search(r"Ngày từ tương tác gần nhất</dt><dd>0<", ct))
+    hen_truoc = dem_tab(p.get("/Lead")[1], "Đã hẹn test")
+    pheu_truoc = re.search(r"<span>Đã hẹn test</span><span class=\"bar\">.*?<b class=\"right\">(\d+)</b>", p.get("/")[1])
     st, _, _ = p.post(f"/Lead/GhiNhanTuongTac/{ma_moi}", {"HinhThuc": "Nhắn tin", "NoiDung": "Chốt lịch test thứ Bảy.", "KetQua": "Đã hẹn test"},
                       token_from=f"/Lead?chon={ma_moi}")
-    html = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
-    kiem("UAT_12 Kết quả 'Đã hẹn test' chuyển lead sang Đã hẹn test", "Đã hẹn test</span>" in html)
-    # UAT_10 cập nhật lead -> đặc trưng tính lại
+    ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
+    hen_sau = dem_tab(p.get("/Lead")[1], "Đã hẹn test")
+    pheu_sau = re.search(r"<span>Đã hẹn test</span><span class=\"bar\">.*?<b class=\"right\">(\d+)</b>", p.get("/")[1])
+    kiem("UAT_12 Trạng thái cập nhật sang 'Đã hẹn test'", "Đã hẹn test</span>" in ct)
+    kiem("UAT_12 Thẻ 'Đã hẹn test' và phễu ở Tổng quan tăng tương ứng",
+         hen_truoc is not None and hen_sau == hen_truoc + 1 and pheu_truoc and pheu_sau and int(pheu_sau.group(1)) == int(pheu_truoc.group(1)) + 1,
+         f"thẻ {hen_truoc}->{hen_sau}, phễu {pheu_truoc and pheu_truoc.group(1)}->{pheu_sau and pheu_sau.group(1)}")
+    ngay_truoc = re.search(r"Số ngày đến hạn thi</dt><dd>(\d+)<", ct)
     st, _, _ = p.post(f"/Lead/Sua/{ma_moi}", {"HoTen": "Lê Thị Hương", "SDT": sdt, "GioiTinh": "Nữ", "NguoiLienHeLaPhuHuynh": ["true", "false"],
-                                              "HoTenHocVien": "Nguyễn Bảo Châu", "NgaySinhHocVien": "2012-03-14", "NguonLead": "Giới thiệu",
+                                              "HoTenHocVien": "Nguyễn Bảo Châu", "NgaySinhHocVien": ns14.isoformat(), "NguonLead": "Giới thiệu",
                                               "KenhTiepCan": "Zalo", "DoiTuong": "Học sinh", "BandDiemHienTai": "4.5", "MucTieuBandDiem": "7.0",
                                               "ThoiHanThi": "2027-03-31", "DaLamTestDauVao": ["true", "false"]}, token_from=f"/Lead/Sua/{ma_moi}")
-    html = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
-    kiem("UAT_10 Cập nhật band mục tiêu / hạn thi -> lưu và tính lại số ngày đến hạn thi", st == 302 and "7.0" in html, st)
-    # UAT_16 chuyển đổi học viên 14 tuổi: thiếu người giám hộ -> từ chối
+    ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
+    ngay_sau = re.search(r"Số ngày đến hạn thi</dt><dd>(\d+)<", ct)
+    kiem("UAT_10 Cập nhật band mục tiêu và hạn thi -> lưu, tính lại số ngày đến hạn thi",
+         st == 302 and "Band mục tiêu</dt><dd>7.0" in ct and ngay_truoc and ngay_sau and int(ngay_truoc.group(1)) - int(ngay_sau.group(1)) == 91,
+         f"{ngay_truoc and ngay_truoc.group(1)} -> {ngay_sau and ngay_sau.group(1)}")
+    # UAT_16 chuyển đổi học viên 14 tuổi
     html = trang_ok(p, f"/Lead/ChuyenDoi/{ma_moi}", "Chuyển đổi lead")
     lop = re.search(r'<option value="(LH\d+)" data-khoa="(KHOA\d+)"', html)
     base = {"MaKhoaHoc": lop.group(2), "MaLopHoc": lop.group(1), "HoTenHocVien": "Nguyễn Bảo Châu", "GioiTinhHocVien": "Nữ",
-            "NgaySinhHocVien": "2012-03-14", "SdtKhachHang": sdt, "CccdKhachHang": "001" + "".join(random.choice("0123456789") for _ in range(9))}
+            "NgaySinhHocVien": ns14.isoformat(), "SdtKhachHang": sdt, "CccdKhachHang": "001" + ngau_nhien(9)}
     st, html, _ = p.post(f"/Lead/ChuyenDoi/{ma_moi}", {**base, "HoTenKhachHang": "", "GioiTinhKhachHang": "", "QuanHe": ""}, token_from=f"/Lead/ChuyenDoi/{ma_moi}")
-    kiem("UAT_16a Học viên dưới 18 tuổi chưa có người giám hộ -> yêu cầu bổ sung", st == 200 and "người giám hộ" in html, st)
+    kiem("UAT_16 Bước 3: học viên dưới 18 tuổi chưa có người bảo hộ -> không cho hoàn tất", st == 200 and "người giám hộ" in html, st)
     st, html, loc = p.post(f"/Lead/ChuyenDoi/{ma_moi}", {**base, "HoTenKhachHang": "Lê Thị Hương", "GioiTinhKhachHang": "Nữ", "QuanHe": "Mẹ",
                                                          "DiaChi": "Long Biên, Hà Nội"}, token_from=f"/Lead/ChuyenDoi/{ma_moi}")
-    html = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
-    kiem("UAT_16b Đủ thông tin người giám hộ -> chuyển đổi thành công", st == 302 and "Đã chuyển đổi</span>" in html, f"{st} {html[:200]}")
+    ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
+    kiem("UAT_16 Bước 4: đủ thông tin người bảo hộ -> chuyển đổi thành công", st == 302 and "Đã chuyển đổi</span>" in ct, f"{st} {html[:200]}")
+    kh16 = re.search(r"/KhachHang/ChiTiet/(KH\d+)", cskh.get("/KhachHang?q=" + sdt)[1])
+    kh_html = cskh.get(f"/KhachHang/ChiTiet/{kh16.group(1)}")[1] if kh16 else ""
+    kiem("UAT_16 Khách hàng là người bảo hộ (Mẹ) và học viên liên kết với khách hàng đó",
+         "Lê Thị Hương" in kh_html and "Mẹ" in kh_html and "Nguyễn Bảo Châu" in kh_html, kh16.group(1) if kh16 else "không thấy mã KH")
+    # UAT_17
+    so_hv_truoc = tong_hien_thi(cskh.get("/HocVien")[1])
     st, html, loc = p.get(f"/Lead/ChuyenDoi/{ma_moi}")
     st2, html2, _ = p.post(f"/Lead/ChuyenDoi/{ma_moi}", {**base, "HoTenKhachHang": "X", "GioiTinhKhachHang": "Nữ", "QuanHe": "Mẹ"}, token_from=f"/Lead/ChiTiet/{ma_moi}")
-    kiem("UAT_17 Lead đã chuyển đổi không thể chuyển đổi lại", st2 in (200, 302) and ("không thể chuyển đổi" in html2 or st2 == 302), st2)
+    so_hv_sau = tong_hien_thi(cskh.get("/HocVien")[1])
+    kiem("UAT_17 Lead đã chuyển đổi không thể chuyển đổi lại, không phát sinh học viên", st2 in (200, 302) and so_hv_sau == so_hv_truoc,
+         f"{st2} hv {so_hv_truoc}->{so_hv_sau}")
 
-print("== Nhóm 3: CSKH & quản lý lớp học ==")
+# UAT_15 chuyển đổi học viên từ 18 tuổi (tự là khách hàng "Bản thân")
+sdt15 = "08" + ngau_nhien(8)
+ns20 = HOM_NAY.replace(year=HOM_NAY.year - 20) - dt.timedelta(days=40)
+ma15, st, _, loc = tao_lead(p, "Phạm Minh Đức", sdt15, GioiTinh="Nam", NgaySinhHocVien=ns20.isoformat(), DoiTuong="Sinh viên")
+if ma15:
+    p.post(f"/Lead/GhiNhanTuongTac/{ma15}", {"HinhThuc": "Gặp trực tiếp", "NoiDung": "Tư vấn khóa 6.5 (UAT_15).", "KetQua": "Quan tâm cần tư vấn thêm"},
+           token_from=f"/Lead?chon={ma15}")
+    html = p.get(f"/Lead/ChuyenDoi/{ma15}")[1]
+    lop = re.search(r'<option value="(LH\d+)" data-khoa="(KHOA\d+)"', html)
+    st, html, loc = p.post(f"/Lead/ChuyenDoi/{ma15}", {"MaKhoaHoc": lop.group(2), "MaLopHoc": lop.group(1), "MaHocVienCu": "",
+                                                       "HoTenHocVien": "Phạm Minh Đức", "GioiTinhHocVien": "Nam", "NgaySinhHocVien": ns20.isoformat(),
+                                                       "HoTenKhachHang": "Phạm Minh Đức", "GioiTinhKhachHang": "Nam", "QuanHe": "Bản thân",
+                                                       "SdtKhachHang": sdt15, "CccdKhachHang": "001" + ngau_nhien(9), "DiaChi": "Cầu Giấy, Hà Nội"},
+                           token_from=f"/Lead/ChuyenDoi/{ma15}")
+    ct = p.get(f"/Lead/ChiTiet/{ma15}")[1]
+    kh15 = re.search(r"/KhachHang/ChiTiet/(KH\d+)", cskh.get("/KhachHang?q=" + sdt15)[1])
+    kh_html = cskh.get(f"/KhachHang/ChiTiet/{kh15.group(1)}")[1] if kh15 else ""
+    hv15 = re.search(r"/HocVien/ChiTiet/(HV\d+)", cskh.get("/HocVien?q=" + sdt15)[1])
+    hv_html = cskh.get(f"/HocVien/ChiTiet/{hv15.group(1)}")[1] if hv15 else ""
+    kiem("UAT_15 Lead sang 'Đã chuyển đổi', tạo học viên liên kết lead gốc", st == 302 and "Đã chuyển đổi</span>" in ct and f"lead gốc {ma15}" in hv_html,
+         f"{st} {html[:200] if st == 200 else ''}")
+    kiem("UAT_15 Khách hàng là chính học viên, quan hệ 'Bản thân'", "Bản thân" in kh_html and "Phạm Minh Đức" in kh_html)
+    cho = cskh.get("/HocVien?cho=true")[1]
+    kiem("UAT_15 Nhân viên CSKH nhận thông báo tiếp nhận xếp lớp (danh sách chờ xếp lớp)", "Phạm Minh Đức" in cho and "Học viên mới chờ xếp lớp" in cskh.get("/")[1])
+else:
+    kiem("UAT_15 Tạo lead học viên 20 tuổi", False, f"{st} {loc}")
+
+print("== Nhóm 3: CSKH & quản lý lớp học (Bảng 3.48) ==")
 html = trang_ok(cskh, "/", "Học viên mới chờ xếp lớp")
 html = trang_ok(cskh, "/HocVien?cho=true")
 hv = re.search(r"/HocVien/ChiTiet/(HV\d+)", html)
-kiem("Học viên vừa chuyển đổi xuất hiện trong danh sách chờ xếp lớp", hv is not None and "Nguyễn Bảo Châu" in html)
+kiem("UAT_18 Học viên vừa chuyển đổi xuất hiện trong danh sách bàn giao chờ xếp lớp", hv is not None and "Nguyễn Bảo Châu" in html)
 if hv:
     html = trang_ok(cskh, f"/HocVien/ChiTiet/{hv.group(1)}", "Xếp lớp")
     lop = re.search(r'name="maLopHoc" required>\s*<option value="(LH\d+)"', html)
     st, _, _ = cskh.post(f"/HocVien/GhiDanh/{hv.group(1)}", {"maLopHoc": lop.group(1)}, token_from=f"/HocVien/ChiTiet/{hv.group(1)}")
     html = cskh.get(f"/HocVien/ChiTiet/{hv.group(1)}")[1]
-    kiem("UAT_18 Xếp lớp/ghi danh học viên mới -> có lượt ghi danh 'Chưa thanh toán'", st == 302 and "Chưa thanh toán" in html, st)
-for path in ["/YeuCau", "/TriAn", "/GhiDanh", "/LopHoc", "/KhachHang", "/LopHoc/Tao"]:
+    kiem("UAT_18 Ghi danh -> có ngày đăng ký, trạng thái 'Chưa thanh toán', hiển thị lớp/khóa đã đăng ký",
+         st == 302 and "Chưa thanh toán" in html and lop.group(1) in html and HOM_NAY.strftime("%d/%m/%Y") in html, st)
+# lớp đủ sĩ số: mở lớp sĩ số 1 + một lớp cùng khóa còn chỗ, ghi danh 2 học viên
+html = cskh.get("/LopHoc/Tao")[1]
+khoa = re.search(r'<option value="(KHOA\d+)"[^>]*>([^<]+)</option>', html)
+ngay_kg = (HOM_NAY + dt.timedelta(days=40)).isoformat()
+lop_day = lop_cho = None
+if khoa:
+    st, _, loc = cskh.post("/LopHoc/Tao", {"MaKhoaHoc": khoa.group(1), "NgayBatDau": ngay_kg, "NgayTrongTuan": "T7-CN", "CaHoc": "08:30-11:30",
+                                           "SiSoToiDa": "1"}, token_from="/LopHoc/Tao")
+    lop_day = re.search(r"(LH\d+)", loc or "")
+    st, _, loc = cskh.post("/LopHoc/Tao", {"MaKhoaHoc": khoa.group(1), "NgayBatDau": ngay_kg, "NgayTrongTuan": "T2-T4-T6", "CaHoc": "19:30-21:30",
+                                           "SiSoToiDa": "20"}, token_from="/LopHoc/Tao")
+    lop_cho = re.search(r"(LH\d+)", loc or "")
+ds_hv = re.findall(r"/HocVien/ChiTiet/(HV\d+)", cskh.get("/HocVien?page=3")[1])
+ds_hv = list(dict.fromkeys(ds_hv))
+if lop_day and len(ds_hv) >= 2:
+    a, b = ds_hv[0], ds_hv[1]
+    st_a, _, _ = cskh.post(f"/HocVien/GhiDanh/{a}", {"maLopHoc": lop_day.group(1)}, token_from=f"/HocVien/ChiTiet/{a}")
+    st_b, _, loc_b = cskh.post(f"/HocVien/GhiDanh/{b}", {"maLopHoc": lop_day.group(1)}, token_from=f"/HocVien/ChiTiet/{b}")
+    html_b = cskh.get(loc_b or f"/HocVien/ChiTiet/{b}")[1]
+    lop_html = cskh.get(f"/LopHoc/ChiTiet/{lop_day.group(1)}")[1]
+    canh_bao = "đã đủ sĩ số" in html_b
+    kiem("UAT_18 Lớp đã đủ sĩ số -> cảnh báo, không cho ghi danh thêm", st_a == 302 and canh_bao and b not in lop_html, f"A={st_a} cảnh báo={canh_bao}")
+    kiem("UAT_18 Gợi ý lớp khác cùng khóa học còn chỗ (UC_12)", "Gợi ý lớp cùng khóa còn chỗ" in html_b)
+    kiem("UAT_05 Xếp lớp học viên mới (trùng nội dung UAT_18 trong khóa luận)", st_a == 302 and canh_bao and "Gợi ý lớp cùng khóa" in html_b)
+else:
+    kiem("UAT_18 Chuẩn bị lớp đủ sĩ số", False, f"lớp={lop_day} hv={len(ds_hv)}")
+for path in ["/TriAn", "/GhiDanh", "/LopHoc", "/KhachHang", "/LopHoc/Tao"]:
     trang_ok(cskh, path)
-st, html, loc = cskh.post("/YeuCau/Tao", {"maKhachHang": "KH00012", "noiDung": "Xin chuyển sang ca học tối (kiểm thử E2E)."}, token_from="/YeuCau")
+
+# UAT_19 bảng theo dõi yêu cầu hỗ trợ
+
+
+def chi_so_yc(html):
+    g = lambda lbl: int(re.search(r'<div class="lbl">' + lbl + r'[^<]*</div><div class="val">(\d+)</div>', html).group(1))
+    cot = dict((t, int(n)) for t, n in re.findall(r'</span>(Mới|Đang xử lý|Đã giải quyết)</span><span class="badge badge-outline">(\d+)</span>', html))
+    the = re.findall(r'<a class="yc" href="/YeuCau/ChiTiet/(YC\d+)">(.*?)</a>', html, re.S)
+    return {"moi": g("Yêu cầu mới"), "dang": g("Đang xử lý"), "qua_han": g("Quá hạn 3 ngày"), "gq": g("Đã giải quyết tháng"), "cot": cot, "the": the}
+
+
+html = trang_ok(cskh, "/YeuCau", "Theo dõi thắc mắc")
+cs = chi_so_yc(html)
+kiem("UAT_19 Số yêu cầu ở từng cột khớp với chỉ số tổng hợp",
+     cs["cot"].get("Mới") == cs["moi"] and cs["cot"].get("Đang xử lý") == cs["dang"] and cs["cot"].get("Đã giải quyết") == cs["gq"], cs["cot"])
+the_du = all(re.search(r'<div class="top"><span>YC\d+</span><span>[^<]+</span></div>\s*<div class="who">[^<]+</div>\s*<div class="desc">', t) and 'class="chip"' in t
+             for _, t in cs["the"])
+kiem("UAT_19 Mỗi thẻ có mã yêu cầu, thời điểm ghi nhận, học viên, nội dung, người xử lý", len(cs["the"]) > 0 and the_du)
+nv_opt = re.findall(r'<option value="(ND\d+)"[^>]*>([^<]+)</option>', html)
+if nv_opt:
+    ma_nv, ten_nv = nv_opt[0]
+    loc_html = cskh.get(f"/YeuCau?nv={ma_nv}")[1]
+    the_loc = re.findall(r'<a class="yc" href="/YeuCau/ChiTiet/(YC\d+)">(.*?)</a>', loc_html, re.S)
+    kiem("UAT_19 Lọc theo người xử lý cho kết quả đúng", len(the_loc) > 0 and all(ten_nv in t for _, t in the_loc), f"{ten_nv}: {len(the_loc)} thẻ")
+# UAT_22 quá hạn
+nhan_qua_han = [(m, int(re.search(r"Đã (\d+) ngày", t).group(1))) for m, t in cs["the"] if 'class="warn-text"' in t]
+kiem("UAT_22 Yêu cầu từ 3 ngày trở lên có nhãn quá hạn kèm số ngày, được tính vào chỉ số 'Quá hạn 3 ngày'",
+     cs["qua_han"] > 0 and len(nhan_qua_han) == cs["qua_han"] and all(n >= 3 for _, n in nhan_qua_han), f"KPI={cs['qua_han']} nhãn={len(nhan_qua_han)}")
+# UAT_20 ghi nhận yêu cầu mới
+st, _, _ = cskh.post("/YeuCau/Tao", {"maKhachHang": "KH00012", "noiDung": "Xin chuyển sang ca học tối (kiểm thử E2E)."}, token_from="/YeuCau")
 html = cskh.get("/YeuCau")[1]
-yc = re.findall(r"/YeuCau/ChiTiet/(YC\d+)", html)
-kiem("UAT_20 Ghi nhận yêu cầu hỗ trợ mới (trạng thái Mới)", st == 302 and "kiểm thử E2E" in html, st)
-yc_moi = max(yc) if yc else None
+cs2 = chi_so_yc(html)
+yc_moi = max((m for m, t in cs2["the"] if "kiểm thử E2E" in t), default=None)
+the_moi = dict(cs2["the"]).get(yc_moi, "")
+kiem("UAT_20 Yêu cầu mới trạng thái 'Mới', thời điểm hiện tại, chưa có người xử lý",
+     st == 302 and yc_moi is not None and "Chưa nhận xử lý" in the_moi and HOM_NAY.strftime("%d/%m") in the_moi, st)
+kiem("UAT_20 Chỉ số 'Yêu cầu mới' tăng thêm 1", cs2["moi"] == cs["moi"] + 1, f"{cs['moi']} -> {cs2['moi']}")
+kiem("UAT_22 Yêu cầu mới ghi nhận hôm nay không bị gắn nhãn quá hạn", yc_moi is not None and 'class="warn-text"' not in the_moi)
 if yc_moi:
     st, _, _ = cskh.post(f"/YeuCau/NhanXuLy/{yc_moi}", {}, token_from=f"/YeuCau/ChiTiet/{yc_moi}")
+    ct = cskh.get(f"/YeuCau/ChiTiet/{yc_moi}")[1]
+    kiem("UAT_21 Bước 1: 'Nhận xử lý' -> Đang xử lý, gán cho nhân viên thực hiện", st == 302 and "Đang xử lý" in ct and "Trần Minh Khoa" in ct, st)
     st2, _, _ = cskh.post(f"/YeuCau/XuLy/{yc_moi}", {"trangThaiMoi": "Đã giải quyết", "noiDung": "Đã chuyển sang lớp ca tối."}, token_from=f"/YeuCau/ChiTiet/{yc_moi}")
-    html = cskh.get(f"/YeuCau/ChiTiet/{yc_moi}")[1]
-    kiem("UAT_21 Nhận xử lý -> Đã giải quyết, có nhật ký xử lý và ngày giải quyết", st == 302 and st2 == 302 and "Đã giải quyết" in html and "giải quyết" in html)
-st, html, _ = cskh.post("/TriAn/GhiNhan", {"maKhachHang": "KH00012", "maHoatDong": "HD02", "ngayThucHien": "2026-11-12", "noiDung": "Thư cảm ơn (E2E)"}, token_from="/TriAn")
-kiem("UAT_23 Ghi nhận hoạt động tri ân", st == 302, st)
+    ct = cskh.get(f"/YeuCau/ChiTiet/{yc_moi}")[1]
+    the_gq = dict(chi_so_yc(cskh.get("/YeuCau")[1])["the"]).get(yc_moi, "")
+    kiem("UAT_21 Bước 2: 'Đã giải quyết' -> ghi thời điểm giải quyết, nhật ký xử lý, thời gian xử lý (số ngày)",
+         st2 == 302 and "Đã giải quyết" in ct and "Đã chuyển sang lớp ca tối." in ct and re.search(r"Trong \d+ ngày", the_gq) is not None, st2)
 
-print("== Nhóm 4: Quản lý cơ sở ==")
-ql, st, *_ = dang_nhap("hongvan")
+# UAT_23 tri ân
+html = cskh.get("/TriAn")[1]
+hd_thang = lambda h: int(re.search(r'<div class="lbl">Hoạt động tháng \d+</div><div class="val">(\d+)</div>', h).group(1))
+truoc = hd_thang(html)
+ten_hd = re.search(r'<option value="HD02"[^>]*>([^<]+)</option>', html)
+st, _, _ = cskh.post("/TriAn/GhiNhan", {"maKhachHang": "KH00012", "maHoatDong": "HD02", "ngayThucHien": HOM_NAY.isoformat(), "noiDung": "Thư cảm ơn (E2E)"},
+                     token_from="/TriAn")
+html = cskh.get("/TriAn")[1]
+kiem("UAT_23 Hoạt động xuất hiện trong 'Hoạt động đã thực hiện' kèm khách hàng, nội dung, người thực hiện",
+     st == 302 and re.search(r"Thư cảm ơn \(E2E\).*?Trần Minh Khoa", html, re.S) is not None, st)
+kiem("UAT_23 Chỉ số hoạt động trong tháng tăng thêm 1", hd_thang(html) == truoc + 1, f"{truoc} -> {hd_thang(html)}")
+loc_hd = cskh.get("/TriAn?hd=HD02")[1]
+dong = re.findall(r'<tr><td><a class="lead-name".*?<td><span class="badge badge-outline">([^<]+)</span></td>', loc_hd, re.S)
+kiem("UAT_23 Lọc theo loại hoạt động cho kết quả đúng", ten_hd is not None and len(dong) > 0 and all(d.strip() == ten_hd.group(1).strip() for d in dong),
+     f"{ten_hd and ten_hd.group(1)}: {set(dong)}")
+# UAT_24 cần tri ân sắp tới
+nut = re.findall(r'data-open="dlgTriAn" data-kh="(KH\d+) · ([^"]+)" data-hd="(HD\d+)">Ghi nhận</button>', html)
+kiem("UAT_24 Khung 'Cần tri ân sắp tới' liệt kê khách hàng đến hạn, mỗi dòng có nút 'Ghi nhận'", "Cần tri ân sắp tới" in html and len(nut) > 0, len(nut))
+if nut:
+    ma_kh, ten_kh, ma_hd = nut[0]
+    form = cskh.get("/TriAn?ghiNhan=" + urllib.parse.quote(f"{ma_kh} · {ten_kh}") + f"&chuongTrinh={ma_hd}")[1]
+    kiem("UAT_24 Nút 'Ghi nhận' mở biểu mẫu tri ân với khách hàng đã chọn sẵn",
+         f'data-prefill-kh="{ma_kh} · {ten_kh}"' in form and f'data-prefill-hd="{ma_hd}"' in form)
+
+print("== Nhóm 4: Quản lý cơ sở (Bảng 3.49) ==")
 trang_ok(ql, "/", "Kết quả làm việc của tư vấn viên")
 html = trang_ok(ql, "/Lead", "Lead toàn cơ sở")
-for loai in ("bc01", "bc02", "bc03"):
-    trang_ok(ql, f"/BaoCao?loai={loai}&thang=7&nam=2026", "Mẫu số")
-html = ql.get("/BaoCao?loai=bc01&thang=7&nam=2026")[1]
-tong = re.findall(r"<b>100</b></td><td class=\"n\">([\d.,]+)", html)
-tong2 = re.findall(r"<b>200</b></td><td class=\"n\">([\d.,]+)", html)
-kiem("UAT_27 BC_01: tổng lead tiếp nhận (100) = tổng theo trạng thái (200)", tong and tong2 and tong[0] == tong2[0], f"{tong} {tong2}")
-trang_ok(ql, "/BaoCao?loai=bc01&thang=12&nam=2026")
-for path in ["/NguoiDung", "/NguoiDung/Tao", "/KhoaHoc", "/TriAn/ChuongTrinh", "/DuDoan", "/YeuCau", "/GhiDanh"]:
-    trang_ok(ql, path)
-dang = re.search(r'name="maLeads" value="(LD\d+)"', ql.get("/Lead?TrangThai=" + urllib.parse.quote("Đang tư vấn"))[1])
+TT = ["Mới", "Đang tư vấn", "Đã hẹn test", "Đã chuyển đổi", "Rời bỏ"]
+tong_cs = {t: dem_tab(html, t) for t in TT}
+tv = re.findall(r'<option value="(ND\d+)"[^>]*>([^<]+)</option>', re.search(r'<select name="MaTuVan">(.*?)</select>', html, re.S).group(1))
+cong = {t: 0 for t in TT}
+for ma_tv, _ in tv:
+    h = ql.get(f"/Lead?MaTuVan={ma_tv}")[1]
+    for t in TT:
+        cong[t] += dem_tab(h, t) or 0
+kiem("UAT_26 Hiển thị lead của tất cả tư vấn viên; tổng theo trạng thái = tổng của từng tư vấn viên cộng lại", len(tv) >= 2 and tong_cs == cong,
+     f"cơ sở={tong_cs} cộng={cong}")
+dang = re.search(r'name="maLeads" value="(LD\d+)"', ql.get("/Lead?TrangThai=" + urllib.parse.quote("Đang tư vấn") + "&MaTuVan=ND002")[1])
 if dang:
     st, _, _ = ql.post("/Lead/PhanCong", {"maLeads": dang.group(1), "maTuVan": "ND003"}, token_from="/Lead")
-    html = ql.get(f"/Lead/ChiTiet/{dang.group(1)}")[1]
-    kiem("UAT_25 Phân công lead cho tư vấn viên khác", st == 302 and "Lê Quang Vinh" in html, st)
+    ct = ql.get(f"/Lead/ChiTiet/{dang.group(1)}")[1]
+    vinh, *_ = dang_nhap("quangvinh")
+    kiem("UAT_25 Lead được gán cho tư vấn viên mới, xuất hiện trong 'Lead của tôi' của người đó",
+         st == 302 and "Lê Quang Vinh" in ct and dang.group(1) in vinh.get("/Lead?Q=" + dang.group(1))[1], st)
+    st_cu, _, loc_cu = p.get(f"/Lead/ChiTiet/{dang.group(1)}")
+    kiem("UAT_25 Lead không còn ở danh sách của tư vấn viên cũ", st_cu in (403, 404) or "KhongCoQuyen" in (loc_cu or ""), st_cu)
+else:
+    kiem("UAT_25 Tìm lead đang tư vấn của ND002 để phân công", False)
 
-print("== Nhóm 5: Ban Giám đốc ==")
+KY = "thang=10&nam=2026"
+for loai in ("bc01", "bc02", "bc03"):
+    trang_ok(ql, f"/BaoCao?loai={loai}&{KY}", "Mẫu số")
+# UAT_27 BC_01
+html = ql.get(f"/BaoCao?loai=bc01&{KY}")[1]
+dong01 = {m: (so(a), so(b)) for m, a, b in re.findall(r'<td class="c"><b>(\d{3})</b></td><td class="n">([\d.,]+)</td><td class="n">([\d.,]+)</td>', html)}
+nguon = [v[0] for m, v in dong01.items() if m.startswith("1") and m != "100"]
+trang_thai = [v[0] for m, v in dong01.items() if m.startswith("2") and m != "200"]
+kiem("UAT_27 BC_01 có đủ ba phần: theo nguồn lead, theo trạng thái xử lý, chỉ số hiệu quả",
+     "I. TIẾP NHẬN LEAD" in html and "II. TRẠNG THÁI XỬ LÝ" in html and "III. CHỈ SỐ HIỆU QUẢ" in html)
+kiem("UAT_27 Tổng lead tiếp nhận (100) = tổng theo nguồn = tổng theo trạng thái (200)",
+     "100" in dong01 and dong01["100"][0] == sum(nguon) == dong01["200"][0] == sum(trang_thai), f"100={dong01.get('100')} nguồn={sum(nguon)} 200={dong01.get('200')}")
+kiem("UAT_27 Tỷ lệ chuyển đổi (310) = số lead đã chuyển đổi (240) / tổng lead (100) x 100",
+     "310" in dong01 and abs(dong01["310"][0] - round(dong01["240"][0] / dong01["100"][0] * 100, 1)) < 0.06, f"{dong01.get('310')} {dong01.get('240')}")
+# UAT_28 BC_02
+html = ql.get(f"/BaoCao?loai=bc02&{KY}")[1]
+dong02 = re.findall(r'<tr><td class="c">(\d+)</td><td>([^<]+)</td>' + r'<td class="n">([\d.,]+)</td>' * 6 + r'</tr>', html)
+tong02 = re.search(r'<td colspan="2">TỔNG CỘNG</td>' + r'<td class="n">([\d.,]+)</td>' * 6, html)
+kiem("UAT_28 Mỗi tư vấn viên một dòng: lead được phân, số lần tương tác, đã chuyển đổi, tỷ lệ tháng này, tháng trước, quá 3 ngày",
+     len(dong02) >= 2 and "TỶ LỆ CHUYỂN ĐỔI T10" in html and "TỶ LỆ CHUYỂN ĐỔI T9" in html and "QUÁ 3 NGÀY CHƯA TƯƠNG TÁC" in html, len(dong02))
+cot_tong = all(sum(so(d[2 + i]) for d in dong02) == so(tong02.group(1 + i)) for i in (0, 1, 2, 5)) if tong02 else False
+ty_le_dung = all(abs(so(d[5]) - (round(so(d[4]) / so(d[2]) * 100, 1) if so(d[2]) else 0)) < 0.06 for d in dong02)
+kiem("UAT_28 Dòng tổng cộng bằng tổng các dòng; tỷ lệ chuyển đổi = đã chuyển đổi / lead được phân", cot_tong and ty_le_dung,
+     f"tổng={tong02.groups() if tong02 else None}")
+# UAT_29 BC_03
+html = ql.get(f"/BaoCao?loai=bc03&{KY}")[1]
+muc = {m: (int(a), int(b), c) for m, a, b, c in re.findall(r'<td class="c"><b>(1[123]0)</b></td><td class="n">(\d+)</td><td class="n">(\d+)</td><td class="n">([\d.,—]+)</td>', html)}
+tong03 = re.search(r'<td class="c">100</td><td class="n">(\d+)</td><td class="n">(\d+)</td>', html)
+kiem("UAT_29 Lead phân vào ba mức Cao/Trung bình/Thấp; tổng ba mức = tổng lead trong kỳ",
+     len(muc) == 3 and tong03 and sum(v[0] for v in muc.values()) == int(tong03.group(1)), f"{muc} tổng={tong03 and tong03.group(1)}")
+kiem("UAT_29 Tỷ lệ chuyển đổi thực tế tính đúng cho từng mức",
+     all((c == "—" and a == 0) or (a > 0 and abs(so(c) - round(b / a * 100, 1)) < 0.06) for a, b, c in muc.values()), muc)
+# UAT_30 kỳ chưa có dữ liệu
+ok30 = True
+for loai in ("bc01", "bc02", "bc03"):
+    st, h, _ = ql.get(f"/BaoCao?loai={loai}&thang=1&nam={HOM_NAY.year + 1}")
+    ok30 &= st == 200 and "Không có dữ liệu trong khoảng thời gian đã chọn" in h and "Mẫu số" not in h
+kiem("UAT_30 Kỳ chưa phát sinh dữ liệu -> thông báo không có dữ liệu, không lỗi, không số liệu sai", ok30)
+for path in ["/NguoiDung", "/NguoiDung/Tao", "/KhoaHoc", "/TriAn/ChuongTrinh", "/DuDoan", "/YeuCau", "/GhiDanh"]:
+    trang_ok(ql, path)
+
+print("== Nhóm 5: Ban Giám đốc (Bảng 3.50) ==")
 bgd, *_ = dang_nhap("quocbao")
 for path in ["/", "/BaoCao?loai=bc03", "/DanhMuc/CoSo", "/DanhMuc/NguonLead", "/NguoiDung", "/Lead"]:
     trang_ok(bgd, path)
-cccd = "001" + "".join(random.choice("0123456789") for _ in range(9))
-sdt_nv = "03" + "".join(random.choice("0123456789") for _ in range(8))
-st, html, loc = bgd.post("/NguoiDung/Tao", {"HoTen": "Trần Kiểm Thử", "GioiTinh": "Nam", "NgaySinh": "1998-05-05", "CCCD": cccd, "SDT": sdt_nv,
-                                            "DiaChi": "Hà Nội", "MaVaiTro": "TVV", "MaCoSo": "CS01", "TaiKhoan": "", "MatKhauTam": "TamThoi123"}, token_from="/NguoiDung/Tao")
-kiem("UAT_31 BGD tạo tài khoản nhân viên", st == 302, f"{st} {html[:200]}")
-st, html, _ = bgd.post("/NguoiDung/Tao", {"HoTen": "Trùng CCCD", "GioiTinh": "Nam", "NgaySinh": "1998-05-05", "CCCD": cccd, "SDT": "0399999999",
-                                          "DiaChi": "Hà Nội", "MaVaiTro": "TVV", "MaCoSo": "CS01"}, token_from="/NguoiDung/Tao")
-kiem("UAT_31b Tạo trùng CCCD bị từ chối", st == 200 and "CCCD đã được sử dụng" in html, st)
-tk = re.search(r"tài khoản <b>([a-z0-9._]+)</b> · mật khẩu tạm", bgd.get(loc or "/NguoiDung")[1] if loc else "")
-if tk:
-    nv, st, loc2, _ = dang_nhap(tk.group(1), "TamThoi123")
-    kiem("UC_03 Tài khoản mới đăng nhập lần đầu bị buộc đổi mật khẩu", st == 302 and "DoiMatKhau" in (loc2 or ""), loc2)
+# UAT_31
+t31 = tao_tai_khoan(bgd, "Trần Kiểm Thử", "TVV")
+dong31 = re.search(r"<tr>(?:(?!</tr>).)*?Trần Kiểm Thử.*?</tr>", t31["ds"], re.S)
+kiem("UAT_31 Bước 3: tài khoản xuất hiện trong danh sách, 'Đang hoạt động', đúng vai trò và cơ sở",
+     t31["st"] == 302 and dong31 is not None and "Đang hoạt động" in dong31.group(0) and "Tư vấn viên" in dong31.group(0), t31["st"])
+st, html, _ = bgd.post("/NguoiDung/Tao", {**t31["data"], "HoTen": "Trùng CCCD", "SDT": "0399" + ngau_nhien(6)}, token_from="/NguoiDung/Tao")
+kiem("UAT_31 Bước 4: trùng CCCD -> báo đã được sử dụng, không tạo tài khoản", st == 200 and "CCCD đã được sử dụng" in html, st)
+st, html, _ = bgd.post("/NguoiDung/Tao", {**t31["data"], "HoTen": "Trùng SĐT", "CCCD": "001" + ngau_nhien(9)}, token_from="/NguoiDung/Tao")
+kiem("UAT_31 (UC_03) Trùng số điện thoại -> báo lỗi", st == 200 and "Số điện thoại đã được dùng" in html, st)
+mk31 = "BatDau2026"
+if t31["tk"]:
+    nv31, st, loc31, _ = dang_nhap(t31["tk"], "TamThoi123")
+    kiem("UAT_31 Bước 5 (UC_03): lần đăng nhập đầu bị buộc đổi mật khẩu tạm", st == 302 and "DoiMatKhau" in (loc31 or ""), loc31)
+    st, _, _ = doi_mat_khau(nv31, "TamThoi123", mk31)
+    html = nv31.get("/")[1]
+    kiem("UAT_31 Bước 5: đăng nhập thành công, chỉ thấy chức năng của tư vấn viên",
+         st == 302 and "Lead của tôi" in html and 'href="/YeuCau"' not in html and 'href="/BaoCao"' not in html, st)
+    # UAT_32 đổi vai trò TVV -> CSKH
+    if t31["ma"]:
+        st, html, _ = bgd.post(f"/NguoiDung/Sua/{t31['ma']}", {**t31["data"], "MaVaiTro": "CSKH"}, token_from=f"/NguoiDung/Sua/{t31['ma']}")
+        st_cu, _, loc_cu = nv31.get("/")
+        nv32, st_dn, _, _ = dang_nhap(t31["tk"], mk31)
+        html = nv32.get("/")[1]
+        st_lead, _, loc_lead = nv32.get("/Lead")
+        kiem("UAT_32 Đổi vai trò: phiên cũ hết hiệu lực, đăng nhập lại thấy thanh điều hướng của CSKH",
+             st == 302 and st_cu == 302 and st_dn == 302 and 'href="/YeuCau"' in html and "Lead của tôi" not in html, f"lưu={st} cũ={st_cu}")
+        kiem("UAT_32 Chức năng của vai trò cũ (Lead của tôi) không còn truy cập được",
+             st_lead == 403 or "KhongCoQuyen" in (loc_lead or ""), f"{st_lead} {loc_lead}")
+else:
+    kiem("UAT_31 Lấy tên tài khoản vừa tạo", False)
+
+# UAT_33 khóa tài khoản: tư vấn viên đã có lead + lịch sử chăm sóc
+t33 = tao_tai_khoan(bgd, "Đỗ Kiểm Khóa", "TVV")
+ma33 = None
+if t33["tk"] and t33["ma"]:
+    nv33, *_ = dang_nhap(t33["tk"], "TamThoi123")
+    doi_mat_khau(nv33, "TamThoi123", mk31)
+    ma33, *_ = tao_lead(nv33, "Vũ Thị Lan", "07" + ngau_nhien(8))
+    if ma33:
+        nv33.post(f"/Lead/GhiNhanTuongTac/{ma33}", {"HinhThuc": "Gọi điện", "NoiDung": "Liên hệ lần đầu (UAT_33).", "KetQua": "Đang cân nhắc"},
+                  token_from=f"/Lead?chon={ma33}")
+    st, _, _ = bgd.post(f"/NguoiDung/TrangThai/{t33['ma']}", {"trangThai": "Đã khóa", "chuyenLeadCho": ""}, token_from=f"/NguoiDung/Sua/{t33['ma']}")
+    ds = bgd.get("/NguoiDung?q=" + urllib.parse.quote("Đỗ Kiểm Khóa"))[1]
+    kiem("UAT_33 Tài khoản chuyển sang 'Đã khóa'", st == 302 and re.search(r"<tr>(?:(?!</tr>).)*?Đỗ Kiểm Khóa(?:(?!</tr>).)*?Đã khóa", ds, re.S) is not None, st)
+    st_cu, _, _ = nv33.get("/")
+    _, st, _, html = dang_nhap(t33["tk"], mk31)
+    kiem("UAT_33 Đăng nhập bị từ chối kèm thông báo; phiên đang mở cũng hết hiệu lực",
+         st == 200 and "Đã khóa" in html and st_cu == 302, f"đăng nhập={st} phiên cũ={st_cu}")
+    ct = bgd.get(f"/Lead/ChiTiet/{ma33}")[1] if ma33 else ""
+    kiem("UAT_33 Dữ liệu tài khoản đã tạo (lead, lịch sử chăm sóc) vẫn được giữ nguyên",
+         "Vũ Thị Lan" in ct and "Liên hệ lần đầu (UAT_33)." in ct and "Đỗ Kiểm Khóa" in ct)
+else:
+    kiem("UAT_33 Tạo tài khoản để khóa", False, t33["st"])
+
+# UAT_34 danh mục nguồn lead
 ten_nguon = "TikTok" + str(random.randint(100, 999))
 st, _, _ = bgd.post("/DanhMuc/ThemNguon", {"tenNguon": ten_nguon}, token_from="/DanhMuc/NguonLead")
-st2, html2, _ = bgd.post("/DanhMuc/ThemNguon", {"tenNguon": ten_nguon}, token_from="/DanhMuc/NguonLead")
-kiem("UAT_34 Thêm nguồn lead mới; thêm trùng tên bị từ chối", st == 302 and "đã có trong danh mục" in bgd.get("/DanhMuc/NguonLead")[1])
-kiem("UAT_34b Nguồn mới xuất hiện trong form tạo lead của tư vấn viên", ten_nguon in p.get("/Lead/Tao")[1])
+st2, _, _ = bgd.post("/DanhMuc/ThemNguon", {"tenNguon": ten_nguon}, token_from="/DanhMuc/NguonLead")
+html = bgd.get("/DanhMuc/NguonLead")[1]
+kiem("UAT_34 Thêm nguồn lead mới; thêm lại nguồn trùng tên bị từ chối", st == 302 and ten_nguon in html and "đã có trong danh mục" in html)
+kiem("UAT_34 Nguồn mới xuất hiện trong biểu mẫu 'Tạo lead mới' của tư vấn viên", ten_nguon in p.get("/Lead/Tao")[1])
 
+print("== Nhóm 6: Yêu cầu phi chức năng (Bảng 3.51) ==")
+thoi_gian = []
+for _ in range(5):
+    t0 = time.time()
+    st, html, _ = p.get("/Lead")
+    thoi_gian.append(time.time() - t0)
+tb = sum(thoi_gian) / len(thoi_gian)
+kiem(f"UAT_35 Mở 'Lead của tôi' (kèm điểm) 5 lần: trung bình {tb:.2f} giây (ngưỡng 3 giây)", tb <= 3 and "<span class='pct'>" in html, thoi_gian)
+form = p.get("/Lead/Tao")[1]
+ct = p.get(f"/Lead?chon={ma_dau[0]}")[1]
+kiem("UAT_36 (thay thế tự động) Ba tác vụ đi được bằng giao diện với nhãn tiếng Việt: tạo lead, ghi nhận chăm sóc, xem điểm",
+     all(x in form for x in ("Tạo lead mới", "Lưu lead", "Người liên hệ là phụ huynh")) and "Ghi nhận tương tác mới" in ct and "Xem chi tiết điểm" in ct)
+print("     Ghi chú UAT_36: đánh giá thật cần một người dùng chưa từng dùng hệ thống tự làm 3 tác vụ (khóa luận Bảng 3.51).")
+
+# ===================================================================================================
 dat = sum(1 for _, d in ket_qua if d)
-print(f"\nKẾT QUẢ: {dat}/{len(ket_qua)} kiểm tra đạt")
+print(f"\nKẾT QUẢ CHI TIẾT: {dat}/{len(ket_qua)} kiểm tra đạt")
+theo_uat = {}
+for ten, d in ket_qua:
+    m = re.match(r"UAT_(\d+)", ten)
+    if m:
+        theo_uat.setdefault(int(m.group(1)), []).append(d)
+print("\nTỔNG HỢP THEO TEST CASE (UAT_14 chạy riêng với --khong-ml):")
+for n in sorted(UU_TIEN):
+    if n in theo_uat:
+        print(f"  UAT_{n:02d} [{UU_TIEN[n]:<10}] {'Đạt' if all(theo_uat[n]) else 'Không đạt'} ({sum(theo_uat[n])}/{len(theo_uat[n])})")
+    elif n != 14:
+        print(f"  UAT_{n:02d} [{UU_TIEN[n]:<10}] CHƯA KIỂM THỬ")
+uat_dat = [n for n, v in theo_uat.items() if all(v)]
+cao_khong_dat = [n for n, v in theo_uat.items() if UU_TIEN[n] == "Cao" and not all(v)]
+print(f"\nUAT đạt: {len(uat_dat)}/{len(theo_uat)}; ca ưu tiên Cao không đạt: {cao_khong_dat or 'không có'}")
 sys.exit(0 if dat == len(ket_qua) else 1)

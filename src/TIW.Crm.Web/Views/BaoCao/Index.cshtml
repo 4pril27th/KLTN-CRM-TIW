@@ -20,7 +20,7 @@
 <form method="get" class="filters no-print">
     <input type="hidden" name="loai" value="@loai" />
     <select name="thang">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == ky.Thang)">Tháng @t</option> }</select>
-    <select name="nam">@for (var n = 2025; n <= Clock.Now.Year; n++) { <option value="@n" selected="@(n == ky.Nam)">@n</option> }</select>
+    <select name="nam">@for (var n = 2025; n <= Clock.Now.Year + 1; n++) { <option value="@n" selected="@(n == ky.Nam)">@n</option> }</select>
     @if (u.LaBGD)
     {
         <select name="coSo"><option value="">Toàn hệ thống</option>@foreach (var c in dsCoSo) { <option value="@c.MaCoSo" selected="@((string?)ViewBag.CoSo == c.MaCoSo)">@c.TenCoSo</option> }</select>
@@ -43,6 +43,22 @@
         <div class="sign"><div><b>Người lập biểu</b><br /><i>(Ký, họ tên)</i></div><div><b>Trưởng bộ phận tuyển sinh</b><br /><i>(Ký, họ tên)</i></div><div><b>Ban giám đốc</b><br /><i>(Ký, họ tên, đóng dấu)</i></div></div>
     }
 }
+@{
+    // UAT_30: kỳ chưa phát sinh dữ liệu -> thông báo, không hiển thị bảng số liệu toàn 0
+    var coDuLieu = Model switch
+    {
+        BaoCao01 x => x.TiepNhan.Any(d => d.MaSo == "100" && d.KyNay > 0),
+        BaoCao02 x => x.Tong.LeadDuocPhan > 0 || x.Tong.SoLanTuongTac > 0,
+        BaoCao03 x => x.Tong.SoLead > 0,
+        _ => false,
+    };
+}
+@if (!coDuLieu)
+{
+    <div class="card no-data-report"><div class="empty">Không có dữ liệu trong khoảng thời gian đã chọn (@ky.Ten). Vui lòng chọn kỳ báo cáo khác.</div></div>
+}
+else
+{
 <div class="report">
 @if (Model is BaoCao01 b1)
 {
@@ -112,3 +128,4 @@ else if (Model is BaoCao03 b3)
         <i>(3) Lead mới tạo vẫn đang được tư vấn nên tỷ lệ thực tế có thể còn tăng thêm.</i></div>
 }
 </div>
+}

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TIW.Crm.Business;
+using TIW.Crm.Business.Rules;
 using TIW.Crm.Business.Services;
 using TIW.Crm.Web.Infrastructure;
 
@@ -70,7 +71,12 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         {
             var (lead, kq) = await leads.TaoAsync(U, input);
             ThongBao($"Đã tạo lead {lead.MaLead} - {lead.HoTen} với trạng thái Mới.");
-            if (kq.ThongBao != null) CanhBao(kq.ThongBao);
+            var canhBao = new List<string>();
+            // UAT_07: cảnh báo học viên chưa đủ 18 tuổi (khi chuyển đổi bắt buộc có người bảo hộ làm khách hàng)
+            if (lead.NgaySinhHocVien is { } ns && KhachHangRules.TuoiDayDu(ns, lead.NgayTao) is var tuoi && tuoi < KhachHangRules.TuoiTruongThanh)
+                canhBao.Add($"Học viên {tuoi} tuổi, chưa đủ 18 tuổi: khi chuyển đổi cần nhập thông tin người bảo hộ làm khách hàng.");
+            if (kq.ThongBao != null) canhBao.Add(kq.ThongBao);
+            if (canhBao.Count > 0) CanhBao(string.Join(" ", canhBao));
             return U.LaTVV ? RedirectToAction(nameof(Index), new { chon = lead.MaLead }) : RedirectToAction(nameof(ChiTiet), new { id = lead.MaLead });
         }
         catch (NghiepVuException ex)

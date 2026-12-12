@@ -753,7 +753,7 @@ namespace TIW.Crm.Data.Migrations
 
                     b.ToTable("NguoiDung", null, t =>
                         {
-                            t.HasCheckConstraint("CK_NguoiDung_TrangThai", "[TrangThai] IN (N'Hoạt động', N'Đã khóa', N'Ngừng hoạt động')");
+                            t.HasCheckConstraint("CK_NguoiDung_TrangThai", "[TrangThai] IN (N'Đang hoạt động', N'Đã khóa', N'Ngừng hoạt động')");
                         });
                 });
 

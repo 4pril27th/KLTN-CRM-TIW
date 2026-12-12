@@ -1,0 +1,61 @@
+# Kiểm thử
+(Khóa luận mục 3.5.2; Bảng 3.44–3.51)
+
+## Ba cấp độ, đều phải có và phải đạt
+- **Đơn vị** (xUnit, `tests/TIW.Crm.Tests/KiemThuDonVi.cs`):
+  - UT_01: học viên 20 tuổi chính là khách hàng ("Bản thân");
+  - UT_02: học viên 15 tuổi thì người liên hệ (phụ huynh) là khách hàng;
+  - UT_03: chuyển "Đang tư vấn" → "Đã chuyển đổi" sinh `HocVien` và `KhachHang`.
+- **Tích hợp** (xUnit, `KiemThuTichHop.cs`):
+  - IT_01: dữ liệu đủ → xác suất 0–100, lưu `DiemDuDoan` và `NgayDuDoan`;
+  - IT_02: thiếu trường bắt buộc → mã lỗi, thông báo cho TVV;
+  - IT_03: dịch vụ timeout → xử lý graceful.
+- **UAT** (tự động hóa trong `tests/e2e/kiem_thu_e2e.py`, chạy trên app thật cùng dịch vụ dự đoán): mã `UAT_xx` phải trùng với khóa luận.
+
+## Danh sách UAT (không được bỏ ca nào)
+Ưu tiên: C = Cao, TB = Trung bình, T = Thấp.
+
+| Mã | Kịch bản | Kết quả mong đợi chính | Ưu tiên |
+|---|---|---|---|
+| 01 | Đăng nhập hợp lệ (TVV) | về Tổng quan TVV; họ tên và vai trò đúng trên thanh điều hướng | C |
+| 02 | Sai mật khẩu | báo chung, ở lại trang đăng nhập, không tạo phiên | C |
+| 03 | Phân quyền: CSKH | menu chỉ có mục CSKH; gõ URL "Lead của tôi" bị chặn | C |
+| 04 | Đổi mật khẩu | sai mật khẩu hiện tại bị từ chối; mật khẩu mới (≥ 8 ký tự, có chữ và số) dùng được, mật khẩu cũ hết hiệu lực | TB |
+| 05 | Xếp lớp (trùng UAT_18, khóa luận đặt nhầm ở nhóm TVV) | như UAT_18 | C |
+| 06 | Danh sách lead được phân | chỉ lead của mình; số ở thẻ trạng thái đúng; lọc theo nguồn, mức, SĐT đúng; mặc định điểm giảm dần | C |
+| 07 | Tạo lead hợp lệ (học viên 14 tuổi) | cảnh báo dưới 18; trạng thái "Mới", gán TVV và cơ sở; có cả `Lead` và `ChiTietLead`; xuất hiện trong "Lead của tôi" | C |
+| 08 | Trùng SĐT | báo trùng, hiện TVV phụ trách, không tạo bản ghi | C |
+| 09 | Thiếu hoặc sai dữ liệu | không lưu; lỗi tại từng trường; giữ dữ liệu đã nhập | TB |
+| 10 | Cập nhật lead | lưu; tính lại `SoNgayDenHanThi` | TB |
+| 11 | Ghi nhận tương tác | đứng đầu lịch sử, có thời điểm và người thực hiện; số lần và lần gần nhất được cập nhật | C |
+| 12 | Đổi sang "Đã hẹn test" | đổi trạng thái; thẻ và phễu Tổng quan đổi theo | C |
+| 13 | Xem chi tiết điểm | %, mức, thời điểm, biểu đồ, bảng đầu vào, mức độ quan trọng; điểm ở danh sách và chi tiết trùng nhau | C |
+| 14 | Dịch vụ dự đoán ngừng | danh sách vẫn hiện, không có điểm, có thông báo; tạo lead và ghi chăm sóc vẫn dùng được; lỗi được ghi log | C |
+| 15 | Chuyển đổi, học viên ≥ 18 | "Đã chuyển đổi"; học viên liên kết lead; khách hàng "Bản thân"; CSKH thấy trong danh sách chờ xếp lớp | C |
+| 16 | Chuyển đổi, học viên 14 tuổi | thiếu người bảo hộ bị chặn; đủ thông tin thì khách hàng là người bảo hộ | C |
+| 17 | Chuyển đổi lead đã kết thúc | bị từ chối, không phát sinh học viên | C |
+| 18 | Xếp lớp học viên mới | có ghi danh, ngày đăng ký, "Chưa thanh toán"; lớp đủ sĩ số thì cảnh báo, không cho ghi danh, gợi ý lớp cùng khóa | C |
+| 19 | Bảng yêu cầu hỗ trợ | số ở từng cột khớp chỉ số tổng hợp; thẻ có đủ thông tin; lọc theo người xử lý đúng | C |
+| 20 | Ghi nhận yêu cầu mới | "Mới", thời điểm hiện tại, chưa có người xử lý; chỉ số tăng 1 | C |
+| 21 | Nhận xử lý → giải quyết | "Đang xử lý" và gán người; "Đã giải quyết" có `NgayGiaiQuyet` và số ngày xử lý | C |
+| 22 | Yêu cầu quá hạn | từ 3 ngày trở lên có nhãn và số ngày, được tính vào "Quá hạn 3 ngày"; yêu cầu mới không có nhãn | TB |
+| 23 | Ghi nhận tri ân | xuất hiện trong danh sách đã thực hiện; chỉ số tháng tăng 1; lọc theo loại đúng | TB |
+| 24 | Cần tri ân sắp tới | đúng nhóm, ưu tiên ngày gần nhất; "Ghi nhận" chọn sẵn khách hàng | TB |
+| 25 | QLCS phân công lead | lead sang TVV mới, mất khỏi danh sách TVV cũ | C |
+| 26 | QLCS xem lead cơ sở | tổng theo trạng thái = tổng theo từng TVV | TB |
+| 27 | BC_01 | 200 = 100; tỷ lệ = chuyển đổi / tổng; khớp số đếm thủ công | C |
+| 28 | BC_02 | các cột đúng; dòng tổng = tổng các dòng | C |
+| 29 | BC_03 | ba mức theo ngưỡng; tổng ba mức = tổng lead kỳ; tỷ lệ từng mức đúng | C |
+| 30 | Báo cáo kỳ chưa có dữ liệu | thông báo không có dữ liệu, không lỗi, không số liệu sai | T |
+| 31 | BGD tạo tài khoản | "Đang hoạt động", đúng vai trò và cơ sở; trùng CCCD bị từ chối; đăng nhập (buộc đổi mật khẩu) thấy đúng chức năng | C |
+| 32 | Đổi vai trò TVV → CSKH | đăng nhập lại thì menu và quyền theo vai trò mới; vai trò cũ bị chặn | C |
+| 33 | Khóa tài khoản | "Đã khóa"; đăng nhập bị từ chối kèm thông báo; lead và lịch sử vẫn giữ | TB |
+| 34 | Danh mục nguồn lead | thêm "TikTok"; trùng tên bị từ chối; nguồn mới có trong form tạo lead của TVV (cột "Kết quả mong đợi" trong khóa luận bị chép nhầm từ UAT_28) | C |
+| 35 | Hiệu năng "Lead của tôi" | trung bình 5 lần ≤ 3 giây | TB |
+| 36 | Dễ sử dụng | người dùng mới tự làm 3 tác vụ (tạo lead, ghi chăm sóc, xem điểm). Tự động hóa chỉ kiểm tra được phần thay thế: 3 tác vụ đi được bằng giao diện, nhãn tiếng Việt. Phần đánh giá thật cần người dùng | TB |
+
+## Tiêu chí chấp nhận
+- 100% ca ưu tiên Cao đạt.
+- Tổng số ca đạt ≥ 90%.
+- Không còn lỗi làm sai nghiệp vụ hoặc mất dữ liệu.
+- Ca nào lỗi thì sửa app rồi chạy lại, không sửa kỳ vọng của test cho khớp với lỗi.

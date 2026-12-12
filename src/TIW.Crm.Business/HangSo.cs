@@ -26,7 +26,7 @@ public static class TrangThaiLead
 
 public static class TrangThaiNguoiDung
 {
-    public const string HoatDong = "Hoạt động";
+    public const string HoatDong = "Đang hoạt động";
     public const string DaKhoa = "Đã khóa";
     public const string NgungHoatDong = "Ngừng hoạt động";
 }

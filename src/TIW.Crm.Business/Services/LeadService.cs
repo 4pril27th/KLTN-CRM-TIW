@@ -174,29 +174,37 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
     public Task<List<string>> NguonLeadAsync(bool chiDangDung = true, CancellationToken ct = default) =>
         db.DanhMucNguonLeads.AsNoTracking().Where(n => !chiDangDung || n.DangSuDung).Select(n => n.TenNguon).ToListAsync(ct);
 
+    /// <summary>Kiểm tra toàn bộ form lead; gom lỗi của mọi trường chưa hợp lệ để báo tại từng trường (UAT_09).</summary>
     private async Task KiemTraInputAsync(LeadInput i, string? maLeadHienTai, CancellationToken ct)
     {
-        Validate.BatBuoc(i.HoTen, "họ tên người liên hệ", nameof(i.HoTen));
-        if (i.HoTen!.Trim().Length > 30) throw new NghiepVuException("Họ tên tối đa 30 ký tự.", nameof(i.HoTen));
+        var loi = new List<KeyValuePair<string, string>>();
+        void Loi(string truong, string thongBao) { if (loi.All(x => x.Key != truong)) loi.Add(new(truong, thongBao)); }
+
+        if (string.IsNullOrWhiteSpace(i.HoTen)) Loi(nameof(i.HoTen), "Vui lòng nhập họ tên người liên hệ.");
+        else if (i.HoTen.Trim().Length > 30) Loi(nameof(i.HoTen), "Họ tên tối đa 30 ký tự.");
         var so = Validate.ChuanHoaSdt(i.SDT);
-        if (!Validate.LaSdt(so)) throw new NghiepVuException("Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.", nameof(i.SDT));
-        var trung = await db.Leads.AsNoTracking().Include(l => l.NguoiDung).FirstOrDefaultAsync(l => l.SDT == so && l.MaLead != maLeadHienTai, ct);
-        if (trung != null)
-            throw new NghiepVuException($"Số điện thoại đã tồn tại ở lead {trung.MaLead} - {trung.HoTen} (tư vấn viên phụ trách: {trung.NguoiDung?.HoTen}, trạng thái: {trung.TrangThai}).", nameof(i.SDT));
-        if (i.GioiTinh != null && !DanhMuc.GioiTinh.Contains(i.GioiTinh)) throw new NghiepVuException("Giới tính không hợp lệ.", nameof(i.GioiTinh));
-        if (i.NguoiLienHeLaPhuHuynh) Validate.BatBuoc(i.HoTenHocVien, "họ tên học viên", nameof(i.HoTenHocVien));
+        if (!Validate.LaSdt(so)) Loi(nameof(i.SDT), "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.");
+        else
+        {
+            var trung = await db.Leads.AsNoTracking().Include(l => l.NguoiDung).FirstOrDefaultAsync(l => l.SDT == so && l.MaLead != maLeadHienTai, ct);
+            if (trung != null)
+                Loi(nameof(i.SDT), $"Số điện thoại đã tồn tại ở lead {trung.MaLead} - {trung.HoTen} (tư vấn viên phụ trách: {trung.NguoiDung?.HoTen}, trạng thái: {trung.TrangThai}).");
+        }
+        if (i.GioiTinh != null && !DanhMuc.GioiTinh.Contains(i.GioiTinh)) Loi(nameof(i.GioiTinh), "Giới tính không hợp lệ.");
+        if (i.NguoiLienHeLaPhuHuynh && string.IsNullOrWhiteSpace(i.HoTenHocVien)) Loi(nameof(i.HoTenHocVien), "Vui lòng nhập họ tên học viên.");
         if (i.NgaySinhHocVien is { } ns && (ns.Date > clock.Now.Date || ns.Year < 1940))
-            throw new NghiepVuException("Ngày sinh học viên không hợp lệ (không được ở tương lai).", nameof(i.NgaySinhHocVien));
+            Loi(nameof(i.NgaySinhHocVien), "Ngày sinh học viên không hợp lệ (không được ở tương lai).");
         var nguon = await NguonLeadAsync(false, ct);
-        if (string.IsNullOrEmpty(i.NguonLead) || !nguon.Contains(i.NguonLead)) throw new NghiepVuException("Vui lòng chọn nguồn lead trong danh mục.", nameof(i.NguonLead));
-        if (i.KenhTiepCan != null && !DanhMuc.KenhTiepCan.Contains(i.KenhTiepCan)) throw new NghiepVuException("Kênh tiếp cận không hợp lệ.", nameof(i.KenhTiepCan));
-        if (string.IsNullOrEmpty(i.DoiTuong) || !DanhMuc.DoiTuong.Contains(i.DoiTuong)) throw new NghiepVuException("Vui lòng chọn đối tượng.", nameof(i.DoiTuong));
+        if (string.IsNullOrEmpty(i.NguonLead) || !nguon.Contains(i.NguonLead)) Loi(nameof(i.NguonLead), "Vui lòng chọn nguồn lead trong danh mục.");
+        if (i.KenhTiepCan != null && !DanhMuc.KenhTiepCan.Contains(i.KenhTiepCan)) Loi(nameof(i.KenhTiepCan), "Kênh tiếp cận không hợp lệ.");
+        if (string.IsNullOrEmpty(i.DoiTuong) || !DanhMuc.DoiTuong.Contains(i.DoiTuong)) Loi(nameof(i.DoiTuong), "Vui lòng chọn đối tượng.");
         foreach (var (v, ten, f) in new[] { (i.BandDiemHienTai, "Band hiện tại", nameof(i.BandDiemHienTai)), (i.MucTieuBandDiem, "Band mục tiêu", nameof(i.MucTieuBandDiem)) })
-            if (v is { } b && (b < 0 || b > 9 || b * 2 != Math.Floor(b * 2))) throw new NghiepVuException($"{ten} phải từ 0 đến 9, bước 0,5.", f);
+            if (v is { } b && (b < 0 || b > 9 || b * 2 != Math.Floor(b * 2))) Loi(f, $"{ten} phải từ 0 đến 9, bước 0,5.");
         if (i.ThoiHanThi is { } th && th.Date < clock.Now.Date && maLeadHienTai == null)
-            throw new NghiepVuException("Thời hạn thi dự kiến không được nằm trong quá khứ.", nameof(i.ThoiHanThi));
+            Loi(nameof(i.ThoiHanThi), "Thời hạn thi dự kiến không được nằm trong quá khứ.");
         if (!string.IsNullOrEmpty(i.MaKhachHang) && !await db.KhachHangs.AnyAsync(k => k.MaKhachHang == i.MaKhachHang, ct))
-            throw new NghiepVuException("Không tìm thấy khách hàng cũ đã chọn.", nameof(i.MaKhachHang));
+            Loi(nameof(i.MaKhachHang), "Không tìm thấy khách hàng cũ đã chọn.");
+        if (loi.Count > 0) throw new LoiDuLieuException(loi);
     }
 
     private static void GanThongTin(Lead l, ChiTietLead c, LeadInput i)

@@ -114,10 +114,19 @@ cd ml-service; .venv\Scripts\python train.py
 ## Kiểm thử
 
 ```powershell
-dotnet test                                                        # 33 ca: UT_01–03, IT_01–03 và quy tắc nghiệp vụ
-ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py           # 66 kiểm tra UAT trên app đang chạy (sẽ tạo thêm dữ liệu)
-ml-service\.venv\Scripts\python ml-service\smoke_test.py            # kiểm tra nhanh dịch vụ dự đoán
+dotnet test                                                                  # 34 ca: UT_01–03, IT_01–03 và quy tắc nghiệp vụ
+ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py                     # UAT_01–UAT_36 (trừ UAT_14) trên app đang chạy
+ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py --khong-ml          # UAT_14: chạy khi đã TẮT dịch vụ dự đoán
+ml-service\.venv\Scripts\python ml-service\smoke_test.py                      # kiểm tra nhanh dịch vụ dự đoán
 ```
+
+Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận (Bảng 3.46–3.51), cuối cùng in bảng tổng hợp từng UAT kèm mức ưu tiên và tiêu chí chấp nhận (100% ca Cao đạt, tổng ≥ 90%). Kết quả lần chạy gần nhất (12/12/2026): **36/36 UAT đạt** (116 kiểm tra + 5 kiểm tra UAT_14). UAT_36 (mức độ dễ sử dụng) chỉ kiểm tra tự động được phần thay thế; đánh giá thật cần một người dùng chưa từng dùng hệ thống. Script tạo thêm dữ liệu, chạy xong nên drop DB để app seed lại:
+
+```powershell
+dotnet ef database drop --force --project src/TIW.Crm.Data --startup-project src/TIW.Crm.Web
+```
+
+Quy tắc phát triển bám theo khóa luận (kiến trúc, use case, CSDL, mô hình, giao diện, danh sách UAT) nằm trong `.claude/rules/`.
 
 ## Ghi chú thiết kế CSDL
 
@@ -138,5 +147,5 @@ Các bảng, kiểu dữ liệu và ràng buộc bám theo mục 3.3 (Bảng 3.1
 
 ## Lưu ý khi đọc kết quả
 
-- Mô hình được chọn (Logistic Regression, điều chuẩn L1 mạnh) cho điểm dồn quanh 40–60%, nên với ngưỡng mức điểm của BC_03 (Cao ≥ 70%, Thấp < 40%) hầu như không có lead "Cao". Đây là đặc điểm của mô hình đã chọn trong khóa luận, không phải lỗi hiển thị; có thể chỉnh ngưỡng trong `DuDoan:NguongCao` / `NguongThap`.
+- Mô hình được chọn (Logistic Regression, điều chuẩn L1 mạnh) cho điểm dồn quanh 40–60%, nên với ngưỡng mức điểm của BC_03 (Cao ≥ 70%, Thấp < 40%) lead "Cao" chỉ chiếm phần nhỏ (ví dụ tháng 9/2026: 17/100 lead). Đây là đặc điểm của mô hình đã chọn trong khóa luận, không phải lỗi hiển thị; có thể chỉnh ngưỡng trong `DuDoan:NguongCao` / `NguongThap`.
 - Dữ liệu được mô phỏng đến lúc chạy `generate_seed.py`. Lúc sinh, mọi lead đang xử lý đều mới được liên hệ trong vòng 2 ngày. Nếu mở ứng dụng nhiều ngày sau đó mà không làm mới, lead đang xử lý sẽ dần "quá 3 ngày chưa tương tác" (vì không ai ghi nhận thêm) và điểm giảm theo số ngày không tương tác. Chạy `.\scripts\lam-moi-du-lieu.ps1` để mô phỏng tiếp đến hôm nay.

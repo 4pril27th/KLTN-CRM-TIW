@@ -67,6 +67,12 @@ public abstract class CrmController : Controller
 
     protected void GhiLoi(NghiepVuException ex)
     {
+        if (ex is LoiDuLieuException nhieu)
+        {
+            foreach (var (truong, thongBao) in nhieu.Loi) ModelState.AddModelError(truong, thongBao);
+            ModelState.AddModelError("", ex.Message);
+            return;
+        }
         ModelState.AddModelError(ex.Truong ?? "", ex.Message);
         if (ex.Truong != null) ModelState.AddModelError("", ex.Message);
     }

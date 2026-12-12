@@ -28,6 +28,13 @@ public class NghiepVuException(string message, string? truong = null) : Exceptio
     public string? Truong { get; } = truong;
 }
 
+/// <summary>Nhiều trường không hợp lệ cùng lúc: báo lỗi tại từng trường (UAT_09).</summary>
+public sealed class LoiDuLieuException(IReadOnlyList<KeyValuePair<string, string>> loi)
+    : NghiepVuException(loi.Count == 1 ? loi[0].Value : $"Có {loi.Count} trường chưa hợp lệ, vui lòng kiểm tra các ô được đánh dấu.", loi.Count == 1 ? loi[0].Key : null)
+{
+    public IReadOnlyList<KeyValuePair<string, string>> Loi { get; } = loi;
+}
+
 /// <summary>Người dùng không có quyền với bản ghi (khác cơ sở, không phải lead mình phụ trách...).</summary>
 public class KhongCoQuyenException(string message = "Bạn không có quyền truy cập dữ liệu này.") : Exception(message);
 
