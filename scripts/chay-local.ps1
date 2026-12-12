@@ -1,25 +1,52 @@
 ﻿# Chạy TIW CRM trên máy local: dịch vụ dự đoán (FastAPI, cổng 8000) + ứng dụng web (ASP.NET Core, cổng 5080).
-# Cách dùng (PowerShell, tại thư mục gốc dự án):   .\scripts\chay-local.ps1
+# Cách dùng: nháy đúp file Mo-TIW-CRM.cmd ở thư mục gốc dự án, hoặc trong PowerShell (ở bất kỳ thư mục nào):
+#     C:\Users\Admin\tiw-crm\scripts\chay-local.ps1
+# - App đang chạy sẵn thì script chỉ mở trình duyệt, không chạy bản thứ hai.
+# - Trình duyệt tự mở http://localhost:5080 khi web sẵn sàng.
+# - Dừng app: Ctrl+C trong cửa sổ này; dịch vụ dự đoán chạy ở cửa sổ riêng, đóng cửa sổ đó để dừng.
 # Tham số: -BoQuaML (không chạy dịch vụ dự đoán), -CaiLaiPython (tạo lại môi trường Python)
 param([switch]$BoQuaML, [switch]$CaiLaiPython)
 $ErrorActionPreference = "Stop"
 $goc = Split-Path -Parent $PSScriptRoot
 Set-Location $goc
+$url = "http://localhost:5080"
 
-if (-not $BoQuaML) {
-    $venv = Join-Path $goc "ml-service\.venv"
-    if ($CaiLaiPython -or -not (Test-Path "$venv\Scripts\python.exe")) {
-        Write-Host "==> Tạo môi trường Python cho dịch vụ dự đoán..." -ForegroundColor Cyan
-        python -m venv $venv
-        & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r ml-service\requirements.txt
-    }
-    if (-not (Test-Path "ml-service\models\mo_hinh_chuyen_doi.joblib")) {
-        Write-Host "==> Chưa có mô hình, huấn luyện lại từ dữ liệu..." -ForegroundColor Cyan
-        Push-Location ml-service; & "$venv\Scripts\python.exe" train.py; Pop-Location
-    }
-    Write-Host "==> Khởi động dịch vụ dự đoán tại http://127.0.0.1:8000 (cửa sổ riêng)" -ForegroundColor Cyan
-    Start-Process -FilePath "$venv\Scripts\python.exe" -ArgumentList "-m", "uvicorn", "app.main:app", "--port", "8000" -WorkingDirectory (Join-Path $goc "ml-service")
+function Test-CongDangMo([int]$cong) {
+    try { return [bool](Get-NetTCPConnection -LocalPort $cong -State Listen -ErrorAction Stop) } catch { return $false }
 }
 
-Write-Host "==> Khởi động ứng dụng web tại http://localhost:5080 (lần đầu sẽ tạo CSDL TIW_CRM và nạp dữ liệu mô phỏng, ~1 phút)" -ForegroundColor Cyan
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw "Chưa cài .NET SDK 9 (không tìm thấy lệnh dotnet)." }
+
+if (-not $BoQuaML) {
+    if (Test-CongDangMo 8000) {
+        Write-Host "==> Dịch vụ dự đoán đã chạy sẵn tại http://127.0.0.1:8000" -ForegroundColor Green
+    } else {
+        $venv = Join-Path $goc "ml-service\.venv"
+        if ($CaiLaiPython -or -not (Test-Path "$venv\Scripts\python.exe")) {
+            if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Chưa cài Python 3.11+ (không tìm thấy lệnh python)." }
+            Write-Host "==> Tạo môi trường Python cho dịch vụ dự đoán..." -ForegroundColor Cyan
+            python -m venv $venv
+            & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r ml-service\requirements.txt
+        }
+        if (-not (Test-Path "ml-service\models\mo_hinh_chuyen_doi.joblib")) {
+            Write-Host "==> Chưa có mô hình, huấn luyện lại từ dữ liệu..." -ForegroundColor Cyan
+            Push-Location ml-service; & "$venv\Scripts\python.exe" train.py; Pop-Location
+        }
+        Write-Host "==> Khởi động dịch vụ dự đoán tại http://127.0.0.1:8000 (cửa sổ riêng)" -ForegroundColor Cyan
+        Start-Process -FilePath "$venv\Scripts\python.exe" -ArgumentList "-m", "uvicorn", "app.main:app", "--port", "8000" -WorkingDirectory (Join-Path $goc "ml-service")
+    }
+}
+
+if (Test-CongDangMo 5080) {
+    Write-Host "==> Ứng dụng web đã chạy sẵn, mở $url" -ForegroundColor Green
+    Start-Process $url
+    return
+}
+
+# Chạy ngầm một tiến trình nhỏ: chờ web trả lời (tối đa 3 phút) rồi mở trình duyệt, không chặn cửa sổ này.
+$cho = "for (`$i = 0; `$i -lt 180; `$i++) { try { Invoke-WebRequest '$url/TaiKhoan/DangNhap' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process '$url'; break } catch { Start-Sleep -Seconds 1 } }"
+$choMaHoa = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cho))
+Start-Process powershell -WindowStyle Hidden -ArgumentList "-NoProfile", "-EncodedCommand", $choMaHoa
+
+Write-Host "==> Khởi động ứng dụng web tại $url (trình duyệt tự mở khi sẵn sàng; lần đầu sẽ tạo CSDL TIW_CRM và nạp dữ liệu mô phỏng, ~1 phút)" -ForegroundColor Cyan
 dotnet run --project src\TIW.Crm.Web --launch-profile http

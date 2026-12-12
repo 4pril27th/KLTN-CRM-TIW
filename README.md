@@ -42,12 +42,15 @@ Trình duyệt ──HTTP──▶ TIW.Crm.Web  (Tầng trình bày: ASP.NET Cor
 
 **Cần có:** .NET SDK 9, SQL Server (instance mặc định `localhost`, đăng nhập Windows), Python 3.11+.
 
+**Cách nhanh nhất:** nháy đúp file **`Mo-TIW-CRM.cmd`** ở thư mục gốc dự án. Hoặc trong PowerShell (ở thư mục nào cũng được):
+
 ```powershell
-cd tiw-crm
-.\scripts\chay-local.ps1
+C:\Users\Admin\tiw-crm\scripts\chay-local.ps1      # hoặc .\scripts\chay-local.ps1 khi đang ở thư mục gốc
 ```
 
-Script sẽ: tạo môi trường Python cho `ml-service` (nếu chưa có), mở dịch vụ dự đoán ở `http://127.0.0.1:8000` trong một cửa sổ riêng, rồi chạy web ở **http://localhost:5080**. Lần chạy đầu ứng dụng tự tạo CSDL `TIW_CRM` (EF migration) và nạp dữ liệu mô phỏng (~1 phút).
+Script sẽ: tạo môi trường Python cho `ml-service` (nếu chưa có), mở dịch vụ dự đoán ở `http://127.0.0.1:8000` trong một cửa sổ riêng, chạy web ở **http://localhost:5080** và tự mở trình duyệt khi web sẵn sàng. Nếu app đang chạy sẵn, script chỉ mở trình duyệt (không chạy bản thứ hai, tránh lỗi trùng cổng). Lần chạy đầu ứng dụng tự tạo CSDL `TIW_CRM` (EF migration) và nạp dữ liệu mô phỏng (~1 phút). Dừng app: Ctrl+C trong cửa sổ web và đóng cửa sổ dịch vụ dự đoán.
+
+Lưu ý: nháy đúp trực tiếp file `.ps1` sẽ chỉ mở nó trong Notepad (mặc định của Windows), nên hãy dùng `Mo-TIW-CRM.cmd`.
 
 Chạy thủ công từng phần:
 
