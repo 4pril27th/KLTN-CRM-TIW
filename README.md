@@ -6,7 +6,7 @@ Sản phẩm của khóa luận tốt nghiệp (Nguyễn Sơn Anh — HTTTQL 65A
 
 ## Ảnh giao diện
 
-Chụp từ bản chạy local trên dữ liệu mô phỏng (1440×900). Đủ 17 ảnh trong [`docs/anh-giao-dien`](docs/anh-giao-dien).
+Chụp từ bản chạy local trên dữ liệu mô phỏng (1440×900). Đủ 19 ảnh trong [`docs/anh-giao-dien`](docs/anh-giao-dien).
 
 | | |
 |---|---|
@@ -16,6 +16,7 @@ Chụp từ bản chạy local trên dữ liệu mô phỏng (1440×900). Đủ 
 | <img src="docs/anh-giao-dien/09-cskh-tong-quan.png" width="420"><br>CSKH: tổng quan | <img src="docs/anh-giao-dien/11-cskh-khach-hang.png" width="420"><br>CSKH: khách hàng |
 | <img src="docs/anh-giao-dien/14-qlcs-quan-ly-lead.png" width="420"><br>Quản lý cơ sở: lead toàn cơ sở, phân công | <img src="docs/anh-giao-dien/15-qlcs-bao-cao.png" width="420"><br>Báo cáo BC_01 |
 | <img src="docs/anh-giao-dien/16-bgd-tong-quan.png" width="420"><br>Ban giám đốc: tổng quan hệ thống | <img src="docs/anh-giao-dien/17-bgd-bao-cao-bc03.png" width="420"><br>BC_03 dự đoán theo mức điểm (tháng 9/2026) |
+| <img src="docs/anh-giao-dien/18-hop-xac-nhan.png" width="420"><br>Hộp xác nhận riêng thay cho `confirm()` của trình duyệt (thao tác nguy hiểm: biểu tượng và nút đỏ) | <img src="docs/anh-giao-dien/19-loi-nhap-lieu.png" width="420"><br>Báo lỗi tiếng Việt ngay dưới từng ô, kèm khung tổng hợp, thay cho bong bóng "Please fill out this field" |
 
 ## Kiến trúc
 
@@ -125,6 +126,8 @@ Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận (
 ```powershell
 dotnet ef database drop --force --project src/TIW.Crm.Data --startup-project src/TIW.Crm.Web
 ```
+
+Hộp xác nhận và thông báo lỗi nhập liệu được kiểm tra trên Edge thật (khóa tài khoản, đổi trạng thái lead, hủy yêu cầu, ô ngày sai, ô bắt buộc bỏ trống…): không còn hộp thoại hay bong bóng mặc định của trình duyệt, không có lỗi JavaScript.
 
 Quy tắc phát triển bám theo khóa luận (kiến trúc, use case, CSDL, mô hình, giao diện, danh sách UAT) nằm trong `.claude/rules/`.
 

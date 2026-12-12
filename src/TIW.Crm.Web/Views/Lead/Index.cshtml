@@ -107,8 +107,12 @@
                     }
                     else
                     {
-                        <form method="post" asp-antiforgery="true" action="/Lead/DoiTrangThai/@chon.MaLead" data-confirm-change>
-                            <select name="trangThai" onchange="if(confirm('Chuyển lead sang trạng thái \'' + this.value + '\'?')) this.form.submit(); else this.value='@chon.TrangThai'">
+                        <form method="post" asp-antiforgery="true" action="/Lead/DoiTrangThai/@chon.MaLead">
+                            <select name="trangThai" aria-label="Đổi trạng thái lead"
+                                    data-confirm-change="Chuyển lead @chon.HoTen từ “@chon.TrangThai” sang “{gia_tri}”?"
+                                    data-confirm-title="Đổi trạng thái lead" data-confirm-ok="Chuyển trạng thái"
+                                    data-confirm-danger-if="@TrangThaiLead.RoiBo"
+                                    data-confirm-danger-note="“@TrangThaiLead.RoiBo” là trạng thái kết thúc: lead sẽ không chuyển đổi được và không chấm lại điểm dự đoán.">
                                 <option selected>@chon.TrangThai</option>
                                 @foreach (var tt in PipelineRules.TrangThaiTiepTheo(chon.TrangThai)) { <option>@tt</option> }
                             </select>

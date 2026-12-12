@@ -75,3 +75,17 @@
   - 310: phiên bản;
   - 320: lịch cập nhật (06:00 hằng ngày);
   - 330: thời điểm cập nhật gần nhất.
+
+## Cảnh báo, xác nhận và lỗi nhập liệu
+- Không dùng `confirm()`, `alert()`, `prompt()` hay bong bóng kiểm tra mặc định của trình duyệt ("Please fill out this field").
+- **Xác nhận thao tác:** khai báo bằng thuộc tính, `wwwroot/js/site.js` tự dựng hộp xác nhận riêng:
+  - `data-confirm="nội dung"` trên `<form>` hoặc trên nút submit (nút ưu tiên hơn form);
+  - `data-confirm-title`, `data-confirm-ok` (nhãn nút đồng ý), `data-confirm-note` (ghi chú phụ);
+  - `data-confirm-tone="danger"` cho thao tác khó hoàn tác (khóa hoặc vô hiệu hóa tài khoản, hủy yêu cầu): biểu tượng và nút đỏ, con trỏ mặc định ở "Quay lại";
+  - ô chọn tự gửi form: `<select data-confirm-change="...{gia_tri}...">`, kèm `data-confirm-danger-if="A|B"` và `data-confirm-danger-note` cho các lựa chọn nguy hiểm (ví dụ "Rời bỏ").
+  - "Quay lại", phím Esc hoặc bấm ra vùng tối đều là hủy; ô chọn trở về giá trị cũ.
+- **Lỗi nhập liệu phía trình duyệt:** form không có `novalidate` được `site.js` tự kiểm tra khi gửi:
+  - báo lỗi tiếng Việt ngay dưới từng ô (`.field-error.loi-client`), ô viền đỏ;
+  - từ 2 lỗi trở lên thì có khung tổng hợp "Chưa thể <nhãn nút>. Còn N mục cần kiểm tra lại";
+  - sửa xong ô nào thì lỗi ô đó tự mất.
+- Form có `novalidate` (tạo/sửa lead, chuyển đổi, tạo/sửa người dùng) do máy chủ kiểm tra và báo lỗi từng trường; giữ nguyên dữ liệu đã nhập (UAT_09).

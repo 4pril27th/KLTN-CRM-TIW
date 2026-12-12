@@ -195,13 +195,16 @@
     wrap.className = 'date-input';
     Object.assign(txt, { type: 'text', inputMode: 'numeric', placeholder: 'dd/mm/yyyy', autocomplete: 'off', maxLength: 10, value: sangDmy(goc.value), required: goc.required });
     if (goc.id) { txt.id = goc.id; goc.removeAttribute('id'); }
+    txt.dataset.loiKhoa = goc.name || '';   // khóa để gắn thông báo lỗi riêng cho ô chữ (không có name)
     goc.required = false; goc.tabIndex = -1; goc.setAttribute('aria-hidden', 'true'); goc.classList.add('date-native');
     Object.assign(nut, { type: 'button', className: 'date-btn', title: 'Chọn ngày', tabIndex: -1, innerHTML: LICH });
     goc.parentNode.insertBefore(wrap, goc); wrap.append(txt, nut, goc);
     const dongBo = () => {
       const v = txt.value.trim(), iso = v ? sangIso(v) : '';
       goc.value = iso || '';
-      if (iso === null) txt.setCustomValidity('Nhập ngày theo dạng dd/mm/yyyy, ví dụ 08/12/2026.');
+      if (iso === null) txt.setCustomValidity(/^\s*\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}\s*$/.test(v)
+        ? `Ngày ${v} không tồn tại, vui lòng kiểm tra lại.`
+        : 'Nhập ngày theo dạng dd/mm/yyyy, ví dụ 08/12/2026.');
       else if (iso && goc.min && iso < goc.min) txt.setCustomValidity(`Ngày không được trước ${sangDmy(goc.min)}.`);
       else if (iso && goc.max && iso > goc.max) txt.setCustomValidity(`Ngày không được sau ${sangDmy(goc.max)}.`);
       else txt.setCustomValidity('');
@@ -220,5 +223,167 @@
     });
     nut.addEventListener('click', () => { try { goc.showPicker(); } catch { txt.focus(); } });
     goc.addEventListener('change', e => { if (e.isTrusted) { txt.value = sangDmy(goc.value); dongBo(); } });
+  });
+
+  // ---------- hộp xác nhận riêng (thay cho confirm() của trình duyệt) ----------
+  // Dùng: data-confirm="nội dung" trên <form> hoặc trên nút submit (nút ưu tiên hơn form),
+  //       data-confirm-title, data-confirm-ok (nhãn nút đồng ý), data-confirm-note (ghi chú phụ),
+  //       data-confirm-tone="danger" (thao tác nguy hiểm: biểu tượng và nút màu đỏ).
+  //       <select data-confirm-change="...{gia_tri}...">: hỏi trước khi gửi form khi đổi lựa chọn;
+  //       data-confirm-danger-if="A|B" + data-confirm-danger-note: các lựa chọn được coi là nguy hiểm.
+  const ICON = {
+    canhBao: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>',
+    hoi: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
+    loi: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>',
+  };
+  let hopXacNhan = null;
+  const taoHopXacNhan = () => {
+    const d = document.createElement('dialog');
+    d.className = 'dlg-xac-nhan';
+    d.setAttribute('aria-labelledby', 'xnTieuDe');
+    d.setAttribute('aria-describedby', 'xnNoiDung');
+    d.innerHTML = '<div class="xn-than"><div class="xn-icon" data-xn-icon></div><div class="xn-chu">' +
+      '<h2 id="xnTieuDe" data-xn-tieu-de></h2><p id="xnNoiDung" class="xn-noi-dung" data-xn-noi-dung></p><p class="xn-ghi-chu" data-xn-ghi-chu></p></div></div>' +
+      '<div class="dlg-foot"><button type="button" class="btn btn-outline" data-xn-huy>Quay lại</button><button type="button" class="btn" data-xn-ok></button></div>';
+    document.body.appendChild(d);
+    return d;
+  };
+  const xacNhan = ({ tieuDe, noiDung, ghiChu, nutOk, nguyHiem } = {}) => new Promise(xong => {
+    hopXacNhan = hopXacNhan || taoHopXacNhan();
+    const d = hopXacNhan, ok = $('[data-xn-ok]', d), huy = $('[data-xn-huy]', d), icon = $('[data-xn-icon]', d), gc = $('[data-xn-ghi-chu]', d);
+    $('[data-xn-tieu-de]', d).textContent = tieuDe || 'Xác nhận thao tác';
+    $('[data-xn-noi-dung]', d).textContent = noiDung || '';
+    gc.textContent = ghiChu || '';
+    gc.hidden = !ghiChu;
+    icon.className = 'xn-icon ' + (nguyHiem ? 'nguy-hiem' : 'canh-bao');
+    icon.innerHTML = nguyHiem ? ICON.canhBao : ICON.hoi;
+    ok.textContent = nutOk || 'Đồng ý';
+    ok.className = 'btn ' + (nguyHiem ? 'btn-do' : 'btn-primary');
+    let daTraLoi = false;
+    const ket = v => { if (daTraLoi) return; daTraLoi = true; d.close(); xong(v); };
+    ok.onclick = () => ket(true);
+    huy.onclick = () => ket(false);
+    d.oncancel = e => { e.preventDefault(); ket(false); };   // phím Esc
+    d.onclick = e => { if (e.target === d) ket(false); };     // bấm ra vùng tối bên ngoài hộp
+    d.showModal();
+    (nguyHiem ? huy : ok).focus();                             // thao tác nguy hiểm: con trỏ mặc định ở "Quay lại"
+  });
+  const tuyChon = el => ({
+    tieuDe: el.dataset.confirmTitle, noiDung: el.dataset.confirm, ghiChu: el.dataset.confirmNote,
+    nutOk: el.dataset.confirmOk, nguyHiem: el.dataset.confirmTone === 'danger',
+  });
+  $$('select[data-confirm-change]').forEach(s => {
+    const cu = s.value;
+    s.addEventListener('change', async () => {
+      const moi = s.value, nguyHiem = (s.dataset.confirmDangerIf || '').split('|').includes(moi);
+      const dongY = await xacNhan({
+        tieuDe: s.dataset.confirmTitle, noiDung: s.dataset.confirmChange.replace('{gia_tri}', moi),
+        ghiChu: nguyHiem ? s.dataset.confirmDangerNote : '', nutOk: s.dataset.confirmOk, nguyHiem,
+      });
+      if (dongY) s.form.submit(); else s.value = cu;
+    });
+  });
+
+  // ---------- kiểm tra dữ liệu form (thay bong bóng cảnh báo của trình duyệt) ----------
+  // Form chưa có novalidate: tắt bong bóng mặc định, tự kiểm tra khi gửi và báo lỗi ngay dưới từng ô.
+  // Form đã có novalidate: giữ nguyên, máy chủ kiểm tra và báo lỗi từng trường.
+  $$('form:not([novalidate])').forEach(f => { f.noValidate = true; f.dataset.tuKiemTra = '1'; });
+  const nhanTruong = el => {
+    const l = (el.id && document.querySelector(`label[for="${el.id}"]`)) || el.closest('.field')?.querySelector('label');
+    let t = l ? l.textContent.replace('*', '').trim() : (el.getAttribute('aria-label') || '');
+    // ô chọn không có nhãn: lấy từ dòng gợi ý đầu tiên, ví dụ "Chọn tư vấn viên nhận lead"
+    if (!t && el.tagName === 'SELECT' && el.options[0] && el.options[0].value === '')
+      t = el.options[0].text.replace(/^[\s-]*chọn\s+/i, '').replace(/[\s-]+$/, '');
+    if (t && !/^[A-ZĐ]{2}/.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1);
+    return t;
+  };
+  const so = v => Number(v).toLocaleString('vi-VN');
+  const thongDiepLoi = el => {
+    const v = el.validity, ten = nhanTruong(el);
+    if (v.customError) return el.validationMessage;
+    if (v.valueMissing) return el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio'
+      ? (ten ? `Vui lòng chọn ${ten}.` : 'Vui lòng chọn một mục trong danh sách.')
+      : (ten ? `Vui lòng nhập ${ten}.` : 'Vui lòng nhập thông tin này.');
+    if (v.typeMismatch) return el.type === 'email' ? 'Email không đúng định dạng (ví dụ: ten@gmail.com).' : 'Giá trị không đúng định dạng.';
+    if (v.patternMismatch) return el.title || 'Giá trị không đúng định dạng.';
+    if (v.tooShort) return `Tối thiểu ${el.minLength} ký tự (hiện có ${el.value.length}).`;
+    if (v.tooLong) return `Tối đa ${el.maxLength} ký tự.`;
+    if (v.rangeUnderflow) return `Giá trị nhỏ nhất là ${so(el.min)}.`;
+    if (v.rangeOverflow) return `Giá trị lớn nhất là ${so(el.max)}.`;
+    if (v.stepMismatch) return Number(el.step) >= 1 ? `Giá trị phải là bội số của ${so(el.step)}.` : 'Giá trị không hợp lệ.';
+    return el.validationMessage || 'Giá trị không hợp lệ.';
+  };
+  const khoaLoi = el => el.name || el.id || el.dataset.loiKhoa || '';
+  const boLoi = el => {
+    const f = el.closest('.field'), noi = f || el.parentNode;
+    $$(':scope > [data-loi-client]', noi).filter(x => x.dataset.loiCho === khoaLoi(el)).forEach(x => x.remove());
+    if (f && !$('[data-loi-client]', f)) f.classList.remove('invalid');
+    el.classList.remove('o-loi');
+    el.removeAttribute('aria-invalid');
+  };
+  const baoLoi = el => {
+    boLoi(el);
+    const f = el.closest('.field'), loi = document.createElement('div');
+    loi.className = 'field-error loi-client';
+    loi.dataset.loiClient = '1';
+    loi.dataset.loiCho = khoaLoi(el);
+    loi.innerHTML = ICON.loi + '<span></span>';
+    loi.lastChild.textContent = thongDiepLoi(el);
+    if (f) { f.classList.add('invalid'); f.appendChild(loi); }
+    else { el.classList.add('o-loi'); el.insertAdjacentElement('afterend', loi); }
+    el.setAttribute('aria-invalid', 'true');
+  };
+  const kiemTraForm = (form, nut) => {
+    $$('[data-loi-tong]', form).forEach(x => x.remove());
+    // bỏ qua ô date gốc đã ẩn: ô chữ dd/mm/yyyy thay thế nó tự báo lỗi
+    const oNhap = $$('input, select, textarea', form).filter(el => el.willValidate && !el.classList.contains('date-native'));
+    // nhóm radio cùng name chỉ báo một lỗi
+    const sai = oNhap.filter(el => !el.checkValidity())
+      .filter((el, i, ds) => el.type !== 'radio' || ds.findIndex(x => x.type === 'radio' && x.name === el.name) === i);
+    oNhap.filter(el => !sai.includes(el)).forEach(boLoi);
+    if (sai.length === 0) return true;
+    sai.forEach(baoLoi);
+    if (sai.length > 1) {
+      const tong = document.createElement('div');
+      tong.className = 'loi-tong';
+      tong.dataset.loiTong = '1';
+      tong.setAttribute('role', 'alert');
+      // "Chưa thể đăng nhập." / "Chưa thể lưu yêu cầu."... theo nhãn nút đã bấm
+      const tacVu = (nut && nut.textContent.trim()) || 'gửi';
+      tong.innerHTML = ICON.loi + `<div><b></b> Còn <span data-so-loi>${sai.length}</span> mục cần kiểm tra lại (được đánh dấu đỏ bên dưới).</div>`;
+      tong.querySelector('b').textContent = `Chưa thể ${tacVu.charAt(0).toLowerCase() + tacVu.slice(1)}.`;
+      // đặt trong vùng nội dung của form (thân hộp thoại, mục form, phần đệm thẻ), sau tiêu đề nếu có
+      const vung = sai[0].closest('.dlg-body, .form-section, .card-pad');
+      const noi = vung && form.contains(vung) ? vung : form;
+      const truoc = Array.from(noi.children).find(c => !/^H[1-6]$/.test(c.tagName) && !(c.tagName === 'INPUT' && c.type === 'hidden'));
+      noi.insertBefore(tong, truoc || null);
+    }
+    sai[0].focus({ preventScroll: true });
+    sai[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return false;
+  };
+  // sửa xong ô nào thì kiểm tra lại ngay ô đó
+  ['input', 'change'].forEach(ten => document.addEventListener(ten, e => {
+    let el = e.target;
+    if (el.type === 'radio' && el.form)   // lỗi của nhóm radio gắn trên ô đầu nhóm
+      el = $$('input[type="radio"][aria-invalid="true"]', el.form).find(x => x.name === el.name) || el;
+    if (!el.form || el.form.dataset.tuKiemTra !== '1' || el.getAttribute('aria-invalid') !== 'true') return;
+    if (el.checkValidity()) boLoi(el); else baoLoi(el);
+    // khung tổng hợp: cập nhật số mục còn sai, chỉ còn 1 mục thì bỏ khung
+    const conSai = $$('[aria-invalid="true"]', el.form).length, tong = $('[data-loi-tong]', el.form);
+    if (tong && conSai < 2) tong.remove();
+    else if (tong) tong.querySelector('[data-so-loi]').textContent = conSai;
+  }));
+
+  // ---------- gửi form: kiểm tra dữ liệu, sau đó hỏi xác nhận (nếu có) ----------
+  document.addEventListener('submit', async e => {
+    const form = e.target, nut = e.submitter;
+    if (form.dataset.tuKiemTra === '1' && !(nut && nut.formNoValidate) && !kiemTraForm(form, nut)) { e.preventDefault(); return; }
+    const nguon = nut && nut.dataset.confirm !== undefined ? nut : form.dataset.confirm !== undefined ? form : null;
+    if (!nguon || form._daXacNhan) return;
+    e.preventDefault();
+    if (!await xacNhan(tuyChon(nguon))) return;
+    form._daXacNhan = true;
+    try { if (nut) form.requestSubmit(nut); else form.requestSubmit(); } finally { form._daXacNhan = false; }
   });
 })();

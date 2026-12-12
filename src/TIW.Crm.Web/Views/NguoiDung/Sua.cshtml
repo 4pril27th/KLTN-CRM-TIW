@@ -26,14 +26,20 @@
                 <h3 class="mb-8">Trạng thái tài khoản</h3>
                 @if (nd.TrangThai == TrangThaiNguoiDung.HoatDong)
                 {
-                    <form method="post" asp-antiforgery="true" action="/NguoiDung/TrangThai/@nd.MaNguoiDung" onsubmit="return confirm('Xác nhận thay đổi trạng thái tài khoản?')">
+                    <form method="post" asp-antiforgery="true" action="/NguoiDung/TrangThai/@nd.MaNguoiDung">
                         @if (soLead > 0)
                         {
                             <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách @soLead lead đang xử lý. Chọn tư vấn viên nhận lại các lead này.</div></div>
                             <div class="field mb-16"><select name="chuyenLeadCho"><option value="">Giữ nguyên (chuyển sau)</option>@foreach (var t in tuVanKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
                         }
-                        <div class="row"><button class="btn btn-danger" name="trangThai" value="@TrangThaiNguoiDung.DaKhoa">@Icon.Svg("lock", 14) Khóa tài khoản</button>
-                            <button class="btn btn-outline" name="trangThai" value="@TrangThaiNguoiDung.NgungHoatDong">Vô hiệu hóa (nghỉ việc)</button></div>
+                        <div class="row"><button class="btn btn-danger" name="trangThai" value="@TrangThaiNguoiDung.DaKhoa"
+                                    data-confirm="Khóa tài khoản của @nd.HoTen (@nd.TaiKhoan)? Người này sẽ không đăng nhập được cho tới khi được mở khóa."
+                                    data-confirm-title="Khóa tài khoản" data-confirm-ok="Khóa tài khoản" data-confirm-tone="danger"
+                                    data-confirm-note="Lead và lịch sử chăm sóc do người này tạo vẫn được giữ nguyên.">@Icon.Svg("lock", 14) Khóa tài khoản</button>
+                            <button class="btn btn-outline" name="trangThai" value="@TrangThaiNguoiDung.NgungHoatDong"
+                                    data-confirm="Vô hiệu hóa tài khoản của @nd.HoTen vì nghỉ việc? Tài khoản sẽ không đăng nhập được nữa."
+                                    data-confirm-title="Vô hiệu hóa tài khoản" data-confirm-ok="Vô hiệu hóa" data-confirm-tone="danger"
+                                    data-confirm-note="Không xóa dữ liệu: lead và lịch sử chăm sóc vẫn được giữ nguyên.">Vô hiệu hóa (nghỉ việc)</button></div>
                     </form>
                 }
                 else
@@ -44,7 +50,10 @@
             </div>
             <div class="card card-pad">
                 <h3 class="mb-8">Mật khẩu</h3>
-                <form method="post" asp-antiforgery="true" action="/NguoiDung/DatLaiMatKhau/@nd.MaNguoiDung" onsubmit="return confirm('Cấp mật khẩu tạm mới cho nhân viên này?')">
+                <form method="post" asp-antiforgery="true" action="/NguoiDung/DatLaiMatKhau/@nd.MaNguoiDung"
+                      data-confirm="Cấp mật khẩu tạm mới cho @nd.HoTen? Mật khẩu hiện tại của người này sẽ không dùng được nữa."
+                      data-confirm-title="Cấp mật khẩu tạm" data-confirm-ok="Cấp mật khẩu tạm"
+                      data-confirm-note="Nhân viên phải đổi mật khẩu ở lần đăng nhập tiếp theo.">
                     <button class="btn btn-outline" type="submit">@Icon.Svg("key", 14) Cấp mật khẩu tạm mới</button></form>
             </div>
         }

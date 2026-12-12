@@ -13,7 +13,7 @@
     @if (u.LaCSKH && Model.TrangThai == TrangThaiYeuCau.Moi)
     {
         <div class="row">
-            @if (Model.LichSuXuLys.Count == 0) { <form method="post" asp-antiforgery="true" action="/YeuCau/Huy/@Model.MaYeuCau" onsubmit="return confirm('Hủy yêu cầu tạo nhầm này?')"><button class="btn btn-danger" type="submit">Hủy (tạo nhầm)</button></form> }
+            @if (Model.LichSuXuLys.Count == 0) { <form method="post" asp-antiforgery="true" action="/YeuCau/Huy/@Model.MaYeuCau" data-confirm="Hủy yêu cầu @Model.MaYeuCau vì tạo nhầm?" data-confirm-title="Hủy yêu cầu hỗ trợ" data-confirm-ok="Hủy yêu cầu" data-confirm-tone="danger" data-confirm-note="Thao tác này không hoàn tác được."><button class="btn btn-danger" type="submit">Hủy (tạo nhầm)</button></form> }
             <form method="post" asp-antiforgery="true" action="/YeuCau/NhanXuLy/@Model.MaYeuCau"><button class="btn btn-primary" type="submit">Nhận xử lý</button></form>
         </div>
     }

@@ -281,6 +281,33 @@ dialog .dlg-body { padding: 18px 22px; display: grid; gap: 14px; }
 dialog .dlg-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--border-2); }
 .x { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 20px; line-height: 1; }
 
+/* ===== hộp xác nhận riêng (thay confirm() của trình duyệt) ===== */
+dialog.dlg-xac-nhan { width: 440px; }
+dialog.dlg-xac-nhan[open] { animation: xn-hien .16s ease-out; }
+@keyframes xn-hien { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.xn-than { display: flex; gap: 16px; align-items: flex-start; padding: 22px 22px 18px; }
+.xn-icon { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-50); color: var(--brand); }
+.xn-icon.canh-bao { background: var(--accent-50); color: var(--accent-700); }
+.xn-icon.nguy-hiem { background: var(--danger-50); color: var(--danger); }
+.xn-chu { min-width: 0; }
+.xn-chu h2 { font-size: 16px; margin: 2px 0 6px; }
+.xn-noi-dung { margin: 0; line-height: 1.5; }
+.xn-ghi-chu { margin: 8px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.xn-ghi-chu:empty { display: none; }
+.btn-do { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-do:hover { background: #a3360a; border-color: #a3360a; }
+
+/* ===== thông báo lỗi nhập liệu riêng (thay bong bóng "Please fill out this field") ===== */
+.loi-client { display: flex; align-items: flex-start; gap: 5px; }
+.loi-client svg { flex: 0 0 auto; margin-top: 1px; }
+.row > .loi-client { flex-basis: 100%; order: 99; margin-top: 0; }   /* ô trong hàng ngang: lỗi xuống dòng riêng */
+.o-loi, input.o-loi, select.o-loi, textarea.o-loi { border-color: var(--danger) !important; }
+.field.invalid input:focus, .field.invalid select:focus, .field.invalid textarea:focus, .o-loi:focus { box-shadow: 0 0 0 3px rgba(194, 65, 12, .15); }
+.loi-tong { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--danger-50); color: #9a3412; border: 1px solid #f6c8b0; font-size: 13.5px; margin-bottom: 12px; }
+.loi-tong svg { flex: 0 0 auto; margin-top: 2px; }
+:is(h2, h3) + .loi-tong { margin-top: 10px; }
+.dlg-body > .loi-tong { margin-bottom: 0; }
+
 /* ================= co giãn theo màn hình =================
    ≤1440px: laptop 1366/1440, hoặc màn 1920px ở mức thu phóng Windows 125–150% (1536/1280px)
    ≤1100px: menu thu gọn còn icon, các lưới 2 cột xếp thành 1 cột
