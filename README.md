@@ -148,7 +148,7 @@ ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py --khong-ml          # 
 ml-service\.venv\Scripts\python ml-service\smoke_test.py                      # kiểm tra nhanh dịch vụ dự đoán
 ```
 
-Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận, cuối cùng in bảng tổng hợp từng UAT kèm mức ưu tiên và tiêu chí chấp nhận (100% ca Cao đạt, tổng ≥ 90%). UAT_37–UAT_41 kiểm thử các chức năng bổ sung: thanh toán khi chuyển đổi, khách hàng đăng ký lại, danh sách ưu tiên liên hệ, điều chuyển yêu cầu hỗ trợ, phân tích theo vai trò. Kết quả lần chạy gần nhất (15/12/2026): **40/40 UAT đạt** (150 kiểm tra) và UAT_14 đạt 5/5. UAT_36 (mức độ dễ sử dụng) chỉ kiểm tra tự động được phần thay thế; đánh giá thật cần một người dùng chưa từng dùng hệ thống. Script tạo thêm dữ liệu, chạy xong nên drop DB để app seed lại:
+Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận, cuối cùng in bảng tổng hợp từng UAT kèm mức ưu tiên và tiêu chí chấp nhận (100% ca Cao đạt, tổng ≥ 90%). UAT_37–UAT_41 kiểm thử các chức năng bổ sung: thanh toán khi chuyển đổi, khách hàng đăng ký lại, danh sách ưu tiên liên hệ, điều chuyển yêu cầu hỗ trợ, phân tích theo vai trò. Kết quả lần chạy gần nhất (15/12/2026): **40/40 UAT đạt** (152 kiểm tra) và UAT_14 đạt 5/5. UAT_36 (mức độ dễ sử dụng) chỉ kiểm tra tự động được phần thay thế; đánh giá thật cần một người dùng chưa từng dùng hệ thống. Script tạo thêm dữ liệu, chạy xong nên drop DB để app seed lại:
 
 ```powershell
 dotnet ef database drop --force --project src/TIW.Crm.Data --startup-project src/TIW.Crm.Web
@@ -160,19 +160,19 @@ Quy tắc phát triển bám theo khóa luận (kiến trúc, use case, CSDL, m�
 
 ## Ghi chú thiết kế CSDL
 
-Các bảng, kiểu dữ liệu và ràng buộc bám theo mục 3.3 (Bảng 3.15–3.30, sơ đồ DSD). Khóa chính VARCHAR(10) sinh bằng SEQUENCE (`LD00001`, `KH00001`, `HV00001`...). Mọi khóa ngoại NO ACTION; tài khoản không xóa vật lý. Một số điểm phải bổ sung để thực hiện được các use case / UAT đã đặc tả:
+Các bảng, kiểu dữ liệu và ràng buộc bám theo mục 3.3 (Bảng 3.17–3.33, sơ đồ DSD). Khóa chính VARCHAR(10) sinh bằng SEQUENCE (`LD00001`, `KH00001`, `HV00001`...). Mọi khóa ngoại NO ACTION; tài khoản không xóa vật lý. Một số điểm phải bổ sung để thực hiện được các use case / UAT đã đặc tả:
 
 | Bổ sung | Lý do |
 |---|---|
 | `NguoiDung.BatBuocDoiMatKhau` | UC_03: buộc đổi mật khẩu ở lần đăng nhập đầu |
-| `Lead`: `SDT` (UNIQUE), `ThoiHanThi`, `NgayTao`, `MaKhachHang`, `NgayDuDoan`, `PhienBanModel` | Có trong mô tả mục 3.3.2 / Bảng 3.19 và DSD nhưng thiếu trong Bảng 3.17 |
-| `ChiTietLead.DaLamTestDauVao` | Có trong Bảng 3.18 và dữ liệu huấn luyện |
+| `Lead`: `SDT` (UNIQUE), `ThoiHanThi`, `NgayTao`, `MaKhachHang`, `NgayDuDoan`, `PhienBanModel` | Có trong mô tả mục 3.3.2 / Bảng 3.21 và DSD nhưng thiếu trong Bảng 3.19 |
+| `ChiTietLead.DaLamTestDauVao` | Có trong Bảng 3.20 và dữ liệu huấn luyện |
 | `KhachHang.MaLead` cho phép NULL | Khách hàng cũ (mã 13–897 được lead tham chiếu) có từ trước khi có CRM nên không có bản ghi lead |
 | `HocVien.MaLead`, `HocVien.TrangThai` | Mục 3.3.2 + UAT_15 (liên kết lead gốc); UC_11 (Đang học / Đã hoàn thành / Bảo lưu) |
 | `LopHoc.SiSoToiDa` | UC_12: kiểm tra sĩ số còn trống |
 | `HoatDongTriAn.TrangThai` | Sơ đồ UC 3.3: "Cập nhật trạng thái" chương trình tri ân |
 | Bảng `DanhMucNguonLead` | UAT_34: Ban Giám đốc thêm nguồn lead (vd TikTok) |
-| `Lead.MaKhoaHoc` (bắt buộc khi tạo), `Lead.MaLopHoc` (NULL được) | Khóa học, lớp dự kiến khi tạo lead (UC_07, UAT_07); điền sẵn khi chuyển đổi (UAT_37). Đã thêm vào bảng mô tả `Lead` trong khóa luận chỉnh sửa |
+| `Lead.MaKhoaHoc` (bắt buộc khi tạo), `Lead.MaLopHoc` (NULL được) | Khóa học, lớp dự kiến khi tạo lead (UC_07, UAT_05); điền sẵn khi chuyển đổi (UAT_37). Đã thêm vào bảng mô tả `Lead` trong khóa luận chỉnh sửa |
 | `Lead.SDT`: chỉ mục UNIQUE **có lọc** theo lead đang xử lý | Khách hàng cũ đăng ký lại được tạo lead mới cùng SĐT; ô "Khách hàng đăng ký lại" tự tick khi trùng họ tên + SĐT (UAT_38). Trùng SĐT với lead đang xử lý vẫn bị chặn (UAT_08) |
 | `LopHoc.SiSo` (+ CHECK `SiSo <= SiSoToiDa`) | Sĩ số hiện tại, tăng khi ghi danh; lớp kín chỗ không chọn được (UC_12, UAT_18, UAT_37). Đã thêm vào bảng mô tả `LopHoc` |
 | `HocVien.BandDiemHienTai` | Danh sách học viên cần mức điểm hiện tại; lấy từ lead lúc chuyển đổi (UC_11) |

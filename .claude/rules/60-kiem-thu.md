@@ -1,11 +1,16 @@
 # Kiểm thử
-(Khóa luận mục 3.5.2; Bảng 3.44–3.51)
+(Khóa luận mục 3.5.2; Bảng 3.47–3.54)
 
 ## Ba cấp độ, đều phải có và phải đạt
 - **Đơn vị** (xUnit, `tests/TIW.Crm.Tests/KiemThuDonVi.cs`):
   - UT_01: học viên 20 tuổi chính là khách hàng ("Bản thân");
   - UT_02: học viên 15 tuổi thì người liên hệ (phụ huynh) là khách hàng;
-  - UT_03: chuyển "Đang tư vấn" → "Đã chuyển đổi" sinh `HocVien` và `KhachHang`.
+  - UT_03: chuyển "Đang tư vấn" → "Đã chuyển đổi" (đã chọn lớp, đã thanh toán) sinh `HocVien`, `KhachHang`, `GhiDanh`; CSKH nhận thông báo;
+  - UT_04: "Chưa thanh toán" hoặc để trống bị từ chối tại ô thanh toán, không sinh dữ liệu; "Thanh toán một phần" thì chuyển đổi được;
+  - UT_05: lớp kín chỗ bị từ chối khi chuyển đổi (gợi ý lớp cùng khóa còn chỗ); tạo lead thiếu khóa học hoặc chọn lớp kín chỗ báo lỗi tại ô;
+  - UT_06: danh sách ưu tiên liên hệ gồm toàn bộ lead chưa liên hệ hôm nay, theo số ngày chưa liên hệ giảm dần rồi theo điểm;
+  - UT_07: trùng họ tên + SĐT với lead cũ thì đánh dấu đăng ký lại; khác họ tên thì không; mã khách hàng do trình duyệt gửi bị bỏ qua;
+  - UT_08: QLCS điều chuyển lead và yêu cầu hỗ trợ: người mới phụ trách, người cũ mất quyền, cả hai nhận thông báo; chuyển cho chính người đang phụ trách bị báo lỗi.
 - **Tích hợp** (xUnit, `KiemThuTichHop.cs`):
   - IT_01: dữ liệu đủ → xác suất 0–100, lưu `DiemDuDoan` và `NgayDuDoan`;
   - IT_02: thiếu trường bắt buộc → mã lỗi, thông báo cho TVV;
@@ -21,9 +26,9 @@
 | 02 | Sai mật khẩu | báo chung, ở lại trang đăng nhập, không tạo phiên | C |
 | 03 | Phân quyền: CSKH | menu chỉ có mục CSKH; gõ URL "Lead của tôi" bị chặn | C |
 | 04 | Đổi mật khẩu | sai mật khẩu hiện tại bị từ chối; mật khẩu mới (≥ 8 ký tự, có chữ và số) dùng được, mật khẩu cũ hết hiệu lực | TB |
-| 05 | Xếp lớp (trùng UAT_18, khóa luận đặt nhầm ở nhóm TVV) | như UAT_18 | C |
+| 05 | Tạo lead: chọn khóa học, lớp học dự kiến | ô lớp chỉ hiện lớp của khóa đã chọn, kèm sĩ số; lớp kín chỗ bị khóa; gửi lớp kín chỗ thì báo lỗi tại ô; lưu đúng khóa học và lớp dự kiến | C |
 | 06 | Danh sách lead được phân | chỉ lead của mình; số ở thẻ trạng thái đúng; lọc theo nguồn, mức, SĐT đúng; mặc định điểm giảm dần | C |
-| 07 | Tạo lead hợp lệ (học viên 14 tuổi) | cảnh báo dưới 18; trạng thái "Mới", gán TVV và cơ sở; có cả `Lead` và `ChiTietLead`; lưu khóa học và lớp dự kiến; xuất hiện trong "Lead của tôi" | C |
+| 07 | Tạo lead hợp lệ (học viên 14 tuổi) | cảnh báo dưới 18; trạng thái "Mới", gán TVV và cơ sở; có cả `Lead` và `ChiTietLead`; xuất hiện trong "Lead của tôi" | C |
 | 08 | Trùng SĐT | báo trùng, hiện TVV phụ trách, không tạo bản ghi | C |
 | 09 | Thiếu hoặc sai dữ liệu | không lưu; lỗi tại từng trường; giữ dữ liệu đã nhập | TB |
 | 10 | Cập nhật lead | lưu; tính lại `SoNgayDenHanThi` | TB |

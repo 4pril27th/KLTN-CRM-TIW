@@ -8,7 +8,7 @@ using Xunit;
 
 namespace TIW.Crm.Tests;
 
-/// <summary>Kiểm thử tích hợp giữa ứng dụng CRM và dịch vụ dự đoán (Bảng 3.45: IT_01 - IT_03).</summary>
+/// <summary>Kiểm thử tích hợp giữa ứng dụng CRM và dịch vụ dự đoán (Bảng 3.48: IT_01 - IT_03).</summary>
 public class KiemThuTichHop
 {
     private static PredictionClient Client(HttpMessageHandler h) =>

@@ -465,7 +465,7 @@ idx_lead = {l["MaLead"]: (l, c) for l, c in zip(leads, chi_tiet)}
 
 
 def tinh_dac_trung(l, c, obs):
-    """Cột dẫn xuất của ChiTietLead (Bảng 3.19) - cùng công thức notebook / tầng nghiệp vụ C#."""
+    """Cột dẫn xuất của ChiTietLead (Bảng 3.21) - cùng công thức notebook / tầng nghiệp vụ C#."""
     tts = [t for t in tt_theo_lead.get(l["MaLead"], []) if t <= obs]
     c["DaTungLaKhachHang"] = l["MaKhachHang"] is not None
     c["Tuoi"] = None if l["_ns"] is None else math.floor((obs - l["_ns"]).days / 365.25)

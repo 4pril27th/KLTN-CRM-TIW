@@ -1,6 +1,6 @@
 namespace TIW.Crm.Data.Entities;
 
-/// <summary>Bảng 3.23 - KhoaHoc.</summary>
+/// <summary>Bảng 3.25 - KhoaHoc.</summary>
 public class KhoaHoc
 {
     public string MaKhoaHoc { get; set; } = "";
@@ -9,7 +9,7 @@ public class KhoaHoc
     public ICollection<LopHoc> LopHocs { get; set; } = new List<LopHoc>();
 }
 
-/// <summary>Bảng 3.25 - LopHoc: từng đợt mở lớp cụ thể của một khóa học.</summary>
+/// <summary>Bảng 3.27 - LopHoc: từng đợt mở lớp cụ thể của một khóa học.</summary>
 public class LopHoc
 {
     public string MaLopHoc { get; set; } = "";
@@ -28,7 +28,7 @@ public class LopHoc
     public ICollection<GhiDanh> GhiDanhs { get; set; } = new List<GhiDanh>();
 }
 
-/// <summary>Bảng 3.26 - GhiDanh: học viên tham gia một lớp cụ thể (bảng trung gian HocVien - LopHoc).</summary>
+/// <summary>Bảng 3.28 - GhiDanh: học viên tham gia một lớp cụ thể (bảng trung gian HocVien - LopHoc).</summary>
 public class GhiDanh
 {
     public string MaGhiDanh { get; set; } = "";
@@ -41,7 +41,7 @@ public class GhiDanh
     public LopHoc? LopHoc { get; set; }
 }
 
-/// <summary>Bảng 3.27 - KhachHang: người ra quyết định và chi trả học phí.</summary>
+/// <summary>Bảng 3.29 - KhachHang: người ra quyết định và chi trả học phí.</summary>
 public class KhachHang
 {
     public string MaKhachHang { get; set; } = "";
@@ -61,7 +61,7 @@ public class KhachHang
     public ICollection<HocVien> HocViens { get; set; } = new List<HocVien>();
 }
 
-/// <summary>Bảng 3.28 - HocVien.</summary>
+/// <summary>Bảng 3.30 - HocVien.</summary>
 public class HocVien
 {
     public string MaHocVien { get; set; } = "";

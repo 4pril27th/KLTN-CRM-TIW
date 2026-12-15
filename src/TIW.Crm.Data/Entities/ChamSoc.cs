@@ -1,6 +1,6 @@
 namespace TIW.Crm.Data.Entities;
 
-/// <summary>Bảng 3.29 - YeuCauHoTro: thắc mắc / khiếu nại của khách hàng, học viên.</summary>
+/// <summary>Bảng 3.31 - YeuCauHoTro: thắc mắc / khiếu nại của khách hàng, học viên.</summary>
 public class YeuCauHoTro
 {
     public string MaYeuCau { get; set; } = "";
@@ -17,7 +17,7 @@ public class YeuCauHoTro
     public ICollection<LichSuXuLyYeuCau> LichSuXuLys { get; set; } = new List<LichSuXuLyYeuCau>();
 }
 
-/// <summary>Bảng 3.30 - LichSuXuLyYeuCau: nhật ký các bước xử lý (chỉ thêm, không sửa/xóa).</summary>
+/// <summary>Bảng 3.32 - LichSuXuLyYeuCau: nhật ký các bước xử lý (chỉ thêm, không sửa/xóa).</summary>
 public class LichSuXuLyYeuCau
 {
     public string MaLichSuXuLyYeuCau { get; set; } = "";
@@ -31,7 +31,7 @@ public class LichSuXuLyYeuCau
     public NguoiDung? NguoiDung { get; set; }
 }
 
-/// <summary>ThongBao: thông báo gửi tới từng người dùng (điều chuyển lead, điều chuyển yêu cầu, học viên mới ghi danh...).</summary>
+/// <summary>Bảng 3.33 - ThongBao: thông báo gửi tới từng người dùng (điều chuyển lead, điều chuyển yêu cầu, học viên mới ghi danh...).</summary>
 public class ThongBao
 {
     public string MaThongBao { get; set; } = "";
@@ -45,7 +45,7 @@ public class ThongBao
     public NguoiDung? NguoiDung { get; set; }
 }
 
-/// <summary>Bảng 3.21 - HoatDongTriAn: danh mục chương trình tri ân.</summary>
+/// <summary>Bảng 3.23 - HoatDongTriAn: danh mục chương trình tri ân.</summary>
 public class HoatDongTriAn
 {
     public string MaHoatDong { get; set; } = "";
@@ -57,7 +57,7 @@ public class HoatDongTriAn
     public string TrangThai { get; set; } = "";
 }
 
-/// <summary>Bảng 3.22 - LichSuTriAn: nhật ký các lần tri ân đã thực hiện.</summary>
+/// <summary>Bảng 3.24 - LichSuTriAn: nhật ký các lần tri ân đã thực hiện.</summary>
 public class LichSuTriAn
 {
     public string MaLichSuTriAn { get; set; } = "";

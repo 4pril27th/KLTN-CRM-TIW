@@ -1,6 +1,6 @@
 namespace TIW.Crm.Data.Entities;
 
-/// <summary>Bảng 3.15 - VaiTro: danh mục vai trò (BGD, QLCS, TVV, CSKH).</summary>
+/// <summary>Bảng 3.17 - VaiTro: danh mục vai trò (BGD, QLCS, TVV, CSKH).</summary>
 public class VaiTro
 {
     public string MaVaiTro { get; set; } = "";
@@ -8,7 +8,7 @@ public class VaiTro
     public ICollection<NguoiDung> NguoiDungs { get; set; } = new List<NguoiDung>();
 }
 
-/// <summary>Bảng 3.24 - CoSo: cơ sở (chi nhánh) của hệ thống.</summary>
+/// <summary>Bảng 3.26 - CoSo: cơ sở (chi nhánh) của hệ thống.</summary>
 public class CoSo
 {
     public string MaCoSo { get; set; } = "";
@@ -16,7 +16,7 @@ public class CoSo
     public string DiaChi { get; set; } = "";
 }
 
-/// <summary>Bảng 3.16 - NguoiDung: tài khoản nhân sự nội bộ.</summary>
+/// <summary>Bảng 3.18 - NguoiDung: tài khoản nhân sự nội bộ.</summary>
 public class NguoiDung
 {
     public string MaNguoiDung { get; set; } = "";

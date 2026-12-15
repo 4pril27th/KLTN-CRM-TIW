@@ -7,7 +7,7 @@ using Xunit;
 
 namespace TIW.Crm.Tests;
 
-/// <summary>Kiểm thử đơn vị logic nghiệp vụ (Bảng 3.44: UT_01 - UT_03) và các quy tắc liên quan.</summary>
+/// <summary>Kiểm thử đơn vị logic nghiệp vụ (Bảng 3.47: UT_01 - UT_08) và các quy tắc liên quan.</summary>
 public class KiemThuDonVi
 {
     // ---------------- UT_01 / UT_02: xác định khách hàng theo độ tuổi ----------------
@@ -52,7 +52,7 @@ public class KiemThuDonVi
         Assert.Null(PipelineRules.TrangThaiSauTuongTac("Rời bỏ", "Đã hẹn test"));
     }
 
-    // ---------------- đặc trưng dẫn xuất (Bảng 3.19) khớp dữ liệu huấn luyện ----------------
+    // ---------------- đặc trưng dẫn xuất (Bảng 3.21) khớp dữ liệu huấn luyện ----------------
     [Fact(DisplayName = "Tính đặc trưng dẫn xuất khớp ChiTietLead của lead 1 trong file dữ liệu")]
     public void DacTrungKhopDuLieu()
     {
@@ -134,7 +134,7 @@ public class KiemThuDonVi
         Assert.Equal(new[] { "ND007", "ND008" }, nhan);
     }
 
-    [Fact(DisplayName = "Chuyển đổi: chưa thanh toán học phí thì không chuyển đổi được, không phát sinh học viên")]
+    [Fact(DisplayName = "UT_04 Chuyển đổi: chưa thanh toán học phí thì không chuyển đổi được, không phát sinh học viên")]
     public async Task ChuyenDoi_ChuaThanhToan_BiTuChoi()
     {
         using var mt = new MoiTruong();
@@ -154,7 +154,7 @@ public class KiemThuDonVi
         Assert.Equal(TrangThaiThanhToan.MotPhan, kq.TrangThaiThanhToan);
     }
 
-    [Fact(DisplayName = "Chuyển đổi vào lớp đã kín chỗ bị từ chối và gợi ý lớp khác cùng khóa")]
+    [Fact(DisplayName = "UT_05 Chuyển đổi vào lớp đã kín chỗ bị từ chối và gợi ý lớp khác cùng khóa")]
     public async Task ChuyenDoi_LopKinCho_GoiYLopKhac()
     {
         using var mt = new MoiTruong();
@@ -236,7 +236,7 @@ public class KiemThuDonVi
     }
 
     // ---------------- Tổng quan TVV: lead ưu tiên liên hệ hôm nay ----------------
-    [Fact(DisplayName = "Tổng quan TVV: toàn bộ lead chưa chăm sóc hôm nay, xếp theo số ngày chưa liên hệ giảm dần rồi theo điểm; kèm kênh tiếp cận")]
+    [Fact(DisplayName = "UT_06 Tổng quan TVV: toàn bộ lead chưa chăm sóc hôm nay, xếp theo số ngày chưa liên hệ giảm dần rồi theo điểm; kèm kênh tiếp cận")]
     public async Task TongQuanTuVan_XepTheoSoNgayChuaLienHe_RoiTheoDiem()
     {
         using var mt = new MoiTruong();
@@ -276,7 +276,7 @@ public class KiemThuDonVi
     }
 
     // ---------------- Khách hàng đăng ký lại ----------------
-    [Fact(DisplayName = "Đăng ký lại: trùng họ tên và SĐT với lead cũ đã kết thúc thì hệ thống tự đánh dấu; khác họ tên thì không")]
+    [Fact(DisplayName = "UT_07 Đăng ký lại: trùng họ tên và SĐT với lead cũ đã kết thúc thì hệ thống tự đánh dấu; khác họ tên thì không")]
     public async Task DangKyLai_TrungHoTenVaSdt()
     {
         using var mt = new MoiTruong();
@@ -296,7 +296,7 @@ public class KiemThuDonVi
         Assert.Equal("LH9001", moi.MaLopHoc);
     }
 
-    [Fact(DisplayName = "Tạo lead: bắt buộc khóa học dự kiến; lớp dự kiến phải thuộc khóa học và còn chỗ")]
+    [Fact(DisplayName = "UT_05 Tạo lead: bắt buộc khóa học dự kiến; lớp dự kiến phải thuộc khóa học và còn chỗ")]
     public async Task TaoLead_KhoaHocLopDuKien()
     {
         using var mt = new MoiTruong();
@@ -311,7 +311,7 @@ public class KiemThuDonVi
     }
 
     // ---------------- Điều chuyển lead / yêu cầu hỗ trợ (QLCS) ----------------
-    [Fact(DisplayName = "QLCS điều chuyển lead: lead sang TVV mới, TVV cũ và TVV mới đều nhận thông báo")]
+    [Fact(DisplayName = "UT_08 QLCS điều chuyển lead: lead sang TVV mới, TVV cũ và TVV mới đều nhận thông báo")]
     public async Task DieuChuyenLead_ThongBaoHaiTuVanVien()
     {
         using var mt = new MoiTruong();
@@ -330,7 +330,7 @@ public class KiemThuDonVi
         await Assert.ThrowsAsync<NghiepVuException>(() => mt.Leads.PhanCongAsync(mt.QuanLy, ["LD90031"], "ND003"));
     }
 
-    [Fact(DisplayName = "Yêu cầu hỗ trợ: CSKH tạo thì tự nhận, chỉ người phụ trách thấy và xử lý; QLCS điều chuyển kèm thông báo")]
+    [Fact(DisplayName = "UT_08 Yêu cầu hỗ trợ: CSKH tạo thì tự nhận, chỉ người phụ trách thấy và xử lý; QLCS điều chuyển kèm thông báo")]
     public async Task YeuCau_TuNhan_DieuChuyen()
     {
         using var mt = new MoiTruong();
@@ -352,6 +352,10 @@ public class KiemThuDonVi
         var tb = await mt.Db.ThongBaos.Where(t => t.NoiDung.Contains(ma)).ToListAsync();
         Assert.Contains(tb, t => t.MaNguoiDung == "ND007");
         Assert.Contains(tb, t => t.MaNguoiDung == "ND008");
+        Assert.Empty(await mt.YeuCau.DanhSachAsync(mt.Cskh, null, null, null, null));   // người cũ không còn thấy
+        // điều chuyển cho chính người đang phụ trách thì báo lỗi
+        await Assert.ThrowsAsync<NghiepVuException>(() => mt.YeuCau.DieuChuyenAsync(mt.QuanLy, [ma], "ND008"));
+        mt.Db.ChangeTracker.Clear();
         await mt.YeuCau.XuLyAsync(mt.Cskh2, ma, TrangThaiYeuCau.DaGiaiQuyet, "Đã đổi sang lớp tối");
         mt.Db.ChangeTracker.Clear();
         var daGq = await mt.Db.YeuCauHoTros.SingleAsync(y => y.MaYeuCau == ma);

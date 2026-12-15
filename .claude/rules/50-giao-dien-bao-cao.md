@@ -1,7 +1,7 @@
 # Giao diện và báo cáo
-(Khóa luận mục 3.5.1.3–3.5.1.4; Hình 3.21–3.30)
+(Khóa luận mục 3.5.1.3–3.5.1.4; Hình 3.21–3.40)
 
-## Màn hình chính phải có (Hình 3.21–3.27)
+## Màn hình chính phải có (Hình 3.21–3.37)
 - **Đăng nhập** (3.21): ô tài khoản và mật khẩu, nút "Đăng nhập", liên kết "Quên mật khẩu". Không có "Ghi nhớ đăng nhập" (xem UC_01 trong `20-use-case-phan-quyen.md`).
 - **Tổng quan TVV** (3.22):
   - phễu theo trạng thái;
@@ -23,23 +23,23 @@
   - cảnh báo khi học viên dưới 18 tuổi;
   - lỗi hiển thị **tại từng trường**, dữ liệu đã nhập ở các trường khác được giữ nguyên.
 - **Xem điểm dự đoán** (3.25): xem `40-mo-hinh-du-doan.md`.
-- **Yêu cầu hỗ trợ** (3.26):
+- **Yêu cầu hỗ trợ** (3.28):
   - ba cột Mới, Đang xử lý, Đã giải quyết;
   - chỉ số tổng hợp, có "Quá hạn 3 ngày";
   - mỗi thẻ hiển thị mã, thời điểm ghi nhận, học viên, nội dung, người xử lý;
   - lọc theo người xử lý;
   - nhãn quá hạn kèm số ngày;
   - yêu cầu đã giải quyết hiển thị thời gian xử lý (số ngày).
-- **Hoạt động tri ân** (3.27):
+- **Hoạt động tri ân** (3.32):
   - "Hoạt động đã thực hiện", lọc theo loại;
   - chỉ số hoạt động trong tháng;
   - khung "Cần tri ân sắp tới" ưu tiên ngày gần nhất; nút "Ghi nhận" mở form với khách hàng đã chọn sẵn.
 - Tổng quan quản lý có chỉ số kinh doanh (doanh thu, số khóa học bán được) theo tháng.
-- **Chuyển đổi lead**: mục "Thanh toán học phí" (học phí khóa học, tình trạng thanh toán bắt buộc); nút "Xác nhận thanh toán và chuyển đổi".
-- **Tổng quan CSKH**: yêu cầu hỗ trợ của chính nhân viên đó và khung "Học viên mới ghi danh" (band, lớp, thanh toán). Danh sách học viên có thẻ "Học viên mới (7 ngày)" và cột band hiện tại.
+- **Chuyển đổi lead** (3.26): mục "Thanh toán học phí" (học phí khóa học, tình trạng thanh toán bắt buộc); nút "Xác nhận thanh toán và chuyển đổi".
+- **Tổng quan CSKH** (3.29): yêu cầu hỗ trợ của chính nhân viên đó và khung "Học viên mới ghi danh" (band, lớp, thanh toán). Danh sách học viên (3.30) có thẻ "Học viên mới (7 ngày)" và cột band hiện tại.
 - **Thông báo**: chuông trên thanh trên cùng hiện số chưa đọc, danh sách thông báo mới nhất, "Đánh dấu đã đọc", "Xem tất cả" (`/ThongBao`), phần "Việc cần làm".
-- **Điều chuyển** (QLCS): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu.
-- **Phân tích** (`/PhanTich`, UC_16): KPI có so sánh tháng trước (▲/▼ %), biểu đồ cột 6 tháng (SVG, một trục, chú giải khi ≥ 2 chuỗi, rê chuột xem số, "Xem bảng số liệu"), thanh ngang phân bổ. Màu chuỗi `#00897b` / `#d28e05` (đã kiểm tra mù màu).
+- **Điều chuyển** (QLCS, 3.34–3.35): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu.
+- **Phân tích** (`/PhanTich`, UC_16; 3.27 TVV, 3.33 CSKH, 3.36 cơ sở, 3.37 toàn công ty): KPI có so sánh tháng trước (▲/▼ %), biểu đồ cột 6 tháng (SVG, một trục, chú giải khi ≥ 2 chuỗi, rê chuột xem số, "Xem bảng số liệu"), thanh ngang phân bổ. Màu chuỗi `#00897b` / `#d28e05` (đã kiểm tra mù màu).
 - Logo The IELTS Workshop (`wwwroot/img/logo-tiw.svg`, `logo-tiw-mark.svg`) ở thanh điều hướng, trang đăng nhập và favicon.
 
 ## Quy ước chung
@@ -50,7 +50,7 @@
 - Ngày theo `dd/MM/yyyy`, kể cả ô nhập ngày.
 - Danh sách rỗng hiển thị một dòng thông báo. Với tra cứu thì dùng câu "Không tìm thấy kết quả phù hợp".
 
-## Báo cáo (Hình 3.28–3.30)
+## Báo cáo (Hình 3.38–3.40)
 - Chỉ BGD và QLCS xem được. QLCS bị giới hạn trong cơ sở của mình; BGD chọn được cơ sở hoặc toàn hệ thống.
 - Kỳ báo cáo là tháng/năm.
 - Mỗi báo cáo có:

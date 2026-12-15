@@ -1,5 +1,5 @@
 # Mô hình dự đoán khả năng chuyển đổi
-(Khóa luận mục 2.3, 3.4.1–3.4.7; Bảng 3.31, 3.42; notebook `D:\KLTN_mo_hinh_du_doan_chuyen_doi (5).ipynb`)
+(Khóa luận mục 2.3, 3.4.1–3.4.7; Bảng 3.34, 3.45; notebook `D:\KLTN_mo_hinh_du_doan_chuyen_doi (5).ipynb`)
 
 ## Dữ liệu và đơn vị quan sát
 - Mỗi lead đã có kết quả (Đã chuyển đổi = 1, Rời bỏ = 0) là một mẫu dữ liệu.
@@ -22,7 +22,7 @@
 - **Mô hình triển khai: Logistic Regression, C = 0,01, penalty L1, ngưỡng phân loại 0,507** (Recall ≈ 0,695; AUC-ROC ≈ 0,647 trên tập kiểm tra).
 - Cấu hình ở `ml-service/models/cau_hinh_mo_hinh.json`. Phiên bản hiện tại: `LogReg-v1.0`.
 
-## API (Bảng 3.42)
+## API (Bảng 3.45)
 - Endpoint: `POST /predict`, nhận một hoặc nhiều lead.
 - **Request** — mỗi lead gồm `MaLead` và các đặc trưng:
   - `NguonLead`, `KenhTiepCan`, `DaTungLaKhachHang`;
@@ -36,7 +36,7 @@
 - Timeout phía CRM là 3 giây. Hết thời gian thì xử lý graceful (IT_03, UAT_14).
 
 ## Tích hợp CRM
-- Trước khi gọi API, lớp Business tính lại đặc trưng của lead đang xử lý theo Bảng 3.19.
+- Trước khi gọi API, lớp Business tính lại đặc trưng của lead đang xử lý theo Bảng 3.21.
 - Kết quả được lưu như sau:
   - `Lead.DiemDuDoan = XacSuatChuyenDoi / 100`;
   - `NgayDuDoan = thời điểm gọi`;

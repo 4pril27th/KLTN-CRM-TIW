@@ -32,12 +32,12 @@ MK = "Tiw@2026"
 GOC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 HOM_NAY = dt.date.today()
 
-# Mức ưu tiên theo khóa luận (Bảng 3.46 - 3.51)
+# Mức ưu tiên theo khóa luận (Bảng 3.49 - 3.54)
 UU_TIEN = {1: "Cao", 2: "Cao", 3: "Cao", 4: "Trung bình", 5: "Cao", 6: "Cao", 7: "Cao", 8: "Cao", 9: "Trung bình", 10: "Trung bình",
            11: "Cao", 12: "Cao", 13: "Cao", 14: "Cao", 15: "Cao", 16: "Cao", 17: "Cao", 18: "Cao", 19: "Cao", 20: "Cao", 21: "Cao",
            22: "Trung bình", 23: "Trung bình", 24: "Trung bình", 25: "Cao", 26: "Trung bình", 27: "Cao", 28: "Cao", 29: "Cao", 30: "Thấp",
            31: "Cao", 32: "Cao", 33: "Trung bình", 34: "Cao", 35: "Trung bình", 36: "Trung bình",
-           # Ca bổ sung cho các yêu cầu chỉnh sửa (Bảng 3.52 trong khóa luận đã cập nhật)
+           # Ca bổ sung ở đợt chỉnh sửa khóa luận (đã đưa vào các Bảng 3.49 - 3.53)
            37: "Cao", 38: "Trung bình", 39: "Cao", 40: "Cao", 41: "Trung bình"}
 ket_qua = []
 
@@ -173,7 +173,7 @@ if KHONG_ML:
     sys.exit(0 if dat == len(ket_qua) else 1)
 
 # ===================================================================================================
-print("== Nhóm 1: Chức năng chung (Bảng 3.46) ==")
+print("== Nhóm 1: Chức năng chung (Bảng 3.49) ==")
 p, st, loc, _ = dang_nhap("thuha")
 html = p.get("/")[1] if st == 302 else ""
 kiem("UAT_01 Đăng nhập hợp lệ (tư vấn viên) chuyển tới Tổng quan", st == 302 and loc in ("/", "/TongQuan"), f"{st} {loc}")
@@ -210,7 +210,7 @@ kiem("UAT_04 Bước 5: đăng nhập bằng mật khẩu mới thành công, m�
 nv4, *_ = dang_nhap("minhanh", mk_moi)
 doi_mat_khau(nv4, mk_moi, MK)   # trả lại mật khẩu chung
 
-print("== Nhóm 2: Tư vấn viên (Bảng 3.47) ==")
+print("== Nhóm 2: Tư vấn viên (Bảng 3.50) ==")
 ql, *_ = dang_nhap("hongvan")
 trang_ok(p, "/", "lead cần liên hệ")
 html = trang_ok(p, "/Lead", "Danh sách lead được phân cho tôi")
@@ -244,8 +244,20 @@ sdt = "09" + ngau_nhien(8)
 ns14 = HOM_NAY.replace(year=HOM_NAY.year - 14) - dt.timedelta(days=30)
 form_tao = p.get("/Lead/Tao")[1]
 lop_dk = (lop_con_cho(form_tao, "KHOA02") or [("", "")])[0][0]
-kiem("UAT_07 Form tạo lead có khóa học dự kiến (bắt buộc) và lớp học dự kiến kèm sĩ số",
+kiem("UAT_05 Form tạo lead có khóa học dự kiến (bắt buộc) và lớp học dự kiến kèm sĩ số",
      'name="MaKhoaHoc" required' in form_tao and 'name="MaLopHoc"' in form_tao and "sĩ số" in form_tao and lop_dk != "", lop_dk)
+# UAT_05 lớp kín chỗ hiển thị "(sĩ số x/x · kín chỗ)" và bị khóa; cố gửi lớp kín chỗ thì báo lỗi tại ô lớp, không tạo lead
+lop_kin = re.findall(r'<option value="(LH\d+)" data-khoa="(KHOA\d+)" disabled="disabled">LH\d+ \(sĩ số (\d+)/(\d+) · kín chỗ\)', form_tao)
+kiem("UAT_05 Lớp kín chỗ hiển thị sĩ số đầy và không chọn được",
+     len(lop_kin) > 0 and all(a == b for _, _, a, b in lop_kin), f"{len(lop_kin)} lớp kín chỗ")
+kiem("UAT_05 Mỗi lớp gắn với khóa học của nó (ô lớp lọc theo khóa học đã chọn)",
+     re.search(r'<option value="LH\d+" data-khoa="KHOA\d+"', form_tao) is not None and "Chỉ hiện các lớp của khóa học đã chọn" in form_tao)
+if lop_kin:
+    sdt_kin = "09" + ngau_nhien(8)
+    ma_kin, st_kin, html_kin, _ = tao_lead(p, "Phan Minh Đức", sdt_kin, NguonLead="Fanpage", DoiTuong="Sinh viên",
+                                           MaKhoaHoc=lop_kin[0][1], MaLopHoc=lop_kin[0][0])
+    kiem("UAT_05 Gửi lớp đã kín chỗ -> báo lỗi tại ô lớp học dự kiến, không tạo lead",
+         ma_kin is None and st_kin == 200 and "field-error" in html_kin and "kín chỗ" in html_kin, st_kin)
 ma_moi, st, html, loc = tao_lead(p, "Lê Thị Hương", sdt, NguoiLienHeLaPhuHuynh=["true", "false"], HoTenHocVien="Nguyễn Bảo Châu",
                                  NgaySinhHocVien=ns14.isoformat(), NguonLead="Giới thiệu", KenhTiepCan="Zalo", DoiTuong="Học sinh",
                                  BandDiemHienTai="4.5", MucTieuBandDiem="6.5", ThoiHanThi="2027-06-30", MaKhoaHoc="KHOA02", MaLopHoc=lop_dk)
@@ -256,7 +268,7 @@ if ma_moi:
     ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
     kiem("UAT_07 Lưu cả Lead và ChiTietLead, gán tư vấn viên đang đăng nhập",
          ">Mới</span>" in ct and "Nguyễn Thu Hà" in ct and "Giới thiệu" in ct and re.search(r"Tuổi</dt><dd>14<", ct) is not None)
-    kiem("UAT_07 Lưu khóa học dự kiến và lớp học dự kiến của lead",
+    kiem("UAT_05 Lưu khóa học dự kiến và lớp học dự kiến của lead",
          re.search(r"Khóa học dự kiến</dt><dd>IELTS Pre-Intermediate", ct) is not None and re.search(r"Lớp học dự kiến</dt><dd>" + lop_dk + " · ", ct) is not None)
     kiem("UAT_38 Lead mới (họ tên + SĐT chưa từng có) không bị đánh dấu khách hàng đăng ký lại",
          re.search(r'<input type="checkbox" disabled />\s*Không', ct) is not None)
@@ -397,7 +409,7 @@ if ma15:
 else:
     kiem("UAT_15 Tạo lead học viên 20 tuổi", False, f"{st} {loc}")
 
-print("== Nhóm 3: CSKH & quản lý lớp học (Bảng 3.48) ==")
+print("== Nhóm 3: CSKH & quản lý lớp học (Bảng 3.51) ==")
 html = trang_ok(cskh, "/", "Học viên mới ghi danh")
 html = trang_ok(cskh, "/HocVien?moi=true", "Học viên mới")
 hv = re.search(r"/HocVien/ChiTiet/(HV\d+)'\">\s*<td><div class=\"lead-name\">Nguyễn Bảo Châu", html)
@@ -433,7 +445,6 @@ if lop_day and len(ds_hv) >= 2:
     canh_bao = "đã đủ sĩ số" in html_b
     kiem("UAT_18 Lớp đã đủ sĩ số -> cảnh báo, không cho ghi danh thêm", st_a == 302 and canh_bao and b not in lop_html, f"A={st_a} cảnh báo={canh_bao}")
     kiem("UAT_18 Gợi ý lớp khác cùng khóa học còn chỗ (UC_12)", "Gợi ý lớp cùng khóa còn chỗ" in html_b)
-    kiem("UAT_05 Xếp lớp học viên mới (trùng nội dung UAT_18 trong khóa luận)", st_a == 302 and canh_bao and "Gợi ý lớp cùng khóa" in html_b)
 else:
     kiem("UAT_18 Chuẩn bị lớp đủ sĩ số", False, f"lớp={lop_day} hv={len(ds_hv)}")
 for path in ["/TriAn", "/GhiDanh", "/LopHoc", "/KhachHang", "/LopHoc/Tao"]:
@@ -517,7 +528,7 @@ if nut:
     kiem("UAT_24 Nút 'Ghi nhận' mở biểu mẫu tri ân với khách hàng đã chọn sẵn",
          f'data-prefill-kh="{ma_kh} · {ten_kh}"' in form and f'data-prefill-hd="{ma_hd}"' in form)
 
-print("== Nhóm 4: Quản lý cơ sở (Bảng 3.49) ==")
+print("== Nhóm 4: Quản lý cơ sở (Bảng 3.52) ==")
 trang_ok(ql, "/", "Kết quả làm việc của tư vấn viên")
 html = trang_ok(ql, "/Lead", "Lead toàn cơ sở")
 TT = ["Mới", "Đang tư vấn", "Đã hẹn test", "Đã chuyển đổi", "Rời bỏ"]
@@ -610,7 +621,7 @@ kiem("UAT_30 Kỳ chưa phát sinh dữ liệu -> thông báo không có dữ li
 for path in ["/NguoiDung", "/NguoiDung/Tao", "/KhoaHoc", "/TriAn/ChuongTrinh", "/DuDoan", "/YeuCau", "/GhiDanh"]:
     trang_ok(ql, path)
 
-print("== Nhóm 5: Ban Giám đốc (Bảng 3.50) ==")
+print("== Nhóm 5: Ban Giám đốc (Bảng 3.53) ==")
 bgd, *_ = dang_nhap("quocbao")
 for path in ["/", "/BaoCao?loai=bc03", "/DanhMuc/CoSo", "/DanhMuc/NguonLead", "/NguoiDung", "/Lead"]:
     trang_ok(bgd, path)
@@ -709,7 +720,7 @@ kiem("UAT_41 Ban Giám đốc đi sâu vào một cơ sở thấy cùng số li�
 st, _, loc = p.get("/PhanTich/CoSo/CS01")
 kiem("UAT_41 Tư vấn viên không mở được trang phân tích cơ sở", st == 403 or "KhongCoQuyen" in (loc or ""), f"{st} {loc}")
 
-print("== Nhóm 6: Yêu cầu phi chức năng (Bảng 3.51) ==")
+print("== Nhóm 6: Yêu cầu phi chức năng (Bảng 3.54) ==")
 thoi_gian = []
 for _ in range(5):
     t0 = time.time()
@@ -721,7 +732,7 @@ form = p.get("/Lead/Tao")[1]
 ct = p.get(f"/Lead?chon={ma_dau[0]}")[1]
 kiem("UAT_36 (thay thế tự động) Ba tác vụ đi được bằng giao diện với nhãn tiếng Việt: tạo lead, ghi nhận chăm sóc, xem điểm",
      all(x in form for x in ("Tạo lead mới", "Lưu lead", "Người liên hệ là phụ huynh")) and "Ghi nhận tương tác mới" in ct and "Xem chi tiết điểm" in ct)
-print("     Ghi chú UAT_36: đánh giá thật cần một người dùng chưa từng dùng hệ thống tự làm 3 tác vụ (khóa luận Bảng 3.51).")
+print("     Ghi chú UAT_36: đánh giá thật cần một người dùng chưa từng dùng hệ thống tự làm 3 tác vụ (khóa luận Bảng 3.54).")
 
 # ===================================================================================================
 dat = sum(1 for _, d in ket_qua if d)

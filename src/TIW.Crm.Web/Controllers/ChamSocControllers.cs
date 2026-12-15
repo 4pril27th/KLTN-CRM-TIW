@@ -7,7 +7,7 @@ using TIW.Crm.Web.Infrastructure;
 
 namespace TIW.Crm.Web.Controllers;
 
-/// <summary>UC_14 Quản lý yêu cầu hỗ trợ (Hình 3.26).</summary>
+/// <summary>UC_14 Quản lý yêu cầu hỗ trợ (Hình 3.28).</summary>
 [Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
 public class YeuCauController(YeuCauService yeuCau, IClock clock) : CrmController
 {
@@ -74,7 +74,7 @@ public class YeuCauController(YeuCauService yeuCau, IClock clock) : CrmControlle
     }
 }
 
-/// <summary>UC_06 Quản lý chương trình tri ân (BGD/QLCS) và thực hiện tri ân (CSKH, Hình 3.27).</summary>
+/// <summary>UC_06 Quản lý chương trình tri ân (BGD/QLCS) và thực hiện tri ân (CSKH, Hình 3.32).</summary>
 [Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
 public class TriAnController(TriAnService triAn) : CrmController
 {

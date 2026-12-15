@@ -56,7 +56,7 @@ public static class KhachHangRules
     public static int CapHang(string hang) => hang switch { "VIP" => 3, "Thân thiết" => 2, _ => 1 };
 }
 
-/// <summary>Tính các cột dẫn xuất của ChiTietLead (Bảng 3.19) - khớp công thức trong notebook huấn luyện.</summary>
+/// <summary>Tính các cột dẫn xuất của ChiTietLead (Bảng 3.21) - khớp công thức trong notebook huấn luyện.</summary>
 public static class LeadFeatureCalculator
 {
     /// <summary>Tuổi dùng làm đặc trưng: floor(số ngày / 365,25) như notebook (Phần 3.1).</summary>

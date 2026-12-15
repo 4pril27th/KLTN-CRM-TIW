@@ -35,7 +35,7 @@
         <div class="card-head"><div><h2>Lead ưu tiên liên hệ hôm nay (@Model.UuTien.Count)</h2>
             <div class="muted small">Toàn bộ lead chưa được chăm sóc hôm nay, chờ lâu nhất đứng trước; cùng số ngày thì xếp theo điểm dự đoán.</div></div>
             <a href="/Lead">Xem tất cả lead</a></div>
-        <div class="table-wrap scroll-y"><table class="table">
+        <div class="table-wrap scroll-y"><table class="table table-uutien">
             <thead><tr><th>Lead</th><th>Chưa liên hệ</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>
             <tbody>
             @foreach (var l in Model.UuTien)
@@ -52,7 +52,7 @@
                     }
                     else
                     {
-                        <td class="nowrap">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)<div class="lead-sub">@l.KetQuaCuoi</div></td>
+                        <td><div class="nowrap">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</div><div class="lead-sub">@l.KetQuaCuoi</div></td>
                     }
                     <td><a class="btn-call" href="/Lead?chon=@l.MaLead&ghiNhan=1">Gọi</a></td>
                 </tr>

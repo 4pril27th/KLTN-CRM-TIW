@@ -1,6 +1,6 @@
 namespace TIW.Crm.Data.Entities;
 
-/// <summary>Bảng 3.17 - Lead (khách hàng tiềm năng). Bảng trung tâm của phân hệ tuyển sinh.</summary>
+/// <summary>Bảng 3.19 - Lead (khách hàng tiềm năng). Bảng trung tâm của phân hệ tuyển sinh.</summary>
 public class Lead
 {
     public string MaLead { get; set; } = "";
@@ -35,7 +35,7 @@ public class Lead
     public ICollection<LichSuChamSoc> LichSuChamSocs { get; set; } = new List<LichSuChamSoc>();
 }
 
-/// <summary>Bảng 3.18 - ChiTietLead: hồ sơ nhu cầu học + bộ đặc trưng đầu vào của mô hình (quan hệ 1 - 1 với Lead).</summary>
+/// <summary>Bảng 3.20 - ChiTietLead: hồ sơ nhu cầu học + bộ đặc trưng đầu vào của mô hình (quan hệ 1 - 1 với Lead).</summary>
 public class ChiTietLead
 {
     public string MaLead { get; set; } = "";
@@ -57,7 +57,7 @@ public class ChiTietLead
     public Lead? Lead { get; set; }
 }
 
-/// <summary>Bảng 3.20 - LichSuChamSoc: nhật ký tương tác của tư vấn viên với lead (chỉ thêm, không sửa/xóa).</summary>
+/// <summary>Bảng 3.22 - LichSuChamSoc: nhật ký tương tác của tư vấn viên với lead (chỉ thêm, không sửa/xóa).</summary>
 public class LichSuChamSoc
 {
     public string MaLichSuChamSoc { get; set; } = "";

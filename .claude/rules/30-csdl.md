@@ -33,7 +33,7 @@ Khóa chính là `VARCHAR(10)`, sinh bằng SEQUENCE (ví dụ `LD00001`). Khóa
 - `NguoiDung.TrangThai`: Đang hoạt động hoặc Đã khóa.
 - Chỉ mục: `(MaLead, NgayTuongTac)`, `(MaYeuCau, NgayXuLy)`, `(MaKhachHang, NgayThucHien)`.
 
-## Cột dẫn xuất của ChiTietLead (Bảng 3.19)
+## Cột dẫn xuất của ChiTietLead (Bảng 3.21)
 Các cột này do lớp Business tính, người dùng **không nhập**:
 
 | Cột | Cách tính |

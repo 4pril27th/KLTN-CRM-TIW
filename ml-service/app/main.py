@@ -1,6 +1,6 @@
 """Dịch vụ dự đoán tỉ lệ chuyển đổi lead (mục 3.4.7 khóa luận) - FastAPI.
 
-Endpoint chính:  POST /predict   (Bảng 3.42)
+Endpoint chính:  POST /predict   (Bảng 3.45)
 Phụ trợ:         POST /explain   (đóng góp của từng đặc trưng vào điểm của một lead - chỉ với mô hình tuyến tính)
                  GET  /model-info, GET /health
 

@@ -8,7 +8,7 @@ using TIW.Crm.Data.Entities;
 
 namespace TIW.Crm.Business.Prediction;
 
-/// <summary>Bản ghi đặc trưng gửi sang dịch vụ dự đoán (12 đặc trưng gốc - Bảng 3.42).</summary>
+/// <summary>Bản ghi đặc trưng gửi sang dịch vụ dự đoán (12 đặc trưng gốc - Bảng 3.45).</summary>
 public sealed class LeadFeatureDto
 {
     public string MaLead { get; set; } = "";

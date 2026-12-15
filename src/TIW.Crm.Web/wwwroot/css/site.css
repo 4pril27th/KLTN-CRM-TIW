@@ -1,4 +1,4 @@
-/* TIW CRM - giao diện theo thiết kế Figma của khóa luận (Hình 3.21 - 3.27) */
+/* TIW CRM - giao diện theo thiết kế Figma của khóa luận (Hình 3.21 - 3.37) */
 :root {
   --sidebar: #0f2b30; --sidebar-2: #1a3f45; --sidebar-text: #b8c9cc; --sidebar-muted: #6f8d92;
   --brand: #0e6b63; --brand-600: #0a564f; --brand-50: #e7f2f0; --brand-100: #cfe6e2;
@@ -150,9 +150,11 @@ h1 { font-size: 22px; } h2 { font-size: 17px; } h3 { font-size: 15px; }
 .badge-vip { background: #fff3cd; color: #8a5a00; border-color: #f2d27a; }
 .score { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .score .pct { font-weight: 600; min-width: 38px; }
-.score .track { width: 64px; height: 6px; border-radius: 999px; background: #e9ecef; overflow: hidden; }
-.score .fill { height: 100%; border-radius: 999px; background: var(--brand); }
+.score .track { display: block; width: 64px; height: 6px; border-radius: 999px; background: #e9ecef; overflow: hidden; }
+.score .fill { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
 .score .fill.tb { background: var(--accent); } .score .fill.thap { background: var(--low); }
+/* Bảng ưu tiên liên hệ (Tổng quan TVV): thanh điểm ngắn hơn để cột "Gọi" không bị tràn */
+.table-uutien .score .track { width: 40px; }
 .warn-text { color: var(--danger); font-weight: 500; }
 
 /* ---------------- nút, form ---------------- */

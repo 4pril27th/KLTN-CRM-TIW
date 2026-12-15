@@ -41,7 +41,7 @@
 - **Khả năng truy vết:** lưu thời điểm tạo và cập nhật của bản ghi lead và khách hàng.
   - Các bảng nhật ký `LichSuChamSoc`, `LichSuXuLyYeuCau`, `LichSuTriAn` chỉ được thêm bản ghi mới.
 
-## Môi trường triển khai (Bảng 3.43)
+## Môi trường triển khai (Bảng 3.46)
 | Thành phần | Công nghệ | Địa chỉ local |
 |---|---|---|
 | Ứng dụng web CRM | ASP.NET Core 9 | http://localhost:5080 |
