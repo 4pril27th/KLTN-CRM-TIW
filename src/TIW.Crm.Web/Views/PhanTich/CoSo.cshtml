@@ -27,7 +27,7 @@
 </div>
 <div class="kpis kpis-5">
     @Ui.Kpi("Lead mới", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi, $"{Model.LeadDangXuLy} lead đang xử lý")
-    @Ui.Kpi("Chuyển đổi", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Tỷ lệ chốt thành công {Fmt.So(Model.TyLe.KyNay)}%")
+    @Ui.Kpi("Chuyển đổi", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Tỷ lệ chốt thành công {Fmt.Pt(Model.TyLe.KyNay)}%")
     @Ui.Kpi("Doanh thu", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu, $"{Model.SoKhoaBan} khóa học bán được", noiBat: true)
     @Ui.Kpi("Học viên đang học", Model.HocVienDangHoc.ToString(), null, $"{Model.KhoaHoc.Sum(k => k.LopSap)} lớp sắp khai giảng")
     @Ui.Kpi("Yêu cầu hỗ trợ đang mở", Model.YeuCauMo.ToString(), null, Model.YeuCauQuaHan > 0 ? $"{Model.YeuCauQuaHan} yêu cầu quá 3 ngày" : "Không có yêu cầu quá hạn")
@@ -46,7 +46,7 @@
         {
             <tr><td class="strong">@t.HoTen @if (t.TrangThai != TrangThaiNguoiDung.HoatDong) { <span class="badge badge-danger">@t.TrangThai</span> }</td>
                 <td class="right">@t.DangPhuTrach</td><td class="right">@t.LeadMoi</td><td class="right">@t.TuongTac</td><td class="right">@t.Chot</td>
-                <td class="right">@t.ChuyenDoi</td><td class="right">@Fmt.So(t.TyLe)%</td><td class="right @(t.QuaHan > 0 ? "warn-text" : "")">@t.QuaHan</td><td class="right">@Fmt.Tien(t.DoanhThu)</td></tr>
+                <td class="right">@t.ChuyenDoi</td><td class="right">@Fmt.Pt(t.TyLe)%</td><td class="right @(t.QuaHan > 0 ? "warn-text" : "")">@t.QuaHan</td><td class="right">@Fmt.Tien(t.DoanhThu)</td></tr>
         }
         @if (Model.TuVan.Count == 0) { <tr><td colspan="9" class="empty">Chưa có tư vấn viên.</td></tr> }
         else
@@ -54,7 +54,7 @@
             var ch = Model.TuVan.Sum(t => t.Chot); var cd = Model.TuVan.Sum(t => t.ChuyenDoi);
             <tr class="strong"><td>Tổng cộng</td><td class="right">@Model.TuVan.Sum(t => t.DangPhuTrach)</td><td class="right">@Model.TuVan.Sum(t => t.LeadMoi)</td>
                 <td class="right">@Model.TuVan.Sum(t => t.TuongTac)</td><td class="right">@ch</td><td class="right">@cd</td>
-                <td class="right">@Fmt.So(ch == 0 ? 0 : Math.Round(100m * cd / ch, 1))%</td><td class="right">@Model.TuVan.Sum(t => t.QuaHan)</td><td class="right">@Fmt.Tien(Model.TuVan.Sum(t => t.DoanhThu))</td></tr>
+                <td class="right">@Fmt.Pt(ch == 0 ? 0 : Math.Round(100m * cd / ch, 1))%</td><td class="right">@Model.TuVan.Sum(t => t.QuaHan)</td><td class="right">@Fmt.Tien(Model.TuVan.Sum(t => t.DoanhThu))</td></tr>
         }
         </tbody>
     </table></div>
@@ -93,6 +93,6 @@
     <div class="card card-pad">
         <h3 class="mb-8">Hiệu quả theo nguồn lead</h3>
         <p class="muted small" style="margin-top:0">Lead chốt trong @PhanTichService.SoThangXuHuong tháng gần nhất.</p>
-        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.So(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.Pt(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
     </div>
 </div>

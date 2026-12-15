@@ -14,7 +14,7 @@
 </div>
 <div class="kpis kpis-5">
     @Ui.Kpi("Lead mới", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi)
-    @Ui.Kpi("Chuyển đổi", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Tỷ lệ chốt thành công {Fmt.So(Model.TyLe.KyNay)}%")
+    @Ui.Kpi("Chuyển đổi", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Tỷ lệ chốt thành công {Fmt.Pt(Model.TyLe.KyNay)}%")
     @Ui.Kpi("Doanh thu", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu, noiBat: true)
     @Ui.Kpi("Học viên đang học", Model.HocVienDangHoc.ToString(), null, $"{Model.KhachHang} khách hàng trong hệ thống")
     @Ui.Kpi("Nhân sự đang hoạt động", Model.NhanSu.ToString(), null, $"{Model.CoSo.Count} cơ sở")
@@ -32,12 +32,12 @@
         @foreach (var c in Model.CoSo)
         {
             <tr><td><div class="strong">@c.Ten</div><div class="lead-sub">@c.DiaChi</div></td><td class="right">@c.NhanSu</td><td class="right">@c.LeadMoi</td>
-                <td class="right">@c.ChuyenDoi</td><td class="right">@Fmt.So(c.TyLe)%</td><td class="right">@Fmt.Tien(c.DoanhThu)</td><td class="right">@c.HocVienDangHoc</td>
+                <td class="right">@c.ChuyenDoi</td><td class="right">@Fmt.Pt(c.TyLe)%</td><td class="right">@Fmt.Tien(c.DoanhThu)</td><td class="right">@c.HocVienDangHoc</td>
                 <td class="right">@c.YeuCauMo</td><td class="right">@c.LopSap</td>
                 <td class="right">@if (c.LeadMoi + c.HocVienDangHoc + c.NhanSu > 0 && c.Ma != "CS00") { <a class="btn btn-sm btn-outline" href="/PhanTich/CoSo/@c.Ma?thang=@ky.Thang&nam=@ky.Nam">Chi tiết</a> }</td></tr>
         }
         <tr class="strong"><td>Tổng cộng</td><td class="right">@Model.CoSo.Sum(c => c.NhanSu)</td><td class="right">@Model.CoSo.Sum(c => c.LeadMoi)</td><td class="right">@Model.CoSo.Sum(c => c.ChuyenDoi)</td>
-            <td class="right">@Fmt.So(Model.TyLe.KyNay)%</td><td class="right">@Fmt.Tien(Model.CoSo.Sum(c => c.DoanhThu))</td><td class="right">@Model.CoSo.Sum(c => c.HocVienDangHoc)</td>
+            <td class="right">@Fmt.Pt(Model.TyLe.KyNay)%</td><td class="right">@Fmt.Tien(Model.CoSo.Sum(c => c.DoanhThu))</td><td class="right">@Model.CoSo.Sum(c => c.HocVienDangHoc)</td>
             <td class="right">@Model.CoSo.Sum(c => c.YeuCauMo)</td><td class="right">@Model.CoSo.Sum(c => c.LopSap)</td><td></td></tr>
         </tbody>
     </table></div>
@@ -59,6 +59,6 @@
     <div class="card card-pad">
         <h3 class="mb-8">Hiệu quả theo nguồn lead</h3>
         <p class="muted small" style="margin-top:0">Lead chốt trong @PhanTichService.SoThangXuHuong tháng gần nhất, toàn công ty.</p>
-        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.So(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.Pt(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
     </div>
 </div>

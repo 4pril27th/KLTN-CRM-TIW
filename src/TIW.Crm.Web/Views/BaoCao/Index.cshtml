@@ -6,6 +6,8 @@
     var u = User.ToScope();
     var ngayLap = Clock.Now;
     string So(decimal v) => Fmt.So(v);
+    string Pt(decimal v) => Fmt.Pt(v);
+    string Gt(DongSo d, decimal v) => d.PhanTram ? Fmt.Pt(v) : Fmt.So(v);
     var tenMau = loai switch { "bc02" => "BC-02", "bc03" => "BC-03", "bc04" => "BC-04", "bc05" => "BC-05", "bc06" => "BC-06", _ => "BC-01" };
 }
 <div class="page-head no-print">
@@ -77,11 +79,11 @@ else
             <tr><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td></tr></thead>
         <tbody>
             <tr class="sec"><td colspan="4">I. TIẾP NHẬN LEAD</td></tr>
-            @foreach (var d in b1.TiepNhan) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b1.TiepNhan) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">II. TRẠNG THÁI XỬ LÝ HIỆN TẠI</td></tr>
-            @foreach (var d in b1.TrangThai) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b1.TrangThai) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">III. CHỈ SỐ HIỆU QUẢ</td></tr>
-            @foreach (var d in b1.HieuQua) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b1.HieuQua) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
         </tbody>
     </table>
     Sign();
@@ -99,9 +101,9 @@ else if (Model is BaoCao02 b2)
         <tbody>
         @foreach (var d in b2.Dong)
         {
-            <tr><td class="c">@d.Stt</td><td>@d.HoTen</td><td class="n">@d.LeadDuocPhan</td><td class="n">@d.SoLanTuongTac</td><td class="n">@d.DaChuyenDoi</td><td class="n">@So(d.TyLe)</td><td class="n">@So(d.TyLeKyTruoc)</td><td class="n">@d.QuaHan</td></tr>
+            <tr><td class="c">@d.Stt</td><td>@d.HoTen</td><td class="n">@d.LeadDuocPhan</td><td class="n">@d.SoLanTuongTac</td><td class="n">@d.DaChuyenDoi</td><td class="n">@Pt(d.TyLe)</td><td class="n">@Pt(d.TyLeKyTruoc)</td><td class="n">@d.QuaHan</td></tr>
         }
-        <tr class="b"><td colspan="2">TỔNG CỘNG</td><td class="n">@b2.Tong.LeadDuocPhan</td><td class="n">@b2.Tong.SoLanTuongTac</td><td class="n">@b2.Tong.DaChuyenDoi</td><td class="n">@So(b2.Tong.TyLe)</td><td class="n">@So(b2.Tong.TyLeKyTruoc)</td><td class="n">@b2.Tong.QuaHan</td></tr>
+        <tr class="b"><td colspan="2">TỔNG CỘNG</td><td class="n">@b2.Tong.LeadDuocPhan</td><td class="n">@b2.Tong.SoLanTuongTac</td><td class="n">@b2.Tong.DaChuyenDoi</td><td class="n">@Pt(b2.Tong.TyLe)</td><td class="n">@Pt(b2.Tong.TyLeKyTruoc)</td><td class="n">@b2.Tong.QuaHan</td></tr>
         </tbody>
     </table>
     Sign();
@@ -118,8 +120,8 @@ else if (Model is BaoCao03 b3)
             <tr><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td><td class="c">5</td></tr></thead>
         <tbody>
             <tr class="sec"><td colspan="5">I. PHÂN BỔ LEAD THEO MỨC ĐIỂM DỰ ĐOÁN</td></tr>
-            @foreach (var d in b3.PhanBo) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@d.SoLead</td><td class="n">@d.DaChuyenDoi</td><td class="n">@(d.TyLeThucTe is { } t ? So(t) : "—")</td></tr> }
-            <tr class="b"><td>@b3.Tong.Ten</td><td class="c">100</td><td class="n">@b3.Tong.SoLead</td><td class="n">@b3.Tong.DaChuyenDoi</td><td class="n">@(b3.Tong.TyLeThucTe is { } tt ? So(tt) : "—")</td></tr>
+            @foreach (var d in b3.PhanBo) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@d.SoLead</td><td class="n">@d.DaChuyenDoi</td><td class="n">@(d.TyLeThucTe is { } t ? Pt(t) : "—")</td></tr> }
+            <tr class="b"><td>@b3.Tong.Ten</td><td class="c">100</td><td class="n">@b3.Tong.SoLead</td><td class="n">@b3.Tong.DaChuyenDoi</td><td class="n">@(b3.Tong.TyLeThucTe is { } tt ? Pt(tt) : "—")</td></tr>
             <tr class="sec"><td colspan="5">II. LEAD MỨC CAO CẦN THEO DÕI</td></tr>
             <tr><td>1. Đang tư vấn hoặc đã hẹn test</td><td class="c"><b>210</b></td><td class="n">@b3.CaoDangTheoDoi</td><td></td><td></td></tr>
             <tr><td>2. Đã rời bỏ</td><td class="c"><b>220</b></td><td class="n">@b3.CaoRoiBo</td><td></td><td></td></tr>
@@ -144,11 +146,11 @@ else if (Model is BaoCao04 b4)
             <tr><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td></tr></thead>
         <tbody>
             <tr class="sec"><td colspan="4">I. DOANH THU THEO KHÓA HỌC</td></tr>
-            @foreach (var d in b4.TheoKhoaHoc) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b4.TheoKhoaHoc) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">II. DOANH THU THEO TÌNH TRẠNG THANH TOÁN</td></tr>
-            @foreach (var d in b4.TheoThanhToan) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b4.TheoThanhToan) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">III. CHỈ TIÊU KHÁC</td></tr>
-            @foreach (var d in b4.ChiTieuKhac) { <tr class="@(d.Dam ? "b" : "")"><td style="white-space:pre">@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b4.ChiTieuKhac) { <tr class="@(d.Dam ? "b" : "")"><td style="white-space:pre">@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
         </tbody>
     </table>
     Sign("Kế toán trưởng");
@@ -166,9 +168,9 @@ else if (Model is BaoCao05 b5)
         <tbody>
         @foreach (var d in b5.Dong)
         {
-            <tr><td class="c">@d.Stt</td><td>@d.TenCoSo</td><td class="n">@So(d.LeadTiepNhan)</td><td class="n">@So(d.DaChuyenDoi)</td><td class="n">@So(d.TyLe)</td><td class="n">@So(d.LuotGhiDanh)</td><td class="n">@So(d.DoanhThu)</td><td class="n">@So(d.DoanhThuKyTruoc)</td><td class="n">@(d.TangGiam is { } tg ? (tg > 0 ? "+" : "") + So(tg) : "—")</td><td class="n">@So(d.TyTrong)</td><td class="n">@So(d.HocVienDangHoc)</td></tr>
+            <tr><td class="c">@d.Stt</td><td>@d.TenCoSo</td><td class="n">@So(d.LeadTiepNhan)</td><td class="n">@So(d.DaChuyenDoi)</td><td class="n">@Pt(d.TyLe)</td><td class="n">@So(d.LuotGhiDanh)</td><td class="n">@So(d.DoanhThu)</td><td class="n">@So(d.DoanhThuKyTruoc)</td><td class="n">@(d.TangGiam is { } tg ? (tg > 0 ? "+" : "") + Pt(tg) : "—")</td><td class="n">@Pt(d.TyTrong)</td><td class="n">@So(d.HocVienDangHoc)</td></tr>
         }
-        <tr class="b"><td colspan="2">TỔNG CỘNG</td><td class="n">@So(b5.Tong.LeadTiepNhan)</td><td class="n">@So(b5.Tong.DaChuyenDoi)</td><td class="n">@So(b5.Tong.TyLe)</td><td class="n">@So(b5.Tong.LuotGhiDanh)</td><td class="n">@So(b5.Tong.DoanhThu)</td><td class="n">@So(b5.Tong.DoanhThuKyTruoc)</td><td class="n">@(b5.Tong.TangGiam is { } t5 ? (t5 > 0 ? "+" : "") + So(t5) : "—")</td><td class="n">@So(b5.Tong.TyTrong)</td><td class="n">@So(b5.Tong.HocVienDangHoc)</td></tr>
+        <tr class="b"><td colspan="2">TỔNG CỘNG</td><td class="n">@So(b5.Tong.LeadTiepNhan)</td><td class="n">@So(b5.Tong.DaChuyenDoi)</td><td class="n">@Pt(b5.Tong.TyLe)</td><td class="n">@So(b5.Tong.LuotGhiDanh)</td><td class="n">@So(b5.Tong.DoanhThu)</td><td class="n">@So(b5.Tong.DoanhThuKyTruoc)</td><td class="n">@(b5.Tong.TangGiam is { } t5 ? (t5 > 0 ? "+" : "") + Pt(t5) : "—")</td><td class="n">@Pt(b5.Tong.TyTrong)</td><td class="n">@So(b5.Tong.HocVienDangHoc)</td></tr>
         </tbody>
     </table>
     Sign("Kế toán trưởng");
@@ -185,13 +187,13 @@ else if (Model is BaoCao06 b6)
             <tr><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">4</td></tr></thead>
         <tbody>
             <tr class="sec"><td colspan="4">I. YÊU CẦU HỖ TRỢ TIẾP NHẬN TRONG KỲ (THEO TRẠNG THÁI HIỆN TẠI)</td></tr>
-            @foreach (var d in b6.YeuCau) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b6.YeuCau) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">II. KẾT QUẢ XỬ LÝ YÊU CẦU</td></tr>
-            @foreach (var d in b6.XuLy) { <tr><td style="white-space:pre">@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b6.XuLy) { <tr><td style="white-space:pre">@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">III. HOẠT ĐỘNG TRI ÂN ĐÃ THỰC HIỆN</td></tr>
-            @foreach (var d in b6.TriAn) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b6.TriAn) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">IV. KHÁCH HÀNG</td></tr>
-            @foreach (var d in b6.KhachHang) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@So(d.KyNay)</td><td class="n">@So(d.KyTruoc)</td></tr> }
+            @foreach (var d in b6.KhachHang) { <tr><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
         </tbody>
     </table>
     Sign("Trưởng bộ phận CSKH");

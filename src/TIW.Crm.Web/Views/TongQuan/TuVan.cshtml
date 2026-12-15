@@ -28,7 +28,7 @@
     <div class="kpi"><div class="lbl">Lead có điểm dự đoán cao</div><div class="val">@(khaDung ? Model.DiemCao.ToString() : "—")</div>
         <div class="sub">Xác suất chuyển đổi từ @Fmt.PhanTram(o.NguongCao) trở lên</div></div>
     <div class="kpi"><div class="lbl">Chuyển đổi tháng @now.Month</div><div class="val">@Model.ChuyenDoiThang <small>/ @Model.LeadThang lead đã chốt</small></div>
-        <div class="sub">Tỷ lệ chốt thành công @Fmt.So(Model.TyLeThang)%</div></div>
+        <div class="sub">Tỷ lệ chốt thành công @Fmt.Pt(Model.TyLeThang)%</div></div>
 </div>
 <div class="grid-2">
     <div class="card">

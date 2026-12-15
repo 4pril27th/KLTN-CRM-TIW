@@ -31,7 +31,7 @@ public static class Ui
         if (ss?.ThayDoi is { } d)
         {
             var lop = d == 0 ? "flat" : (d > 0) == tangLaTot ? "up" : "down";
-            dong = $"<div class='sub'><span class='delta {lop}'>{(d > 0 ? "▲ " : d < 0 ? "▼ " : "")}{Fmt.So(Math.Abs(d))}%</span> so với tháng trước</div>";
+            dong = $"<div class='sub'><span class='delta {lop}'>{(d > 0 ? "▲ " : d < 0 ? "▼ " : "")}{Fmt.Pt(Math.Abs(d))}%</span> so với tháng trước</div>";
         }
         else if (ss != null)
             dong = $"<div class='sub'>{(ss.KyNay > 0 ? "Tháng trước chưa phát sinh" : "Chưa phát sinh trong tháng")}</div>";

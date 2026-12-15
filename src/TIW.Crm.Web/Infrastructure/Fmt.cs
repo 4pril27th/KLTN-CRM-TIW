@@ -16,6 +16,8 @@ public static class Fmt
     public static string Iso(DateTime? d) => d?.ToString("yyyy-MM-dd") ?? "";
     public static string Tien(decimal v) => v.ToString("#,##0", Vi) + "đ";
     public static string So(decimal v, int le = 1) => v.ToString(le == 0 ? "#,##0" : "#,##0." + new string('#', le), Vi);
+    /// <summary>Phần trăm luôn có 1 chữ số thập phân (ví dụ 25,0).</summary>
+    public static string Pt(decimal v) => v.ToString("#,##0.0", Vi);
     public static string Band(decimal? b) => b?.ToString("0.0", CultureInfo.InvariantCulture) ?? "Chưa có";
     public static string PhanTram(decimal? d) => d is null ? "—" : $"{Math.Round(d.Value * 100):0}%";
 

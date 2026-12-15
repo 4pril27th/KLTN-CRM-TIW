@@ -15,8 +15,8 @@
     @Ui.Kpi("Lead mới nhận", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi)
     @Ui.Kpi("Lượt tương tác", Fmt.So(Model.TuongTac.KyNay, 0), Model.TuongTac, $"Đang phụ trách {Model.DangXuLy} lead")
     @Ui.Kpi("Chuyển đổi thành công", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Trên {Model.Chot} lead chốt trong tháng", noiBat: true)
-    @Ui.Kpi("Tỷ lệ chốt thành công", Fmt.So(Model.TyLe.KyNay) + "%", Model.TyLe,
-        $"Trung bình cơ sở {Fmt.So(Model.TyLeCoSo)}% ({(chenhCoSo >= 0 ? "cao hơn" : "thấp hơn")} {Fmt.So(Math.Abs(chenhCoSo))} điểm)")
+    @Ui.Kpi("Tỷ lệ chốt thành công", Fmt.Pt(Model.TyLe.KyNay) + "%", Model.TyLe,
+        $"Trung bình cơ sở {Fmt.Pt(Model.TyLeCoSo)}% ({(chenhCoSo >= 0 ? "cao hơn" : "thấp hơn")} {Fmt.So(Math.Abs(chenhCoSo))} điểm)")
     @Ui.Kpi("Doanh thu mang về", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu,
         Model.SoNgayChuyenDoiTb is { } d ? $"Trung bình {Fmt.So((decimal)d)} ngày từ lúc tạo lead đến khi chuyển đổi" : null)
 </div>
@@ -50,6 +50,6 @@
     <div class="card card-pad">
         <h3 class="mb-8">Hiệu quả theo nguồn lead</h3>
         <p class="muted small" style="margin-top:0">Lead chốt trong @PhanTichService.SoThangXuHuong tháng gần nhất và tỷ lệ chuyển đổi của từng nguồn.</p>
-        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.So(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.Pt(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
     </div>
 </div>

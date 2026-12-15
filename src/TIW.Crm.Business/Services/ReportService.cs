@@ -13,7 +13,7 @@ public sealed record KyBaoCao(int Thang, int Nam)
     public string Ten => $"Tháng {Thang}/{Nam}";
 }
 
-public sealed record DongSo(string Ten, string MaSo, decimal KyNay, decimal KyTruoc, bool Dam = false);
+public sealed record DongSo(string Ten, string MaSo, decimal KyNay, decimal KyTruoc, bool Dam = false, bool PhanTram = false);
 public sealed record BaoCao01(KyBaoCao Ky, string TenDonVi, List<DongSo> TiepNhan, List<DongSo> TrangThai, List<DongSo> HieuQua, DateTime NgayLap);
 public sealed record DongTuVan(int Stt, string MaNguoiDung, string HoTen, int LeadDuocPhan, int SoLanTuongTac, int DaChuyenDoi, decimal TyLe, decimal TyLeKyTruoc, int QuaHan);
 public sealed record BaoCao02(KyBaoCao Ky, string TenDonVi, List<DongTuVan> Dong, DongTuVan Tong, int SoNgayQuaHan, DateTime NgayLap);
@@ -77,7 +77,7 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
         static decimal TyLe(int x, int n) => n == 0 ? 0 : Math.Round(100m * x / n, 1);
         var hieuQua = new List<DongSo>
         {
-            new("1. Tỷ lệ chuyển đổi (%) (310 = 240 / 100 x 100)", "310", TyLe(a.TT.GetValueOrDefault(TrangThaiLead.DaChuyenDoi), a.Tong), TyLe(b.TT.GetValueOrDefault(TrangThaiLead.DaChuyenDoi), b.Tong)),
+            new("1. Tỷ lệ chuyển đổi (%) (310 = 240 / 100 x 100)", "310", TyLe(a.TT.GetValueOrDefault(TrangThaiLead.DaChuyenDoi), a.Tong), TyLe(b.TT.GetValueOrDefault(TrangThaiLead.DaChuyenDoi), b.Tong), PhanTram: true),
             new("2. Số lần tương tác trung bình trên mỗi lead", "320", a.Tong == 0 ? 0 : Math.Round((decimal)a.TuongTac / a.Tong, 1), b.Tong == 0 ? 0 : Math.Round((decimal)b.TuongTac / b.Tong, 1)),
         };
         return new BaoCao01(ky, await TenDonViAsync(u, maCoSo, ct), tiepNhan, trangThai, hieuQua, clock.Now);
@@ -177,7 +177,7 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
             new("   - Học viên cũ học tiếp, chuyển lớp", "312", a.Count(g => !g.LanDau), b.Count(g => !g.LanDau)),
             new("2. Doanh thu bình quân một lượt ghi danh (320 = 100 / 310)", "320",
                 a.Count == 0 ? 0 : Math.Round(a.Sum(g => g.DonGia) / a.Count), b.Count == 0 ? 0 : Math.Round(b.Sum(g => g.DonGia) / b.Count)),
-            new("3. Tỷ lệ doanh thu đã thanh toán đủ (%) (330 = 210 / 100 x 100)", "330", TyLe(theoTt[0].KyNay, theoKhoa[^1].KyNay), TyLe(theoTt[0].KyTruoc, theoKhoa[^1].KyTruoc)),
+            new("3. Tỷ lệ doanh thu đã thanh toán đủ (%) (330 = 210 / 100 x 100)", "330", TyLe(theoTt[0].KyNay, theoKhoa[^1].KyNay), TyLe(theoTt[0].KyTruoc, theoKhoa[^1].KyTruoc), PhanTram: true),
         };
         return new BaoCao04(ky, await TenDonViAsync(u, maCoSo, ct), theoKhoa, theoTt, khac, clock.Now);
     }
@@ -231,7 +231,7 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
         var hoatDong = await db.HoatDongTriAns.AsNoTracking().OrderBy(h => h.MaHoatDong).ToListAsync(ct);
         bool Trong(DateTime d, KyBaoCao k) => d >= k.Tu && d < k.Den;
 
-        DongSo Dem(string ten, string ma, Func<KyBaoCao, decimal> f, bool dam = false) => new(ten, ma, f(ky), f(truoc), dam);
+        DongSo Dem(string ten, string ma, Func<KyBaoCao, decimal> f, bool dam = false, bool pt = false) => new(ten, ma, f(ky), f(truoc), dam, pt);
         var tiepNhan = new List<DongSo>
         {
             Dem("1. Đã giải quyết", "110", k => yc.Count(y => Trong(y.NgayTao, k) && y.TrangThai == TrangThaiYeuCau.DaGiaiQuyet)),
@@ -257,7 +257,7 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
         {
             Dem("1. Yêu cầu được giải quyết trong kỳ (theo ngày giải quyết)", "210", k => yc.Count(y => y.NgayGiaiQuyet is { } d && Trong(d, k))),
             Dem("2. Thời gian xử lý trung bình (ngày)", "220", SoNgayTb),
-            Dem($"3. Tỷ lệ giải quyết trong vòng {quaHan} ngày (%)", "230", DungHan),
+            Dem($"3. Tỷ lệ giải quyết trong vòng {quaHan} ngày (%)", "230", DungHan, pt: true),
             Dem("4. Yêu cầu chưa giải quyết tại cuối kỳ", "240", k => yc.Count(y => Ton(y.NgayTao, y.NgayGiaiQuyet, k))),
             Dem($"   - Trong đó: quá hạn từ {quaHan} ngày", "241", k => yc.Count(y => Ton(y.NgayTao, y.NgayGiaiQuyet, k) && (CuoiKy(k) - y.NgayTao).TotalDays >= quaHan)),
         };
