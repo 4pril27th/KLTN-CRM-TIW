@@ -20,7 +20,7 @@
     <div class="stack">
         @if (u.LaCSKH)
         {
-            <form method="post" asp-antiforgery="true" action="/KhachHang/Sua/@Model.MaKhachHang" class="card">
+            <form method="post" asp-antiforgery="true" action="/KhachHang/Sua/@Model.MaKhachHang" class="card" data-confirm="Lưu thay đổi thông tin khách hàng @Model.HoTen (@Model.MaKhachHang)?" data-confirm-title="Cập nhật khách hàng" data-confirm-ok="Lưu thay đổi">
                 <div class="form-section"><h3 class="mb-16">Thông tin khách hàng</h3>
                     <div class="form-grid">
                         <div class="field"><label>Họ tên</label><input type="text" name="HoTen" value="@Model.HoTen" maxlength="30" required /></div>
@@ -69,7 +69,7 @@
 @if (u.LaCSKH)
 {
     <dialog id="dlgTriAn">
-        <form method="post" asp-antiforgery="true" action="/TriAn/GhiNhan">
+        <form method="post" asp-antiforgery="true" action="/TriAn/GhiNhan" data-confirm="Ghi nhận hoạt động tri ân cho khách hàng @Model.HoTen?" data-confirm-title="Ghi nhận tri ân" data-confirm-ok="Ghi nhận" data-confirm-note="Nhật ký tri ân chỉ được thêm, không sửa hay xóa sau khi lưu.">
             <input type="hidden" name="maKhachHang" value="@Model.MaKhachHang" />
             <div class="dlg-head"><h2>Ghi nhận tri ân · @Model.HoTen</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body">
@@ -82,7 +82,7 @@
         </form>
     </dialog>
     <dialog id="dlgYeuCau">
-        <form method="post" asp-antiforgery="true" action="/YeuCau/Tao">
+        <form method="post" asp-antiforgery="true" action="/YeuCau/Tao" data-confirm="Ghi nhận yêu cầu hỗ trợ mới của khách hàng @Model.HoTen?" data-confirm-title="Ghi nhận yêu cầu hỗ trợ" data-confirm-ok="Lưu yêu cầu" data-confirm-note="Bạn sẽ là người phụ trách yêu cầu này, trạng thái ban đầu là “Mới”.">
             <input type="hidden" name="maKhachHang" value="@Model.MaKhachHang" />
             <div class="dlg-head"><h2>Ghi nhận yêu cầu hỗ trợ</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body"><div class="field"><label>Nội dung thắc mắc / khiếu nại <span class="req">*</span></label><textarea name="noiDung" required></textarea></div></div>

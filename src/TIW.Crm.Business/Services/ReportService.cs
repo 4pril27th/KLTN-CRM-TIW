@@ -20,10 +20,27 @@ public sealed record BaoCao02(KyBaoCao Ky, string TenDonVi, List<DongTuVan> Dong
 public sealed record DongMucDiem(string Ten, string MaSo, int SoLead, int DaChuyenDoi, decimal? TyLeThucTe);
 public sealed record BaoCao03(KyBaoCao Ky, string TenDonVi, List<DongMucDiem> PhanBo, DongMucDiem Tong, int CaoDangTheoDoi, int CaoRoiBo,
     int CaoQuaHan, string? PhienBanModel, DateTime? CapNhatGanNhat, string LichCapNhat, decimal NguongCao, decimal NguongThap, DateTime NgayLap);
+public sealed record BaoCao04(KyBaoCao Ky, string TenDonVi, List<DongSo> TheoKhoaHoc, List<DongSo> TheoThanhToan, List<DongSo> ChiTieuKhac, DateTime NgayLap);
+public sealed record DongCoSoBaoCao(int Stt, string MaCoSo, string TenCoSo, int LeadTiepNhan, int DaChuyenDoi, decimal TyLe, int LuotGhiDanh,
+    decimal DoanhThu, decimal DoanhThuKyTruoc, decimal? TangGiam, decimal TyTrong, int HocVienDangHoc);
+public sealed record BaoCao05(KyBaoCao Ky, string TenDonVi, List<DongCoSoBaoCao> Dong, DongCoSoBaoCao Tong, DateTime NgayLap);
+public sealed record BaoCao06(KyBaoCao Ky, string TenDonVi, List<DongSo> YeuCau, List<DongSo> XuLy, List<DongSo> TriAn, List<DongSo> KhachHang,
+    int SoNgayQuaHan, DateTime NgayLap);
 
-/// <summary>Báo cáo - thống kê (mục 3.5.1.4): BC_01 tiếp nhận & chuyển đổi lead, BC_02 kết quả tư vấn viên, BC_03 dự đoán theo mức điểm.</summary>
+/// <summary>Báo cáo - thống kê (mục 3.5.1.4): BC_01 tiếp nhận & chuyển đổi lead, BC_02 kết quả tư vấn viên, BC_03 dự đoán theo mức điểm;
+/// bổ sung cho Ban Giám đốc: BC_04 doanh thu, BC_05 kết quả kinh doanh theo cơ sở, BC_06 chăm sóc khách hàng.</summary>
 public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoanOptions> du, IOptions<NghiepVuOptions> nv)
 {
+    private static decimal TyLe(decimal x, decimal n) => n == 0 ? 0 : Math.Round(100m * x / n, 1);
+
+    /// <summary>Cơ sở của báo cáo: Ban Giám đốc chọn (rỗng = toàn hệ thống), Quản lý cơ sở luôn là cơ sở của mình.</summary>
+    private static string? CoSoBaoCao(UserScope u, string? maCoSo)
+    {
+        if (!u.LaQuanLy) throw new KhongCoQuyenException();
+        var cs = u.LaBGD ? maCoSo : u.MaCoSo;
+        return string.IsNullOrEmpty(cs) ? null : cs;
+    }
+
     private IQueryable<Lead> Leads(UserScope u, string? maCoSo)
     {
         if (!u.LaQuanLy) throw new KhongCoQuyenException();
@@ -127,5 +144,132 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
         return new BaoCao03(ky, await TenDonViAsync(u, maCoSo, ct), phanBo, tong, dangXuLy.Count, cao.Count(r => r.TrangThai == TrangThaiLead.RoiBo),
             dangXuLy.Count(r => r.Cuoi == null || r.Cuoi < moc), model?.PhienBanModel, model?.NgayDuDoan,
             $"Mỗi ngày lúc {o.GioCapNhatHangNgay} và khi lead có thay đổi", o.NguongCao, o.NguongThap, clock.Now);
+    }
+
+    /// <summary>BC_04 - Doanh thu: học phí (đơn giá khóa học) của các lượt ghi danh trong kỳ, theo khóa học và tình trạng thanh toán.</summary>
+    public async Task<BaoCao04> BaoCao04Async(UserScope u, KyBaoCao ky, string? maCoSo, CancellationToken ct = default)
+    {
+        var cs = CoSoBaoCao(u, maCoSo);
+        var truoc = ky.Truoc;
+        var gd = await db.GhiDanhs.AsNoTracking()
+            .Where(g => g.NgayDangKy >= truoc.Tu && g.NgayDangKy < ky.Den && (cs == null || g.LopHoc!.MaCoSo == cs))
+            .Select(g => new
+            {
+                g.NgayDangKy, g.TrangThaiThanhToan, g.LopHoc!.MaKhoaHoc, g.LopHoc.KhoaHoc!.DonGia,
+                // ghi danh lần đầu của học viên (lượt chuyển đổi lead mới) hay học tiếp / chuyển lớp
+                LanDau = !db.GhiDanhs.Any(x => x.MaHocVien == g.MaHocVien
+                                              && (x.NgayDangKy < g.NgayDangKy || (x.NgayDangKy == g.NgayDangKy && string.Compare(x.MaGhiDanh, g.MaGhiDanh) < 0))),
+            }).ToListAsync(ct);
+        var a = gd.Where(g => g.NgayDangKy >= ky.Tu).ToList();
+        var b = gd.Where(g => g.NgayDangKy < ky.Tu).ToList();
+        var khoa = await db.KhoaHocs.AsNoTracking().OrderBy(k => k.MaKhoaHoc).ToListAsync(ct);
+        var theoKhoa = khoa.Select((k, i) => new DongSo($"{i + 1}. {k.TenKhoaHoc}", (110 + i * 10).ToString(),
+            a.Where(g => g.MaKhoaHoc == k.MaKhoaHoc).Sum(g => g.DonGia), b.Where(g => g.MaKhoaHoc == k.MaKhoaHoc).Sum(g => g.DonGia))).ToList();
+        theoKhoa.Add(new DongSo($"TỔNG DOANH THU (100 = {string.Join("+", theoKhoa.Select(x => x.MaSo))})", "100", a.Sum(g => g.DonGia), b.Sum(g => g.DonGia), true));
+        string[] thuTuTt = [TrangThaiThanhToan.DaThanhToan, TrangThaiThanhToan.MotPhan, TrangThaiThanhToan.ChuaThanhToan];
+        var theoTt = thuTuTt.Select((t, i) => new DongSo($"{i + 1}. {t}", (210 + i * 10).ToString(),
+            a.Where(g => g.TrangThaiThanhToan == t).Sum(g => g.DonGia), b.Where(g => g.TrangThaiThanhToan == t).Sum(g => g.DonGia))).ToList();
+        theoTt.Add(new DongSo("TỔNG THEO TÌNH TRẠNG THANH TOÁN (200 = 210+220+230)", "200", theoTt.Sum(x => x.KyNay), theoTt.Sum(x => x.KyTruoc), true));
+        var khac = new List<DongSo>
+        {
+            new("1. Số lượt ghi danh - khóa học bán được (310 = 311+312)", "310", a.Count, b.Count, true),
+            new("   - Học viên mới ghi danh lần đầu", "311", a.Count(g => g.LanDau), b.Count(g => g.LanDau)),
+            new("   - Học viên cũ học tiếp, chuyển lớp", "312", a.Count(g => !g.LanDau), b.Count(g => !g.LanDau)),
+            new("2. Doanh thu bình quân một lượt ghi danh (320 = 100 / 310)", "320",
+                a.Count == 0 ? 0 : Math.Round(a.Sum(g => g.DonGia) / a.Count), b.Count == 0 ? 0 : Math.Round(b.Sum(g => g.DonGia) / b.Count)),
+            new("3. Tỷ lệ doanh thu đã thanh toán đủ (%) (330 = 210 / 100 x 100)", "330", TyLe(theoTt[0].KyNay, theoKhoa[^1].KyNay), TyLe(theoTt[0].KyTruoc, theoKhoa[^1].KyTruoc)),
+        };
+        return new BaoCao04(ky, await TenDonViAsync(u, maCoSo, ct), theoKhoa, theoTt, khac, clock.Now);
+    }
+
+    /// <summary>BC_05 - Kết quả kinh doanh so sánh giữa các cơ sở (chỉ Ban Giám đốc).</summary>
+    public async Task<BaoCao05> BaoCao05Async(UserScope u, KyBaoCao ky, CancellationToken ct = default)
+    {
+        if (!u.LaBGD) throw new KhongCoQuyenException();
+        var truoc = ky.Truoc;
+        // cơ sở kinh doanh: có nhân sự tư vấn / CSKH / quản lý, có lead hoặc có lớp học (không tính văn phòng trung tâm)
+        var coHoatDong = await db.NguoiDungs.Where(n => n.MaVaiTro != VaiTroMa.BanGiamDoc).Select(n => n.MaCoSo)
+            .Union(db.Leads.Select(l => l.MaCoSo)).Union(db.LopHocs.Select(l => l.MaCoSo)).Distinct().ToListAsync(ct);
+        var coSo = await db.CoSos.AsNoTracking().Where(c => coHoatDong.Contains(c.MaCoSo)).OrderBy(c => c.MaCoSo).ToListAsync(ct);
+        var lead = await db.Leads.AsNoTracking().Where(l => l.NgayTao >= ky.Tu && l.NgayTao < ky.Den).GroupBy(l => l.MaCoSo)
+            .Select(g => new { g.Key, N = g.Count(), CD = g.Count(l => l.TrangThai == TrangThaiLead.DaChuyenDoi) }).ToDictionaryAsync(x => x.Key, ct);
+        var gd = await db.GhiDanhs.AsNoTracking().Where(g => g.NgayDangKy >= truoc.Tu && g.NgayDangKy < ky.Den)
+            .Select(g => new { g.NgayDangKy, g.LopHoc!.MaCoSo, g.LopHoc.KhoaHoc!.DonGia }).ToListAsync(ct);
+        var hv = await db.HocViens.AsNoTracking().Where(h => h.TrangThai == "Đang học").GroupBy(h => h.MaCoSo)
+            .Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+        decimal Dt(string cs, KyBaoCao k) => gd.Where(g => g.MaCoSo == cs && g.NgayDangKy >= k.Tu && g.NgayDangKy < k.Den).Sum(g => g.DonGia);
+        var tongDt = gd.Where(g => g.NgayDangKy >= ky.Tu).Sum(g => g.DonGia);
+        static decimal? TangGiam(decimal nay, decimal truoc) => truoc == 0 ? null : Math.Round(100m * (nay - truoc) / truoc, 1);
+        var dong = coSo.Select((c, i) =>
+        {
+            var l = lead.GetValueOrDefault(c.MaCoSo);
+            int n = l?.N ?? 0, cd = l?.CD ?? 0;
+            decimal dt = Dt(c.MaCoSo, ky), dtTruoc = Dt(c.MaCoSo, truoc);
+            return new DongCoSoBaoCao(i + 1, c.MaCoSo, c.TenCoSo, n, cd, TyLe(cd, n),
+                gd.Count(g => g.MaCoSo == c.MaCoSo && g.NgayDangKy >= ky.Tu), dt, dtTruoc, TangGiam(dt, dtTruoc), TyLe(dt, tongDt), hv.GetValueOrDefault(c.MaCoSo));
+        }).ToList();
+        int tn = dong.Sum(d => d.LeadTiepNhan), tcd = dong.Sum(d => d.DaChuyenDoi);
+        decimal tdt = dong.Sum(d => d.DoanhThu), tdtTruoc = dong.Sum(d => d.DoanhThuKyTruoc);
+        var tong = new DongCoSoBaoCao(0, "", "TỔNG CỘNG", tn, tcd, TyLe(tcd, tn), dong.Sum(d => d.LuotGhiDanh), tdt, tdtTruoc, TangGiam(tdt, tdtTruoc),
+            tdt == 0 ? 0 : 100, dong.Sum(d => d.HocVienDangHoc));
+        return new BaoCao05(ky, "Toàn hệ thống The IELTS Workshop", dong, tong, clock.Now);
+    }
+
+    /// <summary>BC_06 - Chăm sóc khách hàng: yêu cầu hỗ trợ (tiếp nhận, xử lý, tồn quá hạn), tri ân, khách hàng của cơ sở.</summary>
+    public async Task<BaoCao06> BaoCao06Async(UserScope u, KyBaoCao ky, string? maCoSo, CancellationToken ct = default)
+    {
+        var cs = CoSoBaoCao(u, maCoSo);
+        var truoc = ky.Truoc;
+        var quaHan = nv.Value.SoNgayQuaHanYeuCau;
+        var kh = cs == null ? db.KhachHangs : db.KhachHangs.Where(k => k.HocViens.Any(h => h.MaCoSo == cs) || (k.Lead != null && k.Lead.MaCoSo == cs));
+        var maKh = kh.Select(k => k.MaKhachHang);
+        var yc = await db.YeuCauHoTros.AsNoTracking().Where(y => maKh.Contains(y.MaKhachHang) && y.NgayTao < ky.Den)
+            .Select(y => new { y.MaKhachHang, y.NgayTao, y.NgayGiaiQuyet, y.TrangThai }).ToListAsync(ct);
+        var triAn = await db.LichSuTriAns.AsNoTracking().Where(t => maKh.Contains(t.MaKhachHang) && t.NgayThucHien >= truoc.Tu && t.NgayThucHien < ky.Den)
+            .Select(t => new { t.MaKhachHang, t.MaHoatDong, t.NgayThucHien }).ToListAsync(ct);
+        var khMoi = await kh.Where(k => k.NgayDangKyLanDau >= truoc.Tu && k.NgayDangKyLanDau < ky.Den).Select(k => k.NgayDangKyLanDau).ToListAsync(ct);
+        var hoatDong = await db.HoatDongTriAns.AsNoTracking().OrderBy(h => h.MaHoatDong).ToListAsync(ct);
+        bool Trong(DateTime d, KyBaoCao k) => d >= k.Tu && d < k.Den;
+
+        DongSo Dem(string ten, string ma, Func<KyBaoCao, decimal> f, bool dam = false) => new(ten, ma, f(ky), f(truoc), dam);
+        var tiepNhan = new List<DongSo>
+        {
+            Dem("1. Đã giải quyết", "110", k => yc.Count(y => Trong(y.NgayTao, k) && y.TrangThai == TrangThaiYeuCau.DaGiaiQuyet)),
+            Dem("2. Đang xử lý", "120", k => yc.Count(y => Trong(y.NgayTao, k) && y.TrangThai == TrangThaiYeuCau.DangXuLy)),
+            Dem("3. Mới (chưa bắt đầu xử lý)", "130", k => yc.Count(y => Trong(y.NgayTao, k) && y.TrangThai == TrangThaiYeuCau.Moi)),
+        };
+        tiepNhan.Add(Dem("TỔNG YÊU CẦU TIẾP NHẬN (100 = 110+120+130)", "100", k => yc.Count(y => Trong(y.NgayTao, k)), true));
+
+        // yêu cầu tồn tại cuối kỳ (kỳ hiện tại: tại thời điểm lập báo cáo)
+        DateTime CuoiKy(KyBaoCao k) => k.Den < clock.Now ? k.Den : clock.Now;
+        bool Ton(DateTime tao, DateTime? gq, KyBaoCao k) => tao < CuoiKy(k) && (gq == null || gq >= CuoiKy(k));
+        decimal SoNgayTb(KyBaoCao k)
+        {
+            var x = yc.Where(y => y.NgayGiaiQuyet is { } d && Trong(d, k)).Select(y => (y.NgayGiaiQuyet!.Value - y.NgayTao).TotalDays).ToList();
+            return x.Count == 0 ? 0 : Math.Round((decimal)x.Average(), 1);
+        }
+        decimal DungHan(KyBaoCao k)
+        {
+            var x = yc.Where(y => y.NgayGiaiQuyet is { } d && Trong(d, k)).ToList();
+            return TyLe(x.Count(y => (y.NgayGiaiQuyet!.Value - y.NgayTao).TotalDays < quaHan), x.Count);
+        }
+        var xuLy = new List<DongSo>
+        {
+            Dem("1. Yêu cầu được giải quyết trong kỳ (theo ngày giải quyết)", "210", k => yc.Count(y => y.NgayGiaiQuyet is { } d && Trong(d, k))),
+            Dem("2. Thời gian xử lý trung bình (ngày)", "220", SoNgayTb),
+            Dem($"3. Tỷ lệ giải quyết trong vòng {quaHan} ngày (%)", "230", DungHan),
+            Dem("4. Yêu cầu chưa giải quyết tại cuối kỳ", "240", k => yc.Count(y => Ton(y.NgayTao, y.NgayGiaiQuyet, k))),
+            Dem($"   - Trong đó: quá hạn từ {quaHan} ngày", "241", k => yc.Count(y => Ton(y.NgayTao, y.NgayGiaiQuyet, k) && (CuoiKy(k) - y.NgayTao).TotalDays >= quaHan)),
+        };
+        var triAnDong = hoatDong.Select((h, i) => Dem($"{i + 1}. {h.TenHoatDong}", (310 + i * 10).ToString(),
+            k => triAn.Count(t => t.MaHoatDong == h.MaHoatDong && Trong(t.NgayThucHien, k)))).ToList();
+        triAnDong.Add(Dem($"TỔNG LƯỢT TRI ÂN (300 = {string.Join("+", triAnDong.Select(x => x.MaSo))})", "300", k => triAn.Count(t => Trong(t.NgayThucHien, k)), true));
+        var khachHang = new List<DongSo>
+        {
+            Dem("1. Khách hàng mới (đăng ký lần đầu trong kỳ)", "410", k => khMoi.Count(d => Trong(d, k))),
+            Dem("2. Khách hàng được tri ân", "420", k => triAn.Where(t => Trong(t.NgayThucHien, k)).Select(t => t.MaKhachHang).Distinct().Count()),
+            Dem("3. Khách hàng gửi yêu cầu hỗ trợ", "430", k => yc.Where(y => Trong(y.NgayTao, k)).Select(y => y.MaKhachHang).Distinct().Count()),
+        };
+        return new BaoCao06(ky, await TenDonViAsync(u, maCoSo, ct), tiepNhan, xuLy, triAnDong, khachHang, quaHan, clock.Now);
     }
 }

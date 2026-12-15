@@ -7,7 +7,7 @@
 }
 <div class="crumb"><a href="/Lead">Lead</a> / <a href="/Lead/ChiTiet/@lead.MaLead">@lead.MaLead</a> / Sửa</div>
 <div class="page-head"><div><h1>Cập nhật lead @lead.HoTen</h1><p>Sau khi lưu, các đặc trưng dẫn xuất (tuổi, số ngày đến hạn thi...) và điểm dự đoán được tính lại.</p></div></div>
-<form method="post" class="card" style="max-width:900px" novalidate>
+<form method="post" class="card" style="max-width:900px" novalidate data-confirm="Lưu thay đổi thông tin lead @lead.MaLead - @lead.HoTen?" data-confirm-title="Cập nhật lead" data-confirm-ok="Lưu thay đổi" data-confirm-note="Các đặc trưng dẫn xuất và điểm dự đoán của lead được tính lại sau khi lưu.">
     <partial name="_LeadForm" model="Model" />
     <div class="form-actions"><a class="btn btn-outline" href="/Lead/ChiTiet/@lead.MaLead">Hủy</a><button class="btn btn-primary" type="submit">Lưu thay đổi</button></div>
 </form>

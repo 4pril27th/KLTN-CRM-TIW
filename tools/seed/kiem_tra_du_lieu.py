@@ -1,10 +1,10 @@
 """Đối chiếu dữ liệu TRONG CSDL TIW_CRM với file Excel gốc và với mô hình đã huấn luyện.
 
 Kiểm tra:
- 1. 2.500 lead của file Excel có trong CSDL (LD00001-LD02500) với cùng ngày tạo, ngày sinh, hạn thi, tư vấn viên, cơ sở, khách hàng cũ.
+ 1. 7.350 lead của file Excel (3 cơ sở) có trong CSDL (LD00001-LD07350) với cùng ngày tạo, ngày sinh, hạn thi, tư vấn viên, cơ sở, khách hàng cũ.
  2. Lead ĐÃ CÓ KẾT QUẢ trong file (Đã chuyển đổi / Rời bỏ): trạng thái và toàn bộ đặc trưng ChiTietLead giữ nguyên.
  3. Lead đang xử lý trong file: hồ sơ nhu cầu học (nguồn, kênh, đối tượng, band mục tiêu) giữ nguyên.
- 4. 10.723 lần tương tác của file có trong LichSuChamSoc với cùng thời điểm, hình thức, nội dung, kết quả.
+ 4. 82.934 lần tương tác của file có trong LichSuChamSoc với cùng thời điểm, hình thức, nội dung, kết quả.
  5. DiemDuDoan của MỌI lead = xác suất mô hình (ml-service/models) tính trên đặc trưng ChiTietLead hiện có trong CSDL.
 
 Chạy (khi CSDL đã được nạp):  ml-service\\.venv\\Scripts\\python.exe tools\\seed\\kiem_tra_du_lieu.py [--server localhost]

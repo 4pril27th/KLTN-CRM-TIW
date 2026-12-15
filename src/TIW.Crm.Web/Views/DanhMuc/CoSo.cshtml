@@ -11,7 +11,7 @@
         @foreach (var c in Model) { <tr><td class="muted">@c.MaCoSo</td><td class="strong">@c.TenCoSo</td><td>@c.DiaChi</td><td><a class="btn btn-sm btn-outline" href="/DanhMuc/CoSo?sua=@c.MaCoSo">Sửa</a></td></tr> }
         </tbody></table></div>
     </div>
-    <form method="post" asp-antiforgery="true" action="/DanhMuc/LuuCoSo" class="card">
+    <form method="post" asp-antiforgery="true" action="/DanhMuc/LuuCoSo" class="card" data-confirm="@(dang == null ? "Thêm cơ sở mới với tên và địa chỉ đã nhập?" : $"Lưu thay đổi tên và địa chỉ của cơ sở {dang.MaCoSo}?")" data-confirm-title="@(dang == null ? "Thêm cơ sở" : "Cập nhật cơ sở")" data-confirm-ok="@(dang == null ? "Thêm cơ sở" : "Lưu thay đổi")">
         <input type="hidden" name="ma" value="@dang?.MaCoSo" />
         <div class="form-section"><h3 class="mb-16">@(dang == null ? "Thêm cơ sở" : $"Cập nhật {dang.MaCoSo}")</h3>
             <div class="field mb-16"><label>Tên cơ sở <span class="req">*</span></label><input type="text" name="tenCoSo" value="@dang?.TenCoSo" maxlength="100" required /></div>

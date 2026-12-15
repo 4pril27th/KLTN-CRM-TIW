@@ -6,7 +6,7 @@
 <div class="crumb"><a href="/Lead">@(u.LaTVV ? "Lead của tôi" : "Lead")</a> / Tạo lead mới</div>
 <div class="page-head"><div><h1>Ghi nhận khách hàng tiềm năng</h1><p>Nhập thông tin ban đầu. Các trường có dấu * là bắt buộc.</p></div></div>
 <div class="grid-2">
-    <form method="post" class="card" novalidate>
+    <form method="post" class="card" novalidate data-confirm="Tạo lead mới với thông tin đã nhập?" data-confirm-title="Tạo lead mới" data-confirm-ok="Lưu lead" data-confirm-note="Lead được gán cho bạn với trạng thái “Mới” và được chấm điểm dự đoán ngay sau khi lưu.">
         <partial name="_LeadForm" model="Model" />
         <div class="form-actions"><a class="btn btn-outline" href="/Lead">Hủy</a><button class="btn btn-primary" type="submit">Lưu lead</button></div>
     </form>

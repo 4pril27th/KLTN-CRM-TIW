@@ -393,4 +393,113 @@ public class KiemThuDonVi
         Assert.Equal("ND002", (await mt.Db.Leads.SingleAsync(l => l.MaLead == "LD90052")).MaNguoiDung);
         Assert.Contains(await mt.Db.ThongBaos.ToListAsync(), t => t.MaNguoiDung == "ND003" && t.NoiDung.Contains("Nguyễn Thu Hà"));
     }
+    // ---------------- Báo cáo bổ sung của Ban Giám đốc: BC_04 doanh thu, BC_05 so sánh cơ sở, BC_06 chăm sóc khách hàng ----------------
+    private static readonly UserScope BanGiamDoc = new("ND009", "Hoàng Quốc Bảo", VaiTroMa.BanGiamDoc, "CS00");
+    private static readonly KyBaoCao Thang11 = new(11, 2026);
+
+    private static ReportService DichVuBaoCao(MoiTruong mt) => new(mt.Db, mt.Clock,
+        Microsoft.Extensions.Options.Options.Create(new DuDoanOptions()), Microsoft.Extensions.Options.Options.Create(new NghiepVuOptions()));
+
+    /// <summary>CS01: 1 ghi danh tháng 10 (lần đầu, đã thanh toán), 2 ghi danh tháng 11 (học tiếp chưa thanh toán + học viên mới thanh toán một phần);
+    /// CS02: 1 ghi danh tháng 11. Yêu cầu hỗ trợ, tri ân của khách hàng hai cơ sở.</summary>
+    private static void NapDuLieuBaoCao(MoiTruong mt)
+    {
+        mt.Db.CoSos.Add(new CoSo { MaCoSo = "CS02", TenCoSo = "Trần Khát Chân", DiaChi = "Hà Nội" });
+        mt.Db.NguoiDungs.Add(new NguoiDung
+        {
+            MaNguoiDung = "ND018", HoTen = "Đào Ngọc Mai", GioiTinh = "Nữ", TaiKhoan = "ngocmai", MatKhau = "x", CCCD = "001190000099", SDT = "0900000099",
+            DiaChi = "HN", MaVaiTro = "CSKH", MaCoSo = "CS02", TrangThai = TrangThaiNguoiDung.HoatDong,
+        });
+        mt.Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9101", MaKhoaHoc = "KHOA03", MaCoSo = "CS02", NgayBatDau = MoiTruong.Now.Date.AddDays(-5), SiSo = 1, SiSoToiDa = 20, CaHoc = "18:00-20:00", NgayTrongTuan = "T2-T4-T6" });
+        KhachHang Kh(string ma, DateTime ngay) => new()
+        {
+            MaKhachHang = ma, HoTen = "Khách hàng " + ma, GioiTinh = "Nữ", SDT = "092" + ma[^5..].PadLeft(7, '0'), CCCD = "0011900" + ma[^5..],
+            QuanHeVoiHocVien = "Bản thân", NgayDangKyLanDau = ngay, HangThanhVien = "Thường",
+        };
+        HocVien Hv(string ma, string kh, string cs, string lop) => new()
+        {
+            MaHocVien = ma, HoTen = "Học viên " + ma, GioiTinh = "Nữ", NgaySinh = new DateTime(2000, 1, 1), MaKhachHang = kh, MaCoSo = cs, MaLopHoc = lop, TrangThai = "Đang học",
+        };
+        GhiDanh Gd(string ma, string hv, string lop, DateTime ngay, string tt) => new() { MaGhiDanh = ma, MaHocVien = hv, MaLopHoc = lop, NgayDangKy = ngay, TrangThaiThanhToan = tt };
+        mt.Db.KhachHangs.AddRange(Kh("KH90001", new(2026, 10, 5)), Kh("KH90002", new(2026, 11, 3)), Kh("KH90003", new(2026, 11, 4)));
+        mt.Db.HocViens.AddRange(Hv("HV90001", "KH90001", "CS01", "LH9001"), Hv("HV90002", "KH90002", "CS01", "LH9001"), Hv("HV90003", "KH90003", "CS02", "LH9101"));
+        mt.Db.GhiDanhs.AddRange(
+            Gd("GD90001", "HV90001", "LH9001", new(2026, 10, 5), TrangThaiThanhToan.DaThanhToan),
+            Gd("GD90002", "HV90001", "LH9001", new(2026, 11, 2), TrangThaiThanhToan.ChuaThanhToan),
+            Gd("GD90003", "HV90002", "LH9001", new(2026, 11, 3), TrangThaiThanhToan.MotPhan),
+            Gd("GD90004", "HV90003", "LH9101", new(2026, 11, 4), TrangThaiThanhToan.DaThanhToan));
+        mt.Db.HoatDongTriAns.Add(new HoatDongTriAn { MaHoatDong = "HD01", TenHoatDong = "Tặng quà sinh nhật", DieuKienApDung = "Sinh nhật", TrangThai = "Đang áp dụng" });
+        mt.Db.YeuCauHoTros.AddRange(
+            new YeuCauHoTro { MaYeuCau = "YC90001", MaKhachHang = "KH90001", MaNguoiDung = "ND007", NgayTao = new(2026, 11, 1, 9, 0, 0), TrangThai = TrangThaiYeuCau.DaGiaiQuyet, NgayGiaiQuyet = new(2026, 11, 2, 9, 0, 0) },
+            new YeuCauHoTro { MaYeuCau = "YC90002", MaKhachHang = "KH90002", MaNguoiDung = "ND007", NgayTao = new(2026, 11, 5, 9, 0, 0), TrangThai = TrangThaiYeuCau.DangXuLy },
+            new YeuCauHoTro { MaYeuCau = "YC90003", MaKhachHang = "KH90003", MaNguoiDung = "ND018", NgayTao = new(2026, 11, 6, 9, 0, 0), TrangThai = TrangThaiYeuCau.Moi });
+        mt.Db.LichSuTriAns.Add(new LichSuTriAn { MaLichSuTriAn = "TA90001", MaKhachHang = "KH90001", MaHoatDong = "HD01", MaNguoiDung = "ND007", NgayThucHien = new(2026, 11, 8) });
+        mt.Db.SaveChanges();
+        mt.Db.ChangeTracker.Clear();
+    }
+
+    private static DongSo Ma(IEnumerable<DongSo> ds, string ma) => ds.Single(d => d.MaSo == ma);
+
+    [Fact(DisplayName = "BC_04 Doanh thu theo khóa học và tình trạng thanh toán: 100 = 200, 310 = 311 + 312, quản lý chỉ thấy cơ sở mình")]
+    public async Task BC04_DoanhThu()
+    {
+        using var mt = new MoiTruong();
+        NapDuLieuBaoCao(mt);
+        var bc = DichVuBaoCao(mt);
+        var b = await bc.BaoCao04Async(mt.QuanLy, Thang11, "CS02");          // quản lý CS01 chọn CS02 vẫn chỉ ra CS01
+        Assert.Equal(17_800_000m, Ma(b.TheoKhoaHoc, "100").KyNay);
+        Assert.Equal(8_900_000m, Ma(b.TheoKhoaHoc, "100").KyTruoc);
+        Assert.Equal(Ma(b.TheoKhoaHoc, "100").KyNay, Ma(b.TheoThanhToan, "200").KyNay);
+        Assert.Equal(0m, Ma(b.TheoThanhToan, "210").KyNay);
+        Assert.Equal(8_900_000m, Ma(b.TheoThanhToan, "220").KyNay);
+        Assert.Equal(8_900_000m, Ma(b.TheoThanhToan, "230").KyNay);
+        Assert.Equal(2m, Ma(b.ChiTieuKhac, "310").KyNay);
+        Assert.Equal(1m, Ma(b.ChiTieuKhac, "311").KyNay);                    // học viên mới ghi danh lần đầu
+        Assert.Equal(1m, Ma(b.ChiTieuKhac, "312").KyNay);                    // học viên cũ học tiếp
+        Assert.Equal(1m, Ma(b.ChiTieuKhac, "311").KyTruoc);
+        Assert.Equal(8_900_000m, Ma(b.ChiTieuKhac, "320").KyNay);
+        Assert.Equal(26_700_000m, Ma((await bc.BaoCao04Async(BanGiamDoc, Thang11, null)).TheoKhoaHoc, "100").KyNay);
+        await Assert.ThrowsAsync<KhongCoQuyenException>(() => bc.BaoCao04Async(mt.TuVan, Thang11, null));
+    }
+
+    [Fact(DisplayName = "BC_05 So sánh cơ sở: chỉ Ban Giám đốc xem được; dòng tổng bằng tổng các dòng, tỷ trọng doanh thu cộng lại 100%")]
+    public async Task BC05_SoSanhCoSo()
+    {
+        using var mt = new MoiTruong();
+        NapDuLieuBaoCao(mt);
+        mt.TaoLead("LD90061", TrangThaiLead.DaChuyenDoi, null);              // tạo trong tháng 11 tại CS01
+        var bc = DichVuBaoCao(mt);
+        await Assert.ThrowsAsync<KhongCoQuyenException>(() => bc.BaoCao05Async(mt.QuanLy, Thang11));
+        var b = await bc.BaoCao05Async(BanGiamDoc, Thang11);
+        Assert.Equal(new[] { "CS01", "CS02" }, b.Dong.Select(d => d.MaCoSo));
+        var cs01 = b.Dong[0];
+        Assert.Equal((1, 1, 100m, 2), (cs01.LeadTiepNhan, cs01.DaChuyenDoi, cs01.TyLe, cs01.LuotGhiDanh));
+        Assert.Equal((17_800_000m, 8_900_000m, 100m), (cs01.DoanhThu, cs01.DoanhThuKyTruoc, cs01.TangGiam!.Value));
+        Assert.Null(b.Dong[1].TangGiam);                                     // kỳ trước chưa có doanh thu
+        Assert.Equal(66.7m, cs01.TyTrong);
+        Assert.Equal(100m, b.Dong.Sum(d => d.TyTrong));
+        Assert.Equal(b.Dong.Sum(d => d.DoanhThu), b.Tong.DoanhThu);
+        Assert.Equal(b.Dong.Sum(d => d.LuotGhiDanh), b.Tong.LuotGhiDanh);
+        Assert.Equal(3, b.Tong.HocVienDangHoc);
+    }
+
+    [Fact(DisplayName = "BC_06 Chăm sóc khách hàng: 100 = 110 + 120 + 130, thời gian xử lý, tồn quá hạn, tri ân theo khách hàng của cơ sở")]
+    public async Task BC06_ChamSocKhachHang()
+    {
+        using var mt = new MoiTruong();
+        NapDuLieuBaoCao(mt);
+        var bc = DichVuBaoCao(mt);
+        var b = await bc.BaoCao06Async(mt.QuanLy, Thang11, null);            // khách hàng CS01: KH90001, KH90002
+        Assert.Equal(new[] { 1m, 1m, 0m, 2m }, new[] { "110", "120", "130", "100" }.Select(m => Ma(b.YeuCau, m).KyNay));
+        Assert.Equal(1m, Ma(b.XuLy, "210").KyNay);
+        Assert.Equal(1.0m, Ma(b.XuLy, "220").KyNay);                         // 01/11 9:00 -> 02/11 9:00
+        Assert.Equal(100m, Ma(b.XuLy, "230").KyNay);
+        Assert.Equal(1m, Ma(b.XuLy, "240").KyNay);                           // YC90002 chưa giải quyết tại thời điểm lập
+        Assert.Equal(1m, Ma(b.XuLy, "241").KyNay);                           // tồn 7 ngày >= 3 ngày
+        Assert.Equal(1m, Ma(b.TriAn, "300").KyNay);
+        Assert.Equal(new[] { 1m, 1m, 2m }, new[] { "410", "420", "430" }.Select(m => Ma(b.KhachHang, m).KyNay));
+        Assert.Equal(1m, Ma(b.KhachHang, "410").KyTruoc);
+        Assert.Equal(3m, Ma((await bc.BaoCao06Async(BanGiamDoc, Thang11, null)).YeuCau, "100").KyNay);
+        await Assert.ThrowsAsync<KhongCoQuyenException>(() => bc.BaoCao06Async(mt.Cskh, Thang11, null));
+    }
 }

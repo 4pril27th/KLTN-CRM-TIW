@@ -1,7 +1,8 @@
 """Dịch vụ dự đoán tỉ lệ chuyển đổi lead (mục 3.4.7 khóa luận) - FastAPI.
 
 Endpoint chính:  POST /predict   (Bảng 3.45)
-Phụ trợ:         POST /explain   (đóng góp của từng đặc trưng vào điểm của một lead - chỉ với mô hình tuyến tính)
+Phụ trợ:         POST /explain   (đóng góp của từng đặc trưng vào điểm của một lead: theo đường đi trên cây với Random Forest,
+                                  theo hệ số với Logistic Regression)
                  GET  /model-info, GET /health
 
 Chạy:  .venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8000
@@ -29,6 +30,9 @@ STATE: dict = {}
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     STATE["model"] = joblib.load(MODEL_DIR / "mo_hinh_chuyen_doi.joblib")
+    clf = STATE["model"].steps[-1][1]
+    if hasattr(clf, "n_jobs"):
+        clf.n_jobs = 1          # mỗi request chỉ vài trăm lead: chạy tuần tự nhanh hơn khởi động nhiều luồng
     with open(MODEL_DIR / "cau_hinh_mo_hinh.json", encoding="utf-8") as f:
         STATE["cfg"] = json.load(f)
     log.info("Đã nạp mô hình %s (%s)", STATE["cfg"]["mo_hinh"], STATE["cfg"]["phien_ban"])
@@ -107,24 +111,53 @@ def predict(req: PredictRequest):
                 for l, p in zip(req.leads, proba)])
 
 
+def _gop_theo_dac_trung(names, values):
+    """Cộng đóng góp của các cột One-Hot về đặc trưng gốc, sắp theo độ lớn giảm dần."""
+    tong: dict[str, float] = {}
+    for name, v in zip(names, values):
+        goc = next((c for c in CAT_COLS if name.startswith(c + "_")), name)
+        tong[goc] = tong.get(goc, 0.0) + float(v)
+    return sorted(({"dac_trung": k, "ten": TEN_HIEN_THI.get(k, k), "dong_gop": round(v, 4)}
+                   for k, v in tong.items() if abs(v) > 1e-9), key=lambda r: -abs(r["dong_gop"]))
+
+
+def _dong_gop_cay(cay_list, z):
+    """Đóng góp theo đường đi trên cây (phân rã kiểu treeinterpreter): mỗi lần rẽ nhánh làm xác suất lớp "chuyển đổi"
+    thay đổi một lượng, lượng đó được tính cho đặc trưng dùng để rẽ nhánh. Gốc + tổng đóng góp = xác suất của mô hình."""
+    dong_gop = np.zeros(len(z))
+    goc = 0.0
+    for cay in cay_list:
+        t = cay.tree_
+        p = t.value[:, 0, :] / t.value[:, 0, :].sum(axis=1, keepdims=True)
+        nut = 0
+        goc += p[0, 1]
+        while t.children_left[nut] != -1:
+            f = t.feature[nut]
+            con = t.children_left[nut] if z[f] <= t.threshold[nut] else t.children_right[nut]
+            dong_gop[f] += p[con, 1] - p[nut, 1]
+            nut = con
+    return goc / len(cay_list), dong_gop / len(cay_list)
+
+
 @app.post("/explain")
 def explain(lead: LeadFeatures):
-    """Đóng góp (log-odds) của từng đặc trưng vào điểm của MỘT lead: hệ số x giá trị đã chuẩn hóa.
-    Chỉ có nghĩa với mô hình tuyến tính (Logistic Regression - mô hình đang triển khai)."""
-    model, cfg = STATE["model"], STATE["cfg"]
+    """Đóng góp của từng đặc trưng vào điểm của MỘT lead.
+    - Random Forest / Decision Tree (mô hình đang triển khai là Random Forest): đóng góp theo đường đi trên các cây,
+      đơn vị là điểm phần trăm xác suất (gốc + tổng đóng góp = điểm dự đoán).
+    - Logistic Regression: hệ số x giá trị đã chuẩn hóa (log-odds)."""
+    model = STATE["model"]
     clf = model.named_steps["clf"]
-    if not hasattr(clf, "coef_"):
-        return {"ho_tro": False, "dong_gop": []}
     X = _to_frame([lead])
-    z = model[:-2].transform(X)[0]                    # sau chuẩn hóa + KNN điền
-    coef = clf.coef_.ravel()
+    z = np.asarray(model[:-2].transform(X)[0], dtype=float)      # sau chuẩn hóa, mã hóa + KNN điền
     names = [t.split("__", 1)[1] for t in model[:-2].get_feature_names_out()]
-    tong: dict[str, float] = {}
-    for name, h, v in zip(names, coef, z):
-        goc = next((c for c in CAT_COLS if name.startswith(c + "_")), name)
-        tong[goc] = tong.get(goc, 0.0) + float(h * v)
-    dong_gop = sorted(({"dac_trung": k, "ten": TEN_HIEN_THI.get(k, k), "dong_gop": round(v, 4)}
-                       for k, v in tong.items() if abs(v) > 1e-9), key=lambda r: -abs(r["dong_gop"]))
-    log_odds = float(clf.intercept_[0] + np.dot(coef, z))
-    return {"ho_tro": True, "he_so_chan": round(float(clf.intercept_[0]), 4), "log_odds": round(log_odds, 4),
-            "xac_suat": round(100 / (1 + np.exp(-log_odds)), 2), "dong_gop": dong_gop}
+    if hasattr(clf, "estimators_") or hasattr(clf, "tree_"):
+        cay = list(clf.estimators_) if hasattr(clf, "estimators_") else [clf]
+        goc, dg = _dong_gop_cay(cay, z.astype(np.float32))
+        return {"ho_tro": True, "don_vi": "điểm %", "phuong_phap": "duong_di_cay", "goc": round(goc * 100, 2),
+                "xac_suat": round((goc + dg.sum()) * 100, 2), "dong_gop": _gop_theo_dac_trung(names, dg * 100)}
+    if hasattr(clf, "coef_"):
+        coef = clf.coef_.ravel()
+        log_odds = float(clf.intercept_[0] + np.dot(coef, z))
+        return {"ho_tro": True, "don_vi": "log-odds", "phuong_phap": "he_so_tuyen_tinh", "goc": round(float(clf.intercept_[0]), 4),
+                "xac_suat": round(100 / (1 + np.exp(-log_odds)), 2), "dong_gop": _gop_theo_dac_trung(names, coef * z)}
+    return {"ho_tro": False, "dong_gop": []}

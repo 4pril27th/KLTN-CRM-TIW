@@ -80,7 +80,7 @@
 @if (u.LaCSKH)
 {
     <dialog id="dlgYeuCau">
-        <form method="post" asp-antiforgery="true" action="/YeuCau/Tao">
+        <form method="post" asp-antiforgery="true" action="/YeuCau/Tao" data-confirm="Ghi nhận yêu cầu hỗ trợ mới cho khách hàng đã chọn?" data-confirm-title="Ghi nhận yêu cầu hỗ trợ" data-confirm-ok="Lưu yêu cầu" data-confirm-note="Bạn sẽ là người phụ trách yêu cầu này, trạng thái ban đầu là “Mới”.">
             <div class="dlg-head"><h2>Ghi nhận yêu cầu hỗ trợ mới</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body">
                 <p class="muted small" style="margin-top:0">Yêu cầu bạn ghi nhận sẽ do chính bạn phụ trách xử lý.</p>

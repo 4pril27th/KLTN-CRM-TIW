@@ -12,6 +12,7 @@
   - UT_07: trùng họ tên + SĐT với lead cũ thì đánh dấu đăng ký lại; khác họ tên thì không; mã khách hàng do trình duyệt gửi bị bỏ qua;
   - UT_08: QLCS điều chuyển lead và yêu cầu hỗ trợ: người mới phụ trách, người cũ mất quyền, cả hai nhận thông báo; chuyển cho chính người đang phụ trách bị báo lỗi.
   - Bổ sung (UC_03, Hình 3.7): khóa tài khoản còn lead đang xử lý mà chưa chọn người nhận thì bị chặn; chọn sai vai trò bị từ chối; chọn đúng thì lead mở được chuyển, lead đã kết thúc giữ nguyên, người nhận có thông báo.
+  - Bổ sung (báo cáo của Ban Giám đốc): BC_04 doanh thu (100 = 200, 310 = 311 + 312, QLCS chỉ thấy cơ sở mình), BC_05 so sánh cơ sở (chỉ BGD, dòng tổng, tỷ trọng 100%), BC_06 chăm sóc khách hàng (100 = 110 + 120 + 130, thời gian xử lý, tồn quá hạn).
 - **Tích hợp** (xUnit, `KiemThuTichHop.cs`):
   - IT_01: dữ liệu đủ → xác suất 0–100, lưu `DiemDuDoan` và `NgayDuDoan`;
   - IT_02: thiếu trường bắt buộc → mã lỗi, thông báo cho TVV;
@@ -64,6 +65,8 @@
 | 39 | Danh sách ưu tiên liên hệ | toàn bộ lead chưa chăm sóc hôm nay; xếp theo số ngày chưa liên hệ giảm dần rồi theo điểm | C |
 | 40 | QLCS điều chuyển yêu cầu hỗ trợ | yêu cầu sang CSKH mới, CSKH cũ không còn thấy/mở được; cả hai nhận thông báo | C |
 | 41 | Phân tích theo vai trò | mỗi vai trò có mục "Phân tích" đúng phạm vi (cá nhân / cơ sở / công ty); số liệu TVV khớp giữa các trang; TVV không mở được trang cơ sở | TB |
+
+Ngoài danh sách UAT, `kiem_thu_e2e.py` kiểm tra thêm BC_04–BC_06 (không mang mã UAT vì không thuộc khóa luận): cộng dồn mã số, dòng tổng, BC_05 chặn QLCS và có đủ 3 cơ sở, kỳ chưa có dữ liệu.
 
 ## Tiêu chí chấp nhận
 - 100% ca ưu tiên Cao đạt.

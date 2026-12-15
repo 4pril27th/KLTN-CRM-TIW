@@ -27,7 +27,7 @@
                     @if (u.LaCSKH)
                     {
                         <form method="post" asp-antiforgery="true" action="/GhiDanh/ThanhToan/@g.MaGhiDanh">
-                            <select name="trangThai" onchange="this.form.submit()" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font:inherit">
+                            <select name="trangThai" data-confirm-change="Cập nhật tình trạng thanh toán của ghi danh @g.MaGhiDanh (@g.TenHocVien) sang “{gia_tri}”?" data-confirm-title="Cập nhật thanh toán" data-confirm-ok="Cập nhật" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font:inherit">
                                 @foreach (var t in DanhMuc.TrangThaiThanhToan) { <option selected="@(g.TrangThaiThanhToan == t)">@t</option> }
                             </select>
                         </form>
@@ -45,7 +45,7 @@
 @if (u.LaCSKH)
 {
     <dialog id="dlgGhiDanh">
-        <form method="post" asp-antiforgery="true" action="/GhiDanh/Tao">
+        <form method="post" asp-antiforgery="true" action="/GhiDanh/Tao" data-confirm="Ghi danh học viên vào lớp đã chọn?" data-confirm-title="Ghi danh học viên" data-confirm-ok="Ghi danh" data-confirm-note="Sĩ số lớp tăng thêm 1; tình trạng thanh toán ban đầu là “Chưa thanh toán”.">
             <div class="dlg-head"><h2>Ghi danh học viên vào lớp</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body">
                 <div class="field"><label>Mã học viên <span class="req">*</span></label><input type="text" name="maHocVien" required placeholder="VD: HV01234" />

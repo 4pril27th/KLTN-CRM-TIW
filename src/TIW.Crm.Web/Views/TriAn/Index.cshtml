@@ -55,7 +55,7 @@
 @if (u.LaCSKH)
 {
     <dialog id="dlgTriAn" data-prefill-kh="@Context.Request.Query["ghiNhan"]" data-prefill-hd="@Context.Request.Query["chuongTrinh"]">
-        <form method="post" asp-antiforgery="true" action="/TriAn/GhiNhan">
+        <form method="post" asp-antiforgery="true" action="/TriAn/GhiNhan" data-confirm="Ghi nhận hoạt động tri ân cho khách hàng đã chọn?" data-confirm-title="Ghi nhận tri ân" data-confirm-ok="Lưu hoạt động" data-confirm-note="Nhật ký tri ân chỉ được thêm, không sửa hay xóa sau khi lưu.">
             <div class="dlg-head"><h2>Ghi nhận hoạt động tri ân</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body">
                 <div class="field"><label>Khách hàng <span class="req">*</span></label>

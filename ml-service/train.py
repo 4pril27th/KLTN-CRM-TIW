@@ -6,6 +6,7 @@ Kết quả: models/mo_hinh_chuyen_doi.joblib + models/cau_hinh_mo_hinh.json
 """
 import argparse
 import json
+import sys
 import warnings
 from datetime import datetime
 from pathlib import Path
@@ -34,8 +35,12 @@ from app.features import (BIN_COLS, CAT_COLS, DEADLINE_MAX, DEADLINE_MIN, FEATUR
                           TARGET_RECALL, TEN_HIEN_THI, TRAIN_RATIO, VAL_RATIO, chuan_bi_dac_trung)
 
 warnings.filterwarnings("ignore")
+sys.stdout.reconfigure(encoding="utf-8")   # in được tiếng Việt trên console Windows
 BASE = Path(__file__).resolve().parent
-PHIEN_BAN_MODEL = "LogReg-v1.0"
+# phiên bản mô hình = tên viết tắt của mô hình được chọn + số phiên bản dữ liệu huấn luyện
+# (v1.0: 1 cơ sở; v2.0: 3 cơ sở, lịch sử chăm sóc theo quy định không quá 3 ngày chưa liên hệ)
+VIET_TAT = {"Logistic Regression": "LogReg", "Decision Tree": "DTree", "Random Forest": "RF", "XGBoost": "XGB"}
+PHIEN_BAN_DU_LIEU = "v2.0"
 
 
 def log(msg):
@@ -224,7 +229,7 @@ def main(data_path: Path, out_dir: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(mo_hinh, out_dir / "mo_hinh_chuyen_doi.joblib")
     cau_hinh = {
-        "phien_ban": PHIEN_BAN_MODEL,
+        "phien_ban": f"{VIET_TAT[ten_chon]}-{PHIEN_BAN_DU_LIEU}",
         "mo_hinh": ten_chon,
         "sieu_tham_so": {k: (v.item() if hasattr(v, "item") else v) for k, v in best_params[ten_chon].items()},
         "nguong_phan_loai": nguong,

@@ -22,7 +22,7 @@
     <div class="stack">
         @if (u.LaCSKH)
         {
-            <form method="post" asp-antiforgery="true" action="/HocVien/GhiDanh/@Model.MaHocVien" class="card">
+            <form method="post" asp-antiforgery="true" action="/HocVien/GhiDanh/@Model.MaHocVien" class="card" data-confirm="Ghi danh @Model.HoTen vào lớp đã chọn?" data-confirm-title="Ghi danh lớp mới" data-confirm-ok="Xác nhận ghi danh" data-confirm-note="Sĩ số lớp tăng thêm 1; tình trạng thanh toán ban đầu là “Chưa thanh toán”.">
                 <div class="form-section"><h3>Ghi danh lớp mới</h3><p class="muted">Dùng khi học viên học tiếp khóa sau hoặc chuyển lớp. Lớp kín chỗ không chọn được; nếu lớp vừa kín chỗ, hệ thống gợi ý lớp khác cùng khóa.</p>
                     <div class="field"><label>Lớp học</label>
                         <select name="maLopHoc" required>
@@ -35,7 +35,7 @@
                         </select></div></div>
                 <div class="form-actions"><button class="btn btn-primary" type="submit">Xác nhận ghi danh</button></div>
             </form>
-            <form method="post" asp-antiforgery="true" action="/HocVien/Sua/@Model.MaHocVien" class="card">
+            <form method="post" asp-antiforgery="true" action="/HocVien/Sua/@Model.MaHocVien" class="card" data-confirm="Lưu thay đổi thông tin học viên @Model.HoTen (@Model.MaHocVien)?" data-confirm-title="Cập nhật học viên" data-confirm-ok="Lưu thay đổi">
                 <div class="form-section"><h3 class="mb-16">Thông tin học viên</h3>
                     <div class="form-grid">
                         <div class="field"><label>Họ tên</label><input type="text" name="HoTen" value="@Model.HoTen" maxlength="30" required /></div>

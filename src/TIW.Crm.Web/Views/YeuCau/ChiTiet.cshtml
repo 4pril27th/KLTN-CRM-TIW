@@ -15,7 +15,7 @@
     {
         <div class="row">
             @if (Model.LichSuXuLys.Count == 0) { <form method="post" asp-antiforgery="true" action="/YeuCau/Huy/@Model.MaYeuCau" data-confirm="Hủy yêu cầu @Model.MaYeuCau vì tạo nhầm?" data-confirm-title="Hủy yêu cầu hỗ trợ" data-confirm-ok="Hủy yêu cầu" data-confirm-tone="danger" data-confirm-note="Thao tác này không hoàn tác được."><button class="btn btn-danger" type="submit">Hủy (tạo nhầm)</button></form> }
-            <form method="post" asp-antiforgery="true" action="/YeuCau/BatDauXuLy/@Model.MaYeuCau"><button class="btn btn-primary" type="submit">Bắt đầu xử lý</button></form>
+            <form method="post" asp-antiforgery="true" action="/YeuCau/BatDauXuLy/@Model.MaYeuCau" data-confirm="Bắt đầu xử lý yêu cầu @Model.MaYeuCau?" data-confirm-title="Bắt đầu xử lý" data-confirm-ok="Bắt đầu xử lý" data-confirm-note="Yêu cầu chuyển sang “Đang xử lý” và bước này được ghi vào lịch sử xử lý."><button class="btn btn-primary" type="submit">Bắt đầu xử lý</button></form>
         </div>
     }
     else if (u.LaQLCS && nvNhan.Count > 0)
@@ -40,7 +40,7 @@
         </div>
         @if (u.LaCSKH && mo && Model.TrangThai == TrangThaiYeuCau.DangXuLy)
         {
-            <form method="post" asp-antiforgery="true" action="/YeuCau/XuLy/@Model.MaYeuCau" class="card">
+            <form method="post" asp-antiforgery="true" action="/YeuCau/XuLy/@Model.MaYeuCau" class="card" data-confirm="Lưu bước xử lý cho yêu cầu @Model.MaYeuCau?" data-confirm-title="Cập nhật xử lý" data-confirm-ok="Lưu bước xử lý" data-confirm-note="Lịch sử xử lý chỉ được thêm, không sửa hay xóa; nếu chọn “Đã giải quyết”, ngày giải quyết được ghi ngay.">
                 <div class="form-section"><h3 class="mb-16">Cập nhật xử lý</h3>
                     <div class="field mb-16"><label>Nội dung đã xử lý / hướng xử lý</label><textarea name="noiDung" placeholder="VD: Đã trao đổi với quản lý lớp, đang chờ phương án"></textarea></div>
                     <div class="field"><label>Trạng thái sau bước này</label>

@@ -1,12 +1,12 @@
 # TIW CRM — Ứng dụng web Quản lý quan hệ khách hàng cho Hệ thống Anh ngữ The IELTS Workshop, tích hợp mô hình dự đoán khách hàng tiềm năng
 
-Sản phẩm của khóa luận tốt nghiệp (Nguyễn Sơn Anh — HTTTQL 65A, NEU). Triển khai cho cơ sở Nguyễn Văn Cừ (Hà Nội), thiết kế đa cơ sở.
+Sản phẩm của khóa luận tốt nghiệp (Nguyễn Sơn Anh — HTTTQL 65A, NEU). Dữ liệu mô phỏng 3 cơ sở tại Hà Nội: Nguyễn Văn Cừ (CS01), Trần Khát Chân (CS02, quy mô lớn hơn), Ngoại Giao Đoàn (CS03, quy mô nhỏ hơn); thiết kế đa cơ sở.
 
-> **Dữ liệu mô phỏng.** Lead / ChiTietLead / LichSuChamSoc lấy nguyên từ `ml-service/data/Du_lieu_mo_phong_lead_TIW.xlsx` (2.500 lead LD00001–LD02500, 10.723 lần tương tác, trích xuất lúc 03/11/2026 06:00): giữ nguyên ngày tạo, tư vấn viên, trạng thái, khách hàng cũ và đặc trưng; chỉ bổ sung họ tên, SĐT mà file cố ý bỏ trống. Bổ sung 508 lead mô phỏng (mã sau LD02500, tạo 01–09/2026, đã có kết quả trước ngày trích xuất, **không thuộc dữ liệu huấn luyện**): 200 lead chuyển đổi và 8 lead rời bỏ được chăm sóc dày (điểm ≥ 70%), 300 lead rời bỏ sau khi mất liên lạc nhiều tuần (điểm < 40%), vì điểm mô hình trên file dồn quanh 50% nên file gần như không có hai nhóm này. Từ 03/11/2026 đến ngày sinh dữ liệu, `tools/seed/generate_seed.py` **mô phỏng tiếp vận hành**: ~4 lead mới/ngày (hồ sơ lấy mẫu từ phân phối của file) chia cho tư vấn viên đang ít lead nhất, mỗi lead đang xử lý được liên hệ ít nhất 2 ngày/lần (~10–13 lần tương tác/người/ngày), lead để lâu dễ chốt hơn, một phần lead chốt kết quả (xác suất đăng ký theo điểm mô hình). Lead đã có kết quả trong file không bị thay đổi. Các bảng còn lại (người dùng, khách hàng, học viên, lớp, ghi danh, yêu cầu hỗ trợ, tri ân) được sinh nhất quán với lead (khách hàng cũ mã 13–897, lead đã chuyển đổi...). Điểm dự đoán của mọi lead do chính mô hình đã huấn luyện chấm. Lead có khóa học dự kiến (và một phần có lớp dự kiến); lead chuyển đổi được ghi danh ngay vào lớp kèm tình trạng thanh toán (đã thanh toán hoặc một phần); mỗi khóa có nhiều lớp sắp khai giảng, gồm lớp kín chỗ, lớp còn chỗ và lớp chưa có học viên. Không phải dữ liệu thật của trung tâm.
+> **Dữ liệu mô phỏng.** File gốc của cơ sở Nguyễn Văn Cừ (`ml-service/data/Du_lieu_mo_phong_lead_TIW_CS01_goc.xlsx`, 2.500 lead) được `tools/seed/mo_rong_du_lieu_huan_luyen.py` mở rộng thành `Du_lieu_mo_phong_lead_TIW.xlsx`: **7.350 lead của 3 cơ sở** (CS01 2.500, CS02 3.300, CS03 1.550; lead CS02/CS03 dựng từ hồ sơ lead CS01, dời ngày, đổi nguồn/kênh, band, ngày sinh trong cùng nhóm tuổi), **82.934 lần tương tác**, trích xuất lúc 03/11/2026 06:00. Lịch sử chăm sóc của **mọi** lead (kể cả lead đã kết thúc) theo quy định không để lead quá 3 ngày chưa liên hệ: các lần liên hệ nối giữa ngày tạo, các tương tác gốc và thời điểm chốt cách nhau tối đa 3 ngày. Lead / ChiTietLead / LichSuChamSoc được nạp nguyên từ file (chỉ bổ sung họ tên, SĐT mà file cố ý bỏ trống). Từ 03/11/2026 đến ngày sinh dữ liệu, `tools/seed/generate_seed.py` **mô phỏng tiếp vận hành** từng cơ sở: lead mới mỗi ngày (CS01 ~4, CS02 ~5,3, CS03 ~2,5; hồ sơ lấy mẫu từ phân phối của file) chia cho tư vấn viên của cơ sở đang ít lead nhất, mỗi lead đang xử lý được liên hệ ít nhất 2 ngày/lần, lead để lâu dễ chốt hơn, một phần lead chốt kết quả (xác suất đăng ký theo điểm mô hình, tỉ lệ chuyển đổi ~24%). Lead đã có kết quả trong file không bị thay đổi. Các bảng còn lại (người dùng, khách hàng, học viên, lớp, ghi danh, yêu cầu hỗ trợ, tri ân) được sinh riêng cho từng cơ sở và nhất quán với lead. Điểm dự đoán của mọi lead do chính mô hình đã huấn luyện chấm. Lead có khóa học dự kiến (và một phần có lớp dự kiến tại cơ sở của lead); lead chuyển đổi được ghi danh ngay vào lớp kèm tình trạng thanh toán; mỗi cơ sở, mỗi khóa có nhiều lớp sắp khai giảng (kín chỗ, còn chỗ, chưa có học viên). File gốc không có lead tạo trong 16/08–09/09/2026 và lead tạo từ 10/09 đều còn đang xử lý lúc trích xuất, nên tháng 9–10/2026 gần như không có lượt chuyển đổi (doanh thu thấp). Không phải dữ liệu thật của trung tâm.
 
 ## Ảnh giao diện
 
-Chụp từ bản chạy local trên dữ liệu mô phỏng (rộng 1440 px). Đủ 33 ảnh trong [`docs/anh-giao-dien`](docs/anh-giao-dien).
+Chụp từ bản chạy local trên dữ liệu mô phỏng (rộng 1440 px). Đủ 37 ảnh trong [`docs/anh-giao-dien`](docs/anh-giao-dien).
 
 | | |
 |---|---|
@@ -24,9 +24,11 @@ Chụp từ bản chạy local trên dữ liệu mô phỏng (rộng 1440 px). �
 | <img src="docs/anh-giao-dien/27-qlcs-dieu-chuyen-lead.png" width="420"><br>Điều chuyển lead sang tư vấn viên khác | <img src="docs/anh-giao-dien/28-qlcs-dieu-chuyen-yeu-cau.png" width="420"><br>Điều chuyển xử lý yêu cầu hỗ trợ |
 | <img src="docs/anh-giao-dien/26-qlcs-phan-tich.png" width="420"><br>Phân tích cơ sở: từng tư vấn viên, CSKH, khóa học và lớp | <img src="docs/anh-giao-dien/15-qlcs-bao-cao.png" width="420"><br>Báo cáo BC_01 |
 | <img src="docs/anh-giao-dien/16-bgd-tong-quan.png" width="420"><br>Ban giám đốc: tổng quan hệ thống | <img src="docs/anh-giao-dien/29-bgd-phan-tich.png" width="420"><br>Phân tích toàn công ty và từng cơ sở |
-| <img src="docs/anh-giao-dien/30-bgd-phan-tich-co-so.png" width="420"><br>Ban giám đốc xem chi tiết một cơ sở | <img src="docs/anh-giao-dien/17-bgd-bao-cao-bc03.png" width="420"><br>BC_03 dự đoán theo mức điểm (tháng 9/2026) |
+| <img src="docs/anh-giao-dien/30-bgd-phan-tich-co-so.png" width="420"><br>Ban giám đốc xem chi tiết một cơ sở | <img src="docs/anh-giao-dien/17-bgd-bao-cao-bc03.png" width="420"><br>BC_03 dự đoán theo mức điểm (tháng 11/2026) |
 | <img src="docs/anh-giao-dien/18-hop-xac-nhan.png" width="420"><br>Hộp xác nhận riêng thay cho `confirm()` của trình duyệt (thao tác nguy hiểm: biểu tượng và nút đỏ) | <img src="docs/anh-giao-dien/19-loi-nhap-lieu.png" width="420"><br>Báo lỗi tiếng Việt ngay dưới từng ô, kèm khung tổng hợp |
-| <img src="docs/anh-giao-dien/31-qlcs-khoa-tai-khoan-chon-nguoi-nhan.png" width="420"><br>Khóa tài khoản còn lead đang xử lý: bắt buộc chọn tư vấn viên nhận lại trước khi khóa | |
+| <img src="docs/anh-giao-dien/31-qlcs-khoa-tai-khoan-chon-nguoi-nhan.png" width="420"><br>Khóa tài khoản còn lead đang xử lý: bắt buộc chọn tư vấn viên nhận lại trước khi khóa | <img src="docs/anh-giao-dien/32-qlcs-xac-nhan-them-khoa-hoc.png" width="420"><br>Xác nhận trước khi thêm/sửa bản ghi (áp dụng cho mọi form thêm, sửa, đổi trạng thái) |
+| <img src="docs/anh-giao-dien/33-bgd-bao-cao-bc04-doanh-thu.png" width="420"><br>BC_04 doanh thu theo khóa học và tình trạng thanh toán | <img src="docs/anh-giao-dien/34-bgd-bao-cao-bc05-co-so.png" width="420"><br>BC_05 kết quả kinh doanh so sánh giữa các cơ sở (chỉ Ban Giám đốc) |
+| <img src="docs/anh-giao-dien/35-bgd-bao-cao-bc06-cham-soc.png" width="420"><br>BC_06 tình hình chăm sóc khách hàng (yêu cầu hỗ trợ, tri ân) | |
 
 ## Kiến trúc
 
@@ -38,7 +40,7 @@ Trình duyệt ──HTTP──▶ TIW.Crm.Web  (Tầng trình bày: ASP.NET Cor
                          │                         │  HTTP POST /predict (JSON, timeout 3 giây)
                          ▼                         ▼
                       TIW.Crm.Data            ml-service (FastAPI + scikit-learn)
-                      (EF Core → SQL Server)   Logistic Regression C=0,01 L1, ngưỡng 0,507
+                      (EF Core → SQL Server)   Random Forest (300 cây, sâu 4), ngưỡng 0,431
 ```
 
 | Thành phần | Công nghệ | Thư mục |
@@ -97,12 +99,13 @@ Làm mới dữ liệu mô phỏng đến **thời điểm hiện tại** (nên 
 
 Ứng dụng không ghi nhớ đăng nhập: mỗi lần mở lại app (hoặc đóng hẳn trình duyệt) đều phải đăng nhập lại.
 
-| Tài khoản | Họ tên | Vai trò |
-|---|---|---|
-| `thuha`, `quangvinh`, `hongnhung`, `ducthang`, `minhanh` | 5 tư vấn viên (mã ND002–ND006 trong file dữ liệu) | Tư vấn viên |
-| `minhkhoa`, `mailinh` | Trần Minh Khoa, Đặng Mai Linh | Nhân viên CSKH & quản lý lớp học |
-| `hongvan` | Lương Thị Hồng Vân | Quản lý cơ sở Nguyễn Văn Cừ |
-| `quocbao` | Ngô Quốc Bảo | Ban Giám đốc (toàn hệ thống) |
+| Cơ sở | Quản lý cơ sở | Tư vấn viên | Nhân viên CSKH & quản lý lớp học |
+|---|---|---|---|
+| CS01 Nguyễn Văn Cừ | `hongvan` (Lương Thị Hồng Vân) | `thuha`, `quangvinh`, `hongnhung`, `ducthang`, `minhanh` (ND002–ND006) | `minhkhoa`, `mailinh` |
+| CS02 Trần Khát Chân | `thanhhuong` (Hoàng Thị Thanh Hương) | `ngocanh`, `ductrung`, `thutrang`, `hoangnam`, `phuongthao`, `minhtuan`, `khanhlinh` (ND011–ND017) | `ngocmai`, `thanhlong`, `baongoc` |
+| CS03 Ngoại Giao Đoàn | `vanhai` (Trần Văn Hải) | `thuydung`, `quochuy`, `thanhtam` (ND022–ND024) | `haiyen`, `minhhieu` |
+
+Ban Giám đốc (toàn hệ thống, văn phòng trung tâm CS00): `quocbao` (Ngô Quốc Bảo).
 
 ## Phân quyền theo vai trò (RBAC)
 
@@ -120,7 +123,8 @@ Làm mới dữ liệu mô phỏng đến **thời điểm hiện tại** (nên 
 | Chương trình tri ân (UC_06), khóa học (UC_05) | | xem | ✔ | ✔ |
 | Người dùng (UC_03) | | | ✔ TVV/CSKH trong cơ sở | ✔ mọi vai trò |
 | Cơ sở (UC_04), danh mục nguồn lead (UAT_34) | | | | ✔ |
-| Báo cáo BC_01 / BC_02 / BC_03 | | | ✔ cơ sở | ✔ toàn bộ / theo cơ sở |
+| Báo cáo BC_01 / BC_02 / BC_03, BC_04 doanh thu, BC_06 chăm sóc khách hàng | | | ✔ cơ sở | ✔ toàn bộ / theo cơ sở |
+| Báo cáo BC_05 so sánh kết quả kinh doanh giữa các cơ sở | | | | ✔ |
 | Số điện thoại đầy đủ (danh sách hiện dạng che `0901 ••• 567`, bấm biểu tượng mắt để hiện) | lead mình phụ trách | khách hàng trong cơ sở | lead, khách hàng trong cơ sở | toàn bộ |
 
 Phạm vi dữ liệu được kiểm tra ở tầng nghiệp vụ (không chỉ ẩn menu). Phiên đăng nhập được kiểm tra lại mỗi request: khóa tài khoản hay đổi vai trò có hiệu lực ngay. Tài khoản còn lead đang xử lý hoặc yêu cầu hỗ trợ chưa giải quyết thì phải chọn người nhận lại (đang hoạt động, cùng cơ sở, đúng vai trò) mới khóa/vô hiệu hóa được; việc được chuyển, người nhận được thông báo và tài khoản đổi trạng thái trong cùng một giao dịch (UC_03, sơ đồ tuần tự Hình 3.7).
@@ -128,13 +132,13 @@ Phạm vi dữ liệu được kiểm tra ở tầng nghiệp vụ (không chỉ
 ## Luồng chấm điểm dự đoán
 
 1. `ChiTietLead` giữ 12 đặc trưng gốc. Các cột dẫn xuất (tuổi, số ngày đến hạn thi, số lần tương tác, số ngày từ lần tương tác gần nhất, số ngày từ khi tạo lead, đã từng là khách hàng) được tính lại theo đúng công thức của notebook mỗi khi ghi nhận tương tác, sửa lead, và trước khi gọi dịch vụ dự đoán.
-2. Tầng nghiệp vụ gửi lô đặc trưng sang `POST /predict`. API áp dụng đúng `chuan_bi_dac_trung()` của notebook (capping hạn thi [0; 1.095], cờ `ThieuBandDiemHienTai`, bỏ `DoiTuong`) rồi chạy pipeline đã lưu (StandardScaler → One-Hot → KNNImputer k=20 → Logistic Regression).
+2. Tầng nghiệp vụ gửi lô đặc trưng sang `POST /predict`. API áp dụng đúng `chuan_bi_dac_trung()` của notebook (capping hạn thi [0; 1.095], cờ `ThieuBandDiemHienTai`, bỏ `DoiTuong`) rồi chạy pipeline đã lưu (StandardScaler → One-Hot → KNNImputer k=3 → Random Forest; bỏ thêm `SoLanTuongTac` vì tương quan 0,97 với `SoNgayTuKhiTaoLead`).
 3. Kết quả ghi đè `Lead.DiemDuDoan` (0–1, DECIMAL(4,2)), `NgayDuDoan`, `PhienBanModel`. Lead đã kết thúc giữ nguyên đặc trưng và điểm tại thời điểm chốt.
 4. Tác vụ nền chấm lại toàn bộ lead đang xử lý lúc **06:00** mỗi ngày (và chạy bù khi ứng dụng khởi động). Khi mở danh sách lead, điểm cũ được chấm lại ngay (mục 3.4.7.3).
 5. Dịch vụ dự đoán không phản hồi (timeout 3 giây): danh sách vẫn hoạt động, ẩn điểm và báo "Điểm dự đoán tạm thời chưa khả dụng", lỗi ghi vào `src/TIW.Crm.Web/logs/` (UAT_14, IT_03).
-6. Trang điểm dự đoán có thêm: biến động điểm 8 ngày (tính lại từ lịch sử chăm sóc, vì CSDL chỉ lưu điểm mới nhất — mục 3.3.3), đóng góp của từng đặc trưng (hệ số × giá trị chuẩn hóa, `POST /explain`) và permutation importance của mô hình.
+6. Trang điểm dự đoán có thêm: biến động điểm 8 ngày (tính lại từ lịch sử chăm sóc, vì CSDL chỉ lưu điểm mới nhất — mục 3.3.3), đóng góp của từng đặc trưng (điểm % theo đường đi của lead trên các cây quyết định, `POST /explain`) và permutation importance của mô hình.
 
-Huấn luyện lại mô hình (tái hiện đúng notebook, cho ra cùng kết quả: Recall 0,695 / AUC 0,647 trên tập kiểm tra):
+Huấn luyện lại mô hình (tái hiện đúng notebook, cho ra cùng kết quả: Random Forest, ngưỡng 0,431, Recall 0,745 / AUC 0,670 trên tập kiểm tra; ưu tiên Recall rồi AUC-ROC trên tập kiểm định):
 
 ```powershell
 cd ml-service; .venv\Scripts\python train.py
@@ -143,19 +147,19 @@ cd ml-service; .venv\Scripts\python train.py
 ## Kiểm thử
 
 ```powershell
-dotnet test                                                                  # 42 ca: UT_01–08, IT_01–03 và quy tắc nghiệp vụ
+dotnet test                                                                  # 45 ca: UT_01–08, IT_01–03, quy tắc nghiệp vụ và BC_04–06
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py                     # UAT_01–UAT_41 (trừ UAT_14) trên app đang chạy
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py --khong-ml          # UAT_14: chạy khi đã TẮT dịch vụ dự đoán
 ml-service\.venv\Scripts\python ml-service\smoke_test.py                      # kiểm tra nhanh dịch vụ dự đoán
 ```
 
-Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận, cuối cùng in bảng tổng hợp từng UAT kèm mức ưu tiên và tiêu chí chấp nhận (100% ca Cao đạt, tổng ≥ 90%). UAT_37–UAT_41 kiểm thử các chức năng bổ sung: thanh toán khi chuyển đổi, khách hàng đăng ký lại, danh sách ưu tiên liên hệ, điều chuyển yêu cầu hỗ trợ, phân tích theo vai trò. Kết quả lần chạy gần nhất (15/12/2026): **40/40 UAT đạt** (154 kiểm tra) và UAT_14 đạt 5/5. UAT_36 (mức độ dễ sử dụng) chỉ kiểm tra tự động được phần thay thế; đánh giá thật cần một người dùng chưa từng dùng hệ thống. Script tạo thêm dữ liệu, chạy xong nên drop DB để app seed lại:
+Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận, cuối cùng in bảng tổng hợp từng UAT kèm mức ưu tiên và tiêu chí chấp nhận (100% ca Cao đạt, tổng ≥ 90%). UAT_37–UAT_41 kiểm thử các chức năng bổ sung: thanh toán khi chuyển đổi, khách hàng đăng ký lại, danh sách ưu tiên liên hệ, điều chuyển yêu cầu hỗ trợ, phân tích theo vai trò. Ngoài danh sách UAT, script kiểm tra thêm ba báo cáo BC_04–BC_06 (cộng dồn mã số, dòng tổng, BC_05 chặn quản lý cơ sở, kỳ chưa có dữ liệu). Kết quả lần chạy gần nhất (15/12/2026, dữ liệu 3 cơ sở): **40/40 UAT đạt** (162 kiểm tra) và UAT_14 đạt 5/5. UAT_36 (mức độ dễ sử dụng) chỉ kiểm tra tự động được phần thay thế; đánh giá thật cần một người dùng chưa từng dùng hệ thống. Script tạo thêm dữ liệu, chạy xong nên drop DB để app seed lại:
 
 ```powershell
 dotnet ef database drop --force --project src/TIW.Crm.Data --startup-project src/TIW.Crm.Web
 ```
 
-Hộp xác nhận và thông báo lỗi nhập liệu được kiểm tra trên Edge thật (khóa tài khoản, đổi trạng thái lead, hủy yêu cầu, ô ngày sai, ô bắt buộc bỏ trống…): không còn hộp thoại hay bong bóng mặc định của trình duyệt, không có lỗi JavaScript.
+Mọi form thêm, sửa, đổi trạng thái bản ghi đều hỏi xác nhận trước khi gửi (hộp xác nhận riêng, khai báo bằng `data-confirm`). Hộp xác nhận và thông báo lỗi nhập liệu được kiểm tra trên Edge thật (khóa tài khoản, đổi trạng thái lead, thêm khóa học, hủy yêu cầu, ô ngày sai, ô bắt buộc bỏ trống…): không còn hộp thoại hay bong bóng mặc định của trình duyệt, không có lỗi JavaScript.
 
 Quy tắc phát triển bám theo khóa luận (kiến trúc, use case, CSDL, mô hình, giao diện, danh sách UAT) nằm trong `.claude/rules/`.
 
@@ -184,5 +188,5 @@ Các bảng, kiểu dữ liệu và ràng buộc bám theo mục 3.3 (Bảng 3.1
 
 ## Lưu ý khi đọc kết quả
 
-- Mô hình được chọn (Logistic Regression, điều chuẩn L1 mạnh) cho điểm dồn quanh 40–60%, nên với ngưỡng mức điểm của BC_03 (Cao ≥ 70%, Thấp < 40%) lead "Cao" chỉ chiếm phần nhỏ (ví dụ tháng 9/2026: 17/100 lead). Đây là đặc điểm của mô hình đã chọn trong khóa luận, không phải lỗi hiển thị; có thể chỉnh ngưỡng trong `DuDoan:NguongCao` / `NguongThap`.
+- Mô hình được chọn (Random Forest, cây nông `max_depth` 4) cho điểm trong khoảng ~10–80%, phần lớn 25–60%; với ngưỡng mức điểm của BC_03 (Cao ≥ 70%, Thấp < 40%) lead "Cao" chỉ chiếm phần nhỏ. SMOTE làm xác suất đầu ra cao hơn tỉ lệ thật nên điểm dùng để xếp hạng mức ưu tiên; có thể chỉnh ngưỡng trong `DuDoan:NguongCao` / `NguongThap`.
 - Dữ liệu được mô phỏng đến lúc chạy `generate_seed.py`. Lúc sinh, mọi lead đang xử lý đều mới được liên hệ trong vòng 2 ngày. Nếu mở ứng dụng nhiều ngày sau đó mà không làm mới, lead đang xử lý sẽ dần "quá 3 ngày chưa tương tác" (vì không ai ghi nhận thêm) và điểm giảm theo số ngày không tương tác. Chạy `.\scripts\lam-moi-du-lieu.ps1` để mô phỏng tiếp đến hôm nay.

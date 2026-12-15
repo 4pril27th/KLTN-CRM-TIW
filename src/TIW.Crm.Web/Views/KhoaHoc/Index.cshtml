@@ -22,7 +22,7 @@
     </div>
     @if (u.LaQuanLy)
     {
-        <form method="post" asp-antiforgery="true" action="/KhoaHoc/Luu" class="card">
+        <form method="post" asp-antiforgery="true" action="/KhoaHoc/Luu" class="card" data-confirm="@(dangSua == null ? "Thêm khóa học mới với tên và học phí đã nhập?" : $"Lưu thay đổi tên và học phí của khóa học {dangSua.MaKhoaHoc}?")" data-confirm-title="@(dangSua == null ? "Thêm khóa học" : "Cập nhật khóa học")" data-confirm-ok="@(dangSua == null ? "Thêm khóa học" : "Lưu thay đổi")" data-confirm-note="@(dangSua == null ? "" : "Học phí mới áp dụng cho các lượt ghi danh và báo cáo doanh thu từ nay.")">
             <input type="hidden" name="ma" value="@dangSua?.MaKhoaHoc" />
             <div class="form-section"><h3 class="mb-16">@(dangSua == null ? "Thêm khóa học" : $"Cập nhật {dangSua.MaKhoaHoc}")</h3>
                 <div class="field mb-16"><label>Tên khóa học <span class="req">*</span></label><input type="text" name="TenKhoaHoc" value="@dangSua?.TenKhoaHoc" maxlength="50" required /></div>

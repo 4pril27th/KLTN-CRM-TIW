@@ -4,7 +4,9 @@
 ## Dữ liệu và đơn vị quan sát
 - Mỗi lead đã có kết quả (Đã chuyển đổi = 1, Rời bỏ = 0) là một mẫu dữ liệu.
 - Đặc trưng lấy từ `ChiTietLead` tại thời điểm chốt kết quả. Không dùng họ tên, SĐT, email, `DiemDuDoan`.
-- Nguồn dữ liệu: `D:\Du_lieu_mo_phong_lead_TIW (1).xlsx`.
+- Nguồn dữ liệu: `D:\Du_lieu_mo_phong_lead_TIW (1).xlsx` (cơ sở Nguyễn Văn Cừ, bản sao `ml-service/data/Du_lieu_mo_phong_lead_TIW_CS01_goc.xlsx`), mở rộng bằng `tools/seed/mo_rong_du_lieu_huan_luyen.py` thành `ml-service/data/Du_lieu_mo_phong_lead_TIW.xlsx`:
+  - 7.350 lead của 3 cơ sở (CS01 2.500, CS02 3.300, CS03 1.550), 82.934 lần tương tác; 6.637 lead có nhãn (tỉ lệ chuyển đổi 26,2%);
+  - lịch sử chăm sóc của mọi lead không để quá 3 ngày chưa liên hệ (giữa ngày tạo, các tương tác và thời điểm chốt).
 
 ## Pipeline (phải giữ đúng thứ tự, đóng gói bằng `imblearn.Pipeline` + `joblib`)
 1. Tạo cờ `ThieuBandDiemHienTai` (1 nếu `BandDiemHienTai` NULL).
@@ -12,15 +14,16 @@
    - `SoNgayDenHanThi` nằm trong [0, 1095];
    - các cột đếm và số ngày không âm.
 3. One-Hot cho `NguonLead`, `KenhTiepCan`; `StandardScaler` cho các cột số.
-4. `KNNImputer(weights="distance", k=20)` cho các cột số còn thiếu.
+4. `KNNImputer(weights="distance")` cho các cột số còn thiếu; k chọn bằng kiểm tra masking trong {3, 5, 10, 20} (dữ liệu hiện tại: **k = 3**).
 5. **SMOTE-NC chỉ trên tập huấn luyện** (không bao giờ trên tập kiểm định hoặc kiểm tra).
 6. Mô hình.
 
-- Loại `DoiTuong` (tương quan cao với `Tuoi`, |r| > 0,8). Vẫn nhận `DoiTuong` trong request API nhưng không đưa vào mô hình.
+- Loại đặc trưng trong mỗi cặp |r| > 0,8 (giữ đặc trưng có information gain cao hơn). Dữ liệu hiện tại loại `DoiTuong` (r = 0,84 với `Tuoi`) và `SoLanTuongTac` (r = 0,97 với `SoNgayTuKhiTaoLead`, hệ quả của quy định chăm sóc 3 ngày), còn 11 đặc trưng. API vẫn nhận đủ 12 đặc trưng trong request nhưng không đưa hai cột này vào mô hình.
 - Chia dữ liệu **theo thời gian** 70% / 15% / 15% (huấn luyện / kiểm định / kiểm tra).
 - Các mô hình đã so sánh: Logistic Regression, Decision Tree, Random Forest, XGBoost.
-- **Mô hình triển khai: Logistic Regression, C = 0,01, penalty L1, ngưỡng phân loại 0,507** (Recall ≈ 0,695; AUC-ROC ≈ 0,647 trên tập kiểm tra).
-- Cấu hình ở `ml-service/models/cau_hinh_mo_hinh.json`. Phiên bản hiện tại: `LogReg-v1.0`.
+- Chọn mô hình trên tập kiểm định: ưu tiên Recall, rồi AUC-ROC, với sàn Precision 1,25 × tỉ lệ chuyển đổi nền.
+- **Mô hình triển khai: Random Forest, `n_estimators` = 300, `max_depth` = 4, `max_features` = 0,5, ngưỡng phân loại 0,431** (kiểm định Recall 0,741 / AUC 0,686; tập kiểm tra ở ngưỡng đã chọn Recall 0,745, Precision 0,364, AUC-ROC 0,670).
+- Cấu hình ở `ml-service/models/cau_hinh_mo_hinh.json`. Phiên bản hiện tại: `RF-v2.0`.
 
 ## API (Bảng 3.45)
 - Endpoint: `POST /predict`, nhận một hoặc nhiều lead.
@@ -52,5 +55,5 @@
   - điểm %, mức, thời điểm cập nhật;
   - biểu đồ biến động điểm;
   - bảng dữ liệu đầu vào;
-  - mức độ quan trọng của đặc trưng (hệ số mô hình).
+  - đóng góp của từng đặc trưng vào điểm của lead (điểm %, theo đường đi trên các cây; `POST /explain`) và mức độ quan trọng của đặc trưng (permutation importance).
   - Điểm ở danh sách và ở trang chi tiết phải là cùng một giá trị.

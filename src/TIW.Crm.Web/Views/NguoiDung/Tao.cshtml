@@ -2,7 +2,7 @@
 @{ ViewData["Title"] = "Tạo hồ sơ & tài khoản"; ViewData["TaoMoi"] = true; }
 <div class="crumb"><a href="/NguoiDung">Người dùng</a> / Tạo mới</div>
 <div class="page-head"><div><h1>Tạo hồ sơ & tài khoản nhân viên</h1><p>Hệ thống sinh tài khoản và mật khẩu tạm thời; nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.</p></div></div>
-<form method="post" class="card" style="max-width:860px" novalidate>
+<form method="post" class="card" style="max-width:860px" novalidate data-confirm="Tạo tài khoản người dùng mới với thông tin đã nhập?" data-confirm-title="Tạo tài khoản" data-confirm-ok="Tạo tài khoản" data-confirm-note="Nhân viên phải đổi mật khẩu tạm ở lần đăng nhập đầu tiên.">
     <div class="form-section"><partial name="_Form" model="Model" view-data="ViewData" /></div>
     <div class="form-actions"><a class="btn btn-outline" href="/NguoiDung">Hủy</a><button class="btn btn-primary" type="submit">Tạo tài khoản</button></div>
 </form>

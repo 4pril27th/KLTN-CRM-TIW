@@ -52,10 +52,11 @@
 
 ## Báo cáo (Hình 3.38–3.40)
 - Chỉ BGD và QLCS xem được. QLCS bị giới hạn trong cơ sở của mình; BGD chọn được cơ sở hoặc toàn hệ thống.
+- Ba báo cáo trong khóa luận (BC_01–BC_03) và ba báo cáo bổ sung cho Ban Giám đốc, chỉ có trong ứng dụng (BC_04–BC_06, không thêm vào khóa luận).
 - Kỳ báo cáo là tháng/năm.
 - Mỗi báo cáo có:
   - phần đầu: đơn vị, địa chỉ, "Mẫu số BC-0x – CRM", tiêu đề, kỳ, đơn vị tính;
-  - phần ký tên: Người lập biểu, Trưởng bộ phận tuyển sinh, Ban giám đốc;
+  - phần ký tên: Người lập biểu, Trưởng bộ phận tuyển sinh (BC_04, BC_05: Kế toán trưởng; BC_06: Trưởng bộ phận CSKH), Ban giám đốc;
   - ghi chú;
   - nút In / Lưu PDF.
 - **Kỳ chưa phát sinh dữ liệu** (UAT_30): hiển thị thông báo "Không có dữ liệu trong khoảng thời gian đã chọn". Không báo lỗi và không hiển thị bảng số liệu toàn số 0.
@@ -86,9 +87,24 @@
   - 320: lịch cập nhật (06:00 hằng ngày);
   - 330: thời điểm cập nhật gần nhất.
 
+### BC_04 — Doanh thu (bổ sung)
+- Doanh thu = học phí (`KhoaHoc.DonGia`) của các lượt ghi danh có ngày đăng ký trong kỳ, tại lớp thuộc cơ sở báo cáo. Cột kỳ này / kỳ trước.
+- I. Theo khóa học 110, 120… → **100**. II. Theo tình trạng thanh toán 210 (Đã thanh toán), 220 (Một phần), 230 (Chưa thanh toán) → **200 = 100**.
+- III. 310 lượt ghi danh = 311 (học viên mới ghi danh lần đầu) + 312 (học tiếp, chuyển lớp); 320 doanh thu bình quân = 100 / 310; 330 tỷ lệ đã thanh toán đủ = 210 / 100.
+
+### BC_05 — Kết quả kinh doanh theo cơ sở (bổ sung, chỉ BGD)
+- Mỗi cơ sở kinh doanh một dòng (không tính văn phòng trung tâm): lead tiếp nhận, đã chuyển đổi, tỷ lệ, lượt ghi danh, doanh thu kỳ này / kỳ trước, tăng giảm %, tỷ trọng doanh thu, học viên đang học.
+- **Dòng TỔNG CỘNG = tổng các dòng**; tỷ trọng cộng lại 100%. QLCS mở báo cáo này bị chặn.
+
+### BC_06 — Chăm sóc khách hàng (bổ sung)
+- Theo khách hàng của cơ sở (có học viên hoặc lead tại cơ sở).
+- I. Yêu cầu tiếp nhận trong kỳ theo trạng thái hiện tại 110/120/130 → **100**. II. 210 giải quyết trong kỳ, 220 thời gian xử lý trung bình, 230 tỷ lệ giải quyết trong 3 ngày, 240 tồn cuối kỳ, 241 trong đó quá hạn.
+- III. Lượt tri ân theo hoạt động 310… → **300**. IV. 410 khách hàng mới, 420 khách hàng được tri ân, 430 khách hàng gửi yêu cầu.
+
 ## Cảnh báo, xác nhận và lỗi nhập liệu
 - Không dùng `confirm()`, `alert()`, `prompt()` hay bong bóng kiểm tra mặc định của trình duyệt ("Please fill out this field").
-- **Xác nhận thao tác:** khai báo bằng thuộc tính, `wwwroot/js/site.js` tự dựng hộp xác nhận riêng:
+- **Mọi thao tác thêm, sửa, xóa (vô hiệu hóa) hoặc đổi trạng thái bản ghi phải hỏi xác nhận trước khi gửi** (form tạo/sửa lead, ghi nhận tương tác, chuyển đổi, ghi danh, thanh toán, khách hàng, học viên, lớp, khóa học, cơ sở, nguồn lead, người dùng, yêu cầu hỗ trợ, tri ân, chương trình tri ân). Hộp xác nhận nêu rõ bản ghi bị tác động.
+- **Xác nhận thao tác:** khai báo bằng thuộc tính, `wwwroot/js/site.js` tự dựng hộp xác nhận riêng (chạy sau bước kiểm tra lỗi nhập liệu phía trình duyệt):
   - `data-confirm="nội dung"` trên `<form>` hoặc trên nút submit (nút ưu tiên hơn form);
   - `data-confirm-title`, `data-confirm-ok` (nhãn nút đồng ý), `data-confirm-note` (ghi chú phụ);
   - `data-confirm-tone="danger"` cho thao tác khó hoàn tác (khóa hoặc vô hiệu hóa tài khoản, hủy yêu cầu): biểu tượng và nút đỏ, con trỏ mặc định ở "Quay lại";

@@ -133,11 +133,18 @@
         {
             var maxDg = giaiThich.DongGop.Max(d => Math.Abs(d.DongGop));
             <h3 class="mt-24">Yếu tố tác động đến điểm của lead này</h3>
-            <div class="muted small mb-8">Đóng góp (log-odds) của từng đặc trưng theo hệ số Logistic Regression; màu đỏ là làm giảm điểm.</div>
+            @if (giaiThich.DonVi == "log-odds")
+            {
+                <div class="muted small mb-8">Đóng góp (log-odds) của từng đặc trưng theo hệ số Logistic Regression; màu đỏ là làm giảm điểm.</div>
+            }
+            else
+            {
+                <div class="muted small mb-8">Đóng góp (điểm %) của từng đặc trưng theo đường đi của lead trên các cây quyết định của mô hình@(giaiThich.Goc is { } g ? $": xuất phát từ mức nền {g:0.0}%, cộng các đóng góp ra điểm của lead" : ""); màu đỏ là làm giảm điểm.</div>
+            }
             <div class="bars">
                 @foreach (var d in giaiThich.DongGop)
                 {
-                    <div class="r" style="grid-template-columns:1fr 140px 60px"><span>@d.Ten</span><span class="bar"><i class="@(d.DongGop < 0 ? "neg" : "")" style="width:@(maxDg == 0 ? 0 : (int)(100 * Math.Abs(d.DongGop) / maxDg))%"></i></span><b class="right @(d.DongGop < 0 ? "text-danger" : "text-ok")">@(d.DongGop >= 0 ? "+" : "")@d.DongGop.ToString("0.00")</b></div>
+                    <div class="r" style="grid-template-columns:1fr 140px 60px"><span>@d.Ten</span><span class="bar"><i class="@(d.DongGop < 0 ? "neg" : "")" style="width:@(maxDg == 0 ? 0 : (int)(100 * Math.Abs(d.DongGop) / maxDg))%"></i></span><b class="right @(d.DongGop < 0 ? "text-danger" : "text-ok")">@(d.DongGop >= 0 ? "+" : "")@d.DongGop.ToString(giaiThich.DonVi == "log-odds" ? "0.00" : "0.0")</b></div>
                 }
             </div>
         }

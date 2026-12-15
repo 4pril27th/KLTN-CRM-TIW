@@ -20,7 +20,7 @@
     </div>
     @if (u.LaCSKH)
     {
-        <form method="post" asp-antiforgery="true" action="/LopHoc/Sua/@Model.MaLopHoc" class="card">
+        <form method="post" asp-antiforgery="true" action="/LopHoc/Sua/@Model.MaLopHoc" class="card" data-confirm="Lưu thay đổi thông tin lớp @Model.MaLopHoc?" data-confirm-title="Cập nhật lớp học" data-confirm-ok="Lưu thay đổi">
             <div class="form-section"><h3 class="mb-16">Cập nhật thông tin lớp</h3>
                 <partial name="_LopForm" model="new LopHocInput { MaKhoaHoc = Model.MaKhoaHoc, NgayBatDau = Model.NgayBatDau, NgayTrongTuan = Model.NgayTrongTuan, CaHoc = Model.CaHoc, SiSoToiDa = Model.SiSoToiDa }" /></div>
             <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu</button></div>

@@ -114,7 +114,8 @@
 - Danh sách ưu tiên liên hệ của TVV: **toàn bộ** lead đang xử lý chưa được chăm sóc trong hôm nay, xếp theo số ngày chưa liên hệ giảm dần (tính từ lần tương tác gần nhất, hoặc từ ngày tạo nếu chưa liên hệ lần nào), cùng số ngày thì theo điểm dự đoán giảm dần.
 - Báo cáo - thống kê:
   - số lead và tỷ lệ chuyển đổi theo kênh, theo TVV, theo thời gian (BC_01–03);
-  - chỉ số kinh doanh (doanh thu, số khóa học bán được) trong tháng hoặc kỳ, hiển thị trên Tổng quan của quản lý.
+  - chỉ số kinh doanh (doanh thu, số khóa học bán được) trong tháng hoặc kỳ, hiển thị trên Tổng quan của quản lý;
+  - báo cáo bổ sung cho Ban Giám đốc, chỉ có trong ứng dụng: BC_04 doanh thu, BC_05 kết quả kinh doanh so sánh giữa các cơ sở (chỉ BGD), BC_06 chăm sóc khách hàng (xem `50-giao-dien-bao-cao.md`).
 
 ## Sơ đồ tuần tự (mục 3.2.4)
 ### Hình 3.6 — Tiếp nhận và xử lý yêu cầu hỗ trợ (CSKH)

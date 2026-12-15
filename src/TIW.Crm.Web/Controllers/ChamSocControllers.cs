@@ -110,7 +110,7 @@ public class TriAnController(TriAnService triAn) : CrmController
     }
 }
 
-/// <summary>Báo cáo - thống kê (BC_01, BC_02, BC_03).</summary>
+/// <summary>Báo cáo - thống kê (BC_01 - BC_06). BC_05 so sánh các cơ sở chỉ dành cho Ban Giám đốc.</summary>
 [Authorize(Roles = VaiTroMa.QuanLy)]
 public class BaoCaoController(ReportService reports, DanhMucService danhMuc, IClock clock) : CrmController
 {
@@ -123,6 +123,9 @@ public class BaoCaoController(ReportService reports, DanhMucService danhMuc, ICl
         {
             "bc02" => await reports.BaoCao02Async(U, ky, coSo),
             "bc03" => await reports.BaoCao03Async(U, ky, coSo),
+            "bc04" => await reports.BaoCao04Async(U, ky, coSo),
+            "bc05" => await reports.BaoCao05Async(U, ky),
+            "bc06" => await reports.BaoCao06Async(U, ky, coSo),
             _ => await reports.BaoCao01Async(U, ky, coSo),
         };
         return View(model);

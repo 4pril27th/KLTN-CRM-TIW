@@ -46,7 +46,9 @@ public sealed class LeadFeatureDto
 public sealed record KetQuaDuDoan(string MaLead, double XacSuatChuyenDoi, bool UuTien);
 public sealed record PhanHoiDuDoan(string PhienBanModel, double NguongPhanLoai, List<KetQuaDuDoan> KetQua);
 public sealed record DongGopDacTrung([property: JsonPropertyName("dac_trung")] string DacTrung, [property: JsonPropertyName("ten")] string Ten, [property: JsonPropertyName("dong_gop")] double DongGop);
-public sealed record GiaiThichDuDoan([property: JsonPropertyName("ho_tro")] bool HoTro, [property: JsonPropertyName("dong_gop")] List<DongGopDacTrung> DongGop);
+/// <summary>Đóng góp từng đặc trưng vào điểm của một lead. DonVi: "điểm %" (Random Forest, theo đường đi trên cây) hoặc "log-odds" (Logistic Regression).</summary>
+public sealed record GiaiThichDuDoan([property: JsonPropertyName("ho_tro")] bool HoTro, [property: JsonPropertyName("dong_gop")] List<DongGopDacTrung> DongGop,
+    [property: JsonPropertyName("don_vi")] string? DonVi = null, [property: JsonPropertyName("goc")] double? Goc = null);
 public sealed record MucQuanTrong([property: JsonPropertyName("dac_trung")] string DacTrung, [property: JsonPropertyName("ten")] string Ten, [property: JsonPropertyName("gia_tri")] double GiaTri);
 
 public sealed class ThongTinMoHinh

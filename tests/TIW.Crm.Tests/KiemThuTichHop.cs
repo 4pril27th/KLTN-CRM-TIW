@@ -28,13 +28,13 @@ public class KiemThuTichHop
         var client = Client(new HandlerGiaLap(async req =>
         {
             body = await req.Content!.ReadAsStringAsync();
-            return HandlerGiaLap.Json(HttpStatusCode.OK, """{"PhienBanModel":"LogReg-v1.0","NguongPhanLoai":0.5073,"KetQua":[{"MaLead":"LD00001","XacSuatChuyenDoi":57.52,"UuTien":true}]}""");
+            return HandlerGiaLap.Json(HttpStatusCode.OK, """{"PhienBanModel":"RF-v2.0","NguongPhanLoai":0.4308,"KetQua":[{"MaLead":"LD00001","XacSuatChuyenDoi":57.52,"UuTien":true}]}""");
         }));
         var kq = await client.DuDoanAsync([Mau()]);
         Assert.Contains("\"leads\"", body);
         Assert.Contains("\"SoLanTuongTac\":6", body);
         Assert.InRange(kq.KetQua[0].XacSuatChuyenDoi, 0, 100);
-        Assert.Equal("LogReg-v1.0", kq.PhienBanModel);
+        Assert.Equal("RF-v2.0", kq.PhienBanModel);
 
         // tầng nghiệp vụ lưu vào Lead.DiemDuDoan (thang 0-1, DECIMAL(4,2)) + NgayDuDoan
         using var mt = new MoiTruong();
@@ -46,7 +46,7 @@ public class KiemThuTichHop
         Assert.True(r.DichVuKhaDung);
         Assert.Equal(0.58m, lead.DiemDuDoan);
         Assert.Equal(MoiTruong.Now, lead.NgayDuDoan);
-        Assert.Equal("LogReg-v1.0", lead.PhienBanModel);
+        Assert.Equal("RF-v2.0", lead.PhienBanModel);
     }
 
     [Fact(DisplayName = "IT_02 Thiếu đặc trưng bắt buộc -> API trả mã lỗi, hệ thống báo lỗi dữ liệu")]

@@ -23,7 +23,7 @@
     </div>
     @if (u.LaQuanLy)
     {
-        <form method="post" asp-antiforgery="true" action="/TriAn/LuuChuongTrinh" class="card">
+        <form method="post" asp-antiforgery="true" action="/TriAn/LuuChuongTrinh" class="card" data-confirm="@(dang == null ? "Thêm chương trình tri ân mới?" : $"Lưu thay đổi chương trình tri ân {dang.MaHoatDong} - {dang.TenHoatDong}?")" data-confirm-title="@(dang == null ? "Thêm chương trình tri ân" : "Cập nhật chương trình tri ân")" data-confirm-ok="@(dang == null ? "Thêm chương trình" : "Lưu thay đổi")" data-confirm-note="Gợi ý “Cần tri ân sắp tới” của nhân viên CSKH thay đổi theo điều kiện áp dụng.">
             <input type="hidden" name="ma" value="@dang?.MaHoatDong" />
             <div class="form-section"><h3 class="mb-16">@(dang == null ? "Thêm chương trình" : $"Cập nhật {dang.MaHoatDong}")</h3>
                 <div class="field mb-16"><label>Tên hoạt động <span class="req">*</span></label><input type="text" name="TenHoatDong" value="@dang?.TenHoatDong" maxlength="100" required /></div>

@@ -103,7 +103,7 @@
 @if (laChuSo && !ketThuc)
 {
     <dialog id="dlgTuongTac">
-        <form method="post" asp-antiforgery="true" action="/Lead/GhiNhanTuongTac/@Model.MaLead">
+        <form method="post" asp-antiforgery="true" action="/Lead/GhiNhanTuongTac/@Model.MaLead" data-confirm="Lưu tương tác với lead @Model.HoTen?" data-confirm-title="Ghi nhận tương tác" data-confirm-ok="Lưu tương tác" data-confirm-note="Lịch sử chăm sóc chỉ được thêm, không sửa hay xóa sau khi lưu; trạng thái và điểm dự đoán của lead được cập nhật theo kết quả.">
             <div class="dlg-head"><h2>Ghi nhận tương tác · @Model.HoTen</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body">
                 <div class="field"><label>Hình thức <span class="req">*</span></label>

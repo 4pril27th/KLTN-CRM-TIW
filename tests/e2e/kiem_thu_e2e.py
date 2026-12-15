@@ -618,6 +618,33 @@ for loai in ("bc01", "bc02", "bc03"):
     st, h, _ = ql.get(f"/BaoCao?loai={loai}&thang=1&nam={HOM_NAY.year + 1}")
     ok30 &= st == 200 and "Không có dữ liệu trong khoảng thời gian đã chọn" in h and "Mẫu số" not in h
 kiem("UAT_30 Kỳ chưa phát sinh dữ liệu -> thông báo không có dữ liệu, không lỗi, không số liệu sai", ok30)
+
+
+def dong_ma_so(html):
+    """Các dòng chỉ tiêu dạng [mã số, kỳ này, kỳ trước] của báo cáo BC_01/04/06."""
+    return {m: (so(a), so(b)) for m, a, b in re.findall(
+        r'<td class="c"><b>(\d{3})</b></td><td class="n">([\d.,]+)</td><td class="n">([\d.,]+)</td>', html)}
+
+
+# Báo cáo bổ sung của Ban Giám đốc (chỉ có trong ứng dụng, không thuộc danh sách UAT của khóa luận)
+for loai in ("bc04", "bc06"):
+    trang_ok(ql, f"/BaoCao?loai={loai}&{KY}", "Mẫu số")
+d4 = dong_ma_so(ql.get(f"/BaoCao?loai=bc04&{KY}")[1])
+kh4 = [v[0] for m, v in d4.items() if m.startswith("1") and m != "100"]
+kiem("BC_04 Doanh thu: 100 = tổng theo khóa học; 200 = 210 + 220 + 230 = 100; 310 = 311 + 312",
+     "100" in d4 and d4["100"][0] == sum(kh4) == d4["200"][0] == d4["210"][0] + d4["220"][0] + d4["230"][0]
+     and d4["310"][0] == d4["311"][0] + d4["312"][0] and d4["100"][0] > 0, {k: d4[k] for k in sorted(d4)[:12]})
+d6 = dong_ma_so(ql.get(f"/BaoCao?loai=bc06&{KY}")[1])
+kiem("BC_06 Chăm sóc khách hàng: 100 = 110 + 120 + 130; 300 = tổng các hoạt động tri ân",
+     "100" in d6 and d6["100"][0] == d6["110"][0] + d6["120"][0] + d6["130"][0]
+     and d6["300"][0] == sum(v[0] for m, v in d6.items() if m.startswith("3") and m != "300") and d6["100"][0] > 0, d6)
+st, _, loc = ql.get(f"/BaoCao?loai=bc05&{KY}")
+kiem("BC_05 So sánh cơ sở chỉ dành cho Ban Giám đốc: quản lý cơ sở bị chặn", st == 403 or "KhongCoQuyen" in (loc or ""), f"{st} {loc}")
+ok_rong = True
+for loai in ("bc04", "bc06"):
+    st, h, _ = ql.get(f"/BaoCao?loai={loai}&thang=1&nam={HOM_NAY.year + 1}")
+    ok_rong &= st == 200 and "Không có dữ liệu trong khoảng thời gian đã chọn" in h and "Mẫu số" not in h
+kiem("BC_04, BC_06 kỳ chưa phát sinh dữ liệu -> thông báo không có dữ liệu", ok_rong)
 for path in ["/NguoiDung", "/NguoiDung/Tao", "/KhoaHoc", "/TriAn/ChuongTrinh", "/DuDoan", "/YeuCau", "/GhiDanh"]:
     trang_ok(ql, path)
 
@@ -625,6 +652,15 @@ print("== Nhóm 5: Ban Giám đốc (Bảng 3.53) ==")
 bgd, *_ = dang_nhap("quocbao")
 for path in ["/", "/BaoCao?loai=bc03", "/DanhMuc/CoSo", "/DanhMuc/NguonLead", "/NguoiDung", "/Lead"]:
     trang_ok(bgd, path)
+# BC_05 So sánh kết quả kinh doanh giữa các cơ sở (báo cáo bổ sung của Ban Giám đốc)
+html = trang_ok(bgd, f"/BaoCao?loai=bc05&{KY}", "Mẫu số BC-05")
+dong05 = re.findall(r'<tr><td class="c">(\d+)</td><td>([^<]+)</td>' + r'<td class="n">([^<]+)</td>' * 9 + r'</tr>', html)
+tong05 = re.search(r'<td colspan="2">TỔNG CỘNG</td>' + r'<td class="n">([^<]+)</td>' * 9, html)
+cot05 = all(abs(sum(so(d[2 + i]) for d in dong05) - so(tong05.group(1 + i))) < 0.5 for i in (0, 1, 3, 4, 5, 8)) if tong05 else False
+kiem("BC_05 Mỗi cơ sở kinh doanh một dòng (3 cơ sở); dòng TỔNG CỘNG bằng tổng các dòng; tỷ trọng cộng lại 100%",
+     len(dong05) == 3 and cot05 and abs(sum(so(d[9]) for d in dong05) - 100) < 0.5
+     and all(abs(so(d[4]) - (round(so(d[3]) / so(d[2]) * 100, 1) if so(d[2]) else 0)) < 0.06 for d in dong05),
+     [d[1] for d in dong05])
 # UAT_31
 t31 = tao_tai_khoan(bgd, "Trần Kiểm Thử", "TVV")
 dong31 = re.search(r"<tr>(?:(?!</tr>).)*?Trần Kiểm Thử.*?</tr>", t31["ds"], re.S)

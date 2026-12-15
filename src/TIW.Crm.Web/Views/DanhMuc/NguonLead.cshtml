@@ -7,12 +7,12 @@
         @foreach (var n in Model)
         {
             <tr><td class="strong">@n.TenNguon</td><td><span class="@(n.DangSuDung ? "badge badge-ok" : "badge badge-danger")">@(n.DangSuDung ? "Đang sử dụng" : "Ngừng sử dụng")</span></td>
-                <td class="right"><form method="post" asp-antiforgery="true" action="/DanhMuc/DoiTrangThaiNguon"><input type="hidden" name="ten" value="@n.TenNguon" /><input type="hidden" name="dangSuDung" value="@((!n.DangSuDung).ToString().ToLower())" />
+                <td class="right"><form method="post" asp-antiforgery="true" action="/DanhMuc/DoiTrangThaiNguon" data-confirm="@(n.DangSuDung ? $"Ngừng sử dụng nguồn lead “{n.TenNguon}”?" : $"Bật lại nguồn lead “{n.TenNguon}”?")" data-confirm-title="Cập nhật nguồn lead" data-confirm-ok="@(n.DangSuDung ? "Ngừng sử dụng" : "Bật lại")" data-confirm-note="@(n.DangSuDung ? "Tư vấn viên sẽ không chọn được nguồn này khi tạo lead mới; lead cũ giữ nguyên nguồn." : "Nguồn này sẽ xuất hiện lại trong form tạo lead.")"><input type="hidden" name="ten" value="@n.TenNguon" /><input type="hidden" name="dangSuDung" value="@((!n.DangSuDung).ToString().ToLower())" />
                     <button class="btn btn-sm btn-outline" type="submit">@(n.DangSuDung ? "Ngừng sử dụng" : "Bật lại")</button></form></td></tr>
         }
         </tbody></table></div>
     </div>
-    <form method="post" asp-antiforgery="true" action="/DanhMuc/ThemNguon" class="card">
+    <form method="post" asp-antiforgery="true" action="/DanhMuc/ThemNguon" class="card" data-confirm="Thêm nguồn lead mới vào danh mục?" data-confirm-title="Thêm nguồn lead" data-confirm-ok="Thêm nguồn" data-confirm-note="Nguồn mới dùng được ngay trong form tạo lead của tư vấn viên.">
         <div class="form-section"><h3 class="mb-16">Thêm nguồn lead</h3>
             <div class="field"><label>Tên nguồn <span class="req">*</span></label><input type="text" name="tenNguon" maxlength="30" required placeholder="VD: TikTok" /></div></div>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Thêm</button></div>
