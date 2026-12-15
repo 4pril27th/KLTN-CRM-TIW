@@ -364,4 +364,33 @@ public class KiemThuDonVi
         // CSKH không điều chuyển được
         await Assert.ThrowsAsync<KhongCoQuyenException>(() => mt.YeuCau.DieuChuyenAsync(mt.Cskh, [ma], "ND007"));
     }
+
+    // ---------------- Khóa tài khoản còn việc đang mở (UC_03 luồng phụ 2) ----------------
+    [Fact(DisplayName = "Khóa tài khoản còn lead đang xử lý: chưa chọn người nhận thì bị từ chối; chọn người nhận thì lead chuyển sang, người nhận được báo, tài khoản bị khóa")]
+    public async Task KhoaTaiKhoan_ConViec_PhaiChonNguoiNhan()
+    {
+        using var mt = new MoiTruong();
+        mt.TaoLead("LD90051", TrangThaiLead.DangTuVan, null);
+        mt.TaoLead("LD90052", TrangThaiLead.RoiBo, null);                      // lead đã kết thúc: không cần chuyển
+        var auth = new AuthService(mt.Db, new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+            Microsoft.Extensions.Options.Options.Create(new NghiepVuOptions()), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AuthService>.Instance);
+        var nd = new NguoiDungService(mt.Db, new IdGiaLap(), auth, mt.ThongBao);
+
+        // chưa chọn người nhận -> từ chối, không thay đổi gì
+        var ex = await Assert.ThrowsAsync<NghiepVuException>(() => nd.DoiTrangThaiAsync(mt.QuanLy, "ND002", TrangThaiNguoiDung.DaKhoa, null));
+        Assert.Equal("chuyenLeadCho", ex.Truong);
+        mt.Db.ChangeTracker.Clear();
+        Assert.Equal(TrangThaiNguoiDung.HoatDong, (await mt.Db.NguoiDungs.SingleAsync(n => n.MaNguoiDung == "ND002")).TrangThai);
+        // người nhận là CSKH (sai vai trò) -> từ chối
+        await Assert.ThrowsAsync<NghiepVuException>(() => nd.DoiTrangThaiAsync(mt.QuanLy, "ND002", TrangThaiNguoiDung.DaKhoa, "ND007"));
+        mt.Db.ChangeTracker.Clear();
+
+        await nd.DoiTrangThaiAsync(mt.QuanLy, "ND002", TrangThaiNguoiDung.DaKhoa, "ND003");
+        mt.Db.ChangeTracker.Clear();
+        Assert.Equal(TrangThaiNguoiDung.DaKhoa, (await mt.Db.NguoiDungs.SingleAsync(n => n.MaNguoiDung == "ND002")).TrangThai);
+        Assert.Equal("ND003", (await mt.Db.Leads.SingleAsync(l => l.MaLead == "LD90051")).MaNguoiDung);
+        Assert.Equal("ND002", (await mt.Db.Leads.SingleAsync(l => l.MaLead == "LD90052")).MaNguoiDung);
+        Assert.Contains(await mt.Db.ThongBaos.ToListAsync(), t => t.MaNguoiDung == "ND003" && t.NoiDung.Contains("Nguyễn Thu Hà"));
+    }
 }

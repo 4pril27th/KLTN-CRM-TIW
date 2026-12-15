@@ -33,7 +33,8 @@
 - **UC_03 Quản lý người dùng** (BGD toàn hệ thống, QLCS trong cơ sở)
   - Tạo tài khoản: hệ thống sinh tài khoản và mật khẩu tạm, đặt cờ `BatBuocDoiMatKhau`.
   - Trùng SĐT, tên tài khoản hoặc CCCD thì báo lỗi.
-  - "Xóa" là **vô hiệu hóa** (khóa) sau khi người dùng xác nhận, không xóa vật lý; lead và lịch sử chăm sóc của người đó được giữ nguyên.
+  - "Xóa" là **vô hiệu hóa** (khóa) sau khi người dùng xác nhận, không xóa vật lý; lịch sử chăm sóc của người đó được giữ nguyên.
+  - Nhân viên còn lead đang xử lý hoặc yêu cầu hỗ trợ chưa giải quyết: **bắt buộc chọn người nhận thay** (đang hoạt động, cùng cơ sở, đúng vai trò, không phải chính người đó). Chưa chọn hoặc chọn sai thì báo lỗi tại ô chọn, tài khoản giữ nguyên. Hợp lệ thì trong một giao dịch: chuyển việc, gửi `ThongBao` cho người nhận, đổi trạng thái (Hình 3.7, UAT_33).
   - Đổi vai trò có hiệu lực ở lần đăng nhập sau; chức năng của vai trò cũ không còn truy cập được (UAT_32).
 - **UC_04 Quản lý cơ sở** (chỉ BGD): xem, thêm, sửa tên và địa chỉ cơ sở.
 - **UC_05 Quản lý khóa học** (BGD/QLCS): thêm, sửa tên khóa học và học phí.
@@ -52,7 +53,7 @@
   - **Khách hàng đăng ký lại:** họ tên + SĐT trùng khách hàng cũ hoặc lead đã kết thúc thì hệ thống tự tick ô "Khách hàng đăng ký lại" và gán `Lead.MaKhachHang`. Ô này bị khóa, người dùng không tự tick được; trùng SĐT nhưng khác họ tên thì không tính.
   - Học viên dưới 18 tuổi: hiện cảnh báo.
   - Cập nhật: kiểm tra dữ liệu, tính lại các đặc trưng dẫn xuất.
-  - Chuyển đổi (Hình 3.7):
+  - Chuyển đổi (sơ đồ hoạt động Hình 3.5):
     1. Kiểm tra trạng thái cho phép: chỉ "Đang tư vấn" và "Đã hẹn test". Lead "Đã chuyển đổi" hoặc "Rời bỏ" bị từ chối và không phát sinh học viên.
     2. Xác nhận khóa học và lớp (điền sẵn từ khóa học, lớp dự kiến), bổ sung thông tin.
     3. Học viên **từ đủ 18 tuổi**: chính học viên là khách hàng, quan hệ "Bản thân".
@@ -115,12 +116,19 @@
   - số lead và tỷ lệ chuyển đổi theo kênh, theo TVV, theo thời gian (BC_01–03);
   - chỉ số kinh doanh (doanh thu, số khóa học bán được) trong tháng hoặc kỳ, hiển thị trên Tổng quan của quản lý.
 
-## Sơ đồ tuần tự "Xem điểm dự đoán" (Hình 3.6)
-1. TVV mở danh sách lead.
-2. Business truy vấn DB.
-3. Tổng hợp đặc trưng của lead (tính lại nếu cũ).
-4. Gửi tới `POST /predict`.
-5. Nhận xác suất (0–100), lưu `DiemDuDoan` và `NgayDuDoan` (ghi đè).
-6. Trả danh sách sắp theo điểm.
+## Sơ đồ tuần tự (mục 3.2.4)
+### Hình 3.6 — Tiếp nhận và xử lý yêu cầu hỗ trợ (CSKH)
+1. CSKH chọn khách hàng, nhập nội dung, gửi.
+2. Business kiểm tra nội dung bắt buộc và khách hàng thuộc cơ sở; sai thì báo lỗi tại ô, không tạo bản ghi.
+3. Lưu `YeuCauHoTro` trạng thái "Mới", người phụ trách = người tạo; thẻ hiện ở cột "Mới".
+4. Lặp đến khi "Đã giải quyết": kiểm tra người phụ trách và trạng thái → thêm `LichSuXuLyYeuCau` + cập nhật trạng thái (và `NgayGiaiQuyet`) trong một giao dịch.
+5. Tính số ngày xử lý, nhãn quá hạn (chưa giải quyết ≥ 3 ngày); thẻ chuyển cột.
 
-Luồng ngoại lệ: dịch vụ lỗi → hiển thị danh sách không kèm điểm, kèm thông báo.
+### Hình 3.7 — Xóa tài khoản nhân viên còn công việc đang xử lý (BGD/QLCS)
+1. Mở hồ sơ: Business đếm lead đang xử lý, yêu cầu chưa giải quyết, lấy danh sách người nhận hợp lệ.
+2. Giao diện hiện số việc đang mở và ô chọn người nhận (bắt buộc khi còn việc); chọn khóa hoặc vô hiệu hóa, xác nhận.
+3. Business kiểm tra người nhận (đang hoạt động, cùng cơ sở, đúng vai trò).
+4. Không hợp lệ: báo lỗi tại ô chọn, tài khoản giữ nguyên.
+5. Hợp lệ, một giao dịch: chuyển lead/yêu cầu, tạo `ThongBao` cho người nhận, đổi trạng thái tài khoản. Lịch sử chăm sóc giữ nguyên.
+
+Luồng chấm điểm khi mở danh sách lead (trước đây là Hình 3.6) nay mô tả ở mục 3.4.7.3; xem `40-mo-hinh-du-doan.md`.

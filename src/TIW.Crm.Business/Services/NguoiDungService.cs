@@ -203,10 +203,13 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Khóa / mở khóa / vô hiệu hóa tài khoản. Lead đang xử lý có thể chuyển sang tư vấn viên khác trong cùng thao tác.</summary>
     public Task<int> DemYeuCauMoAsync(string maNguoiDung, CancellationToken ct = default) =>
         db.YeuCauHoTros.CountAsync(y => y.MaNguoiDung == maNguoiDung && y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet, ct);
 
+    /// <summary>
+    /// Khóa / vô hiệu hóa / mở khóa tài khoản (UC_03 luồng phụ 2, sơ đồ tuần tự Hình 3.7). Nhân viên còn lead đang xử lý hoặc yêu cầu hỗ trợ chưa giải quyết
+    /// thì bắt buộc chọn người nhận lại: việc được chuyển, người nhận được thông báo và tài khoản đổi trạng thái trong cùng một giao dịch.
+    /// </summary>
     public async Task DoiTrangThaiAsync(UserScope u, string ma, string trangThai, string? chuyenLeadCho, CancellationToken ct = default,
         string? chuyenYeuCauCho = null)
     {
@@ -216,28 +219,51 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
         if (!VaiTroDuocGan(u).Contains(nd.MaVaiTro)) throw new KhongCoQuyenException();
         if (trangThai is not (TrangThaiNguoiDung.HoatDong or TrangThaiNguoiDung.DaKhoa or TrangThaiNguoiDung.NgungHoatDong))
             throw new NghiepVuException("Trạng thái không hợp lệ.");
-        if (trangThai != TrangThaiNguoiDung.HoatDong && !string.IsNullOrEmpty(chuyenLeadCho))
+        if (trangThai == TrangThaiNguoiDung.HoatDong)
         {
-            var tv = await db.NguoiDungs.FirstOrDefaultAsync(n => n.MaNguoiDung == chuyenLeadCho && n.MaVaiTro == VaiTroMa.TuVanVien
-                                                                && n.TrangThai == TrangThaiNguoiDung.HoatDong && n.MaCoSo == nd.MaCoSo, ct)
-                     ?? throw new NghiepVuException("Tư vấn viên nhận lead không hợp lệ.");
-            var leads = await db.Leads.Where(l => l.MaNguoiDung == ma && TrangThaiLead.DangXuLy.Contains(l.TrangThai)).ToListAsync(ct);
-            foreach (var l in leads) l.MaNguoiDung = tv.MaNguoiDung;
-            if (leads.Count > 0)
-                await thongBao.ThemAsync(tv.MaNguoiDung, $"{u.HoTen} đã chuyển cho bạn {leads.Count} lead đang xử lý của {nd.HoTen} (tài khoản ngừng hoạt động).", "/Lead", ct);
+            nd.TrangThai = trangThai;
+            await db.SaveChangesAsync(ct);
+            return;
         }
-        if (trangThai != TrangThaiNguoiDung.HoatDong && !string.IsNullOrEmpty(chuyenYeuCauCho))
+
+        // UC_03 luồng phụ 2: nhân viên còn việc đang mở thì phải chọn người nhận lại trước khi khóa / vô hiệu hóa.
+        var leads = await db.Leads.Where(l => l.MaNguoiDung == ma && TrangThaiLead.DangXuLy.Contains(l.TrangThai)).ToListAsync(ct);
+        var ycs = await db.YeuCauHoTros.Where(y => y.MaNguoiDung == ma && y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet).ToListAsync(ct);
+        NguoiDung? tv = null, nv = null;
+        if (leads.Count > 0)
         {
-            var nv = await db.NguoiDungs.FirstOrDefaultAsync(n => n.MaNguoiDung == chuyenYeuCauCho && n.MaVaiTro == VaiTroMa.Cskh
-                                                                && n.TrangThai == TrangThaiNguoiDung.HoatDong && n.MaCoSo == nd.MaCoSo, ct)
-                     ?? throw new NghiepVuException("Nhân viên CSKH nhận yêu cầu không hợp lệ.");
-            var ycs = await db.YeuCauHoTros.Where(y => y.MaNguoiDung == ma && y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet).ToListAsync(ct);
+            if (string.IsNullOrEmpty(chuyenLeadCho))
+                throw new NghiepVuException($"{nd.HoTen} đang phụ trách {leads.Count} lead đang xử lý. Vui lòng chọn tư vấn viên nhận lại trước khi khóa tài khoản.",
+                    "chuyenLeadCho");
+            tv = await db.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(n => n.MaNguoiDung == chuyenLeadCho && n.MaNguoiDung != ma && n.MaVaiTro == VaiTroMa.TuVanVien
+                                                                             && n.TrangThai == TrangThaiNguoiDung.HoatDong && n.MaCoSo == nd.MaCoSo, ct)
+                 ?? throw new NghiepVuException("Tư vấn viên nhận lại lead phải đang hoạt động và cùng cơ sở.", "chuyenLeadCho");
+        }
+        if (ycs.Count > 0)
+        {
+            if (string.IsNullOrEmpty(chuyenYeuCauCho))
+                throw new NghiepVuException($"{nd.HoTen} đang phụ trách {ycs.Count} yêu cầu hỗ trợ chưa giải quyết. Vui lòng chọn nhân viên CSKH nhận lại trước khi khóa tài khoản.",
+                    "chuyenYeuCauCho");
+            nv = await db.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(n => n.MaNguoiDung == chuyenYeuCauCho && n.MaNguoiDung != ma && n.MaVaiTro == VaiTroMa.Cskh
+                                                                             && n.TrangThai == TrangThaiNguoiDung.HoatDong && n.MaCoSo == nd.MaCoSo, ct)
+                 ?? throw new NghiepVuException("Nhân viên CSKH nhận lại yêu cầu phải đang hoạt động và cùng cơ sở.", "chuyenYeuCauCho");
+        }
+
+        // Một giao dịch: chuyển việc, gửi thông báo cho người nhận, đổi trạng thái tài khoản.
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        if (tv != null)
+        {
+            foreach (var l in leads) l.MaNguoiDung = tv.MaNguoiDung;
+            await thongBao.ThemAsync(tv.MaNguoiDung, $"{u.HoTen} đã chuyển cho bạn {leads.Count} lead đang xử lý của {nd.HoTen} (tài khoản ngừng hoạt động).", "/Lead", ct);
+        }
+        if (nv != null)
+        {
             foreach (var y in ycs) y.MaNguoiDung = nv.MaNguoiDung;
-            if (ycs.Count > 0)
-                await thongBao.ThemAsync(nv.MaNguoiDung, $"{u.HoTen} đã chuyển cho bạn {ycs.Count} yêu cầu hỗ trợ chưa giải quyết của {nd.HoTen} (tài khoản ngừng hoạt động).", "/YeuCau", ct);
+            await thongBao.ThemAsync(nv.MaNguoiDung, $"{u.HoTen} đã chuyển cho bạn {ycs.Count} yêu cầu hỗ trợ chưa giải quyết của {nd.HoTen} (tài khoản ngừng hoạt động).", "/YeuCau", ct);
         }
         nd.TrangThai = trangThai;
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     public async Task<string> DatLaiMatKhauTamAsync(UserScope u, string ma, CancellationToken ct = default)

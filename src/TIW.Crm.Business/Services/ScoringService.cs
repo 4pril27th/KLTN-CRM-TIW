@@ -12,7 +12,7 @@ public sealed record KetQuaChamDiem(bool DichVuKhaDung, int SoLeadDaCham, string
 public sealed record DiemTheoNgay(DateTime Ngay, decimal Diem);
 
 /// <summary>
-/// Chấm điểm lead (sơ đồ tuần tự Hình 3.6): tổng hợp đặc trưng hiện tại, gọi dịch vụ dự đoán, ghi đè DiemDuDoan/NgayDuDoan.
+/// Chấm điểm lead (mục 3.4.7.3): tổng hợp đặc trưng hiện tại, gọi dịch vụ dự đoán, ghi đè DiemDuDoan/NgayDuDoan.
 /// Chỉ lead ĐANG XỬ LÝ được tính lại đặc trưng; lead đã có kết quả giữ nguyên NgayCapNhat (mục 3.3.2).
 /// </summary>
 public sealed class ScoringService(CrmDbContext db, IPredictionClient client, IClock clock, IOptions<DuDoanOptions> opt, ILogger<ScoringService> log)

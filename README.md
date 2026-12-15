@@ -6,7 +6,7 @@ Sản phẩm của khóa luận tốt nghiệp (Nguyễn Sơn Anh — HTTTQL 65A
 
 ## Ảnh giao diện
 
-Chụp từ bản chạy local trên dữ liệu mô phỏng (rộng 1440 px). Đủ 32 ảnh trong [`docs/anh-giao-dien`](docs/anh-giao-dien).
+Chụp từ bản chạy local trên dữ liệu mô phỏng (rộng 1440 px). Đủ 33 ảnh trong [`docs/anh-giao-dien`](docs/anh-giao-dien).
 
 | | |
 |---|---|
@@ -26,6 +26,7 @@ Chụp từ bản chạy local trên dữ liệu mô phỏng (rộng 1440 px). �
 | <img src="docs/anh-giao-dien/16-bgd-tong-quan.png" width="420"><br>Ban giám đốc: tổng quan hệ thống | <img src="docs/anh-giao-dien/29-bgd-phan-tich.png" width="420"><br>Phân tích toàn công ty và từng cơ sở |
 | <img src="docs/anh-giao-dien/30-bgd-phan-tich-co-so.png" width="420"><br>Ban giám đốc xem chi tiết một cơ sở | <img src="docs/anh-giao-dien/17-bgd-bao-cao-bc03.png" width="420"><br>BC_03 dự đoán theo mức điểm (tháng 9/2026) |
 | <img src="docs/anh-giao-dien/18-hop-xac-nhan.png" width="420"><br>Hộp xác nhận riêng thay cho `confirm()` của trình duyệt (thao tác nguy hiểm: biểu tượng và nút đỏ) | <img src="docs/anh-giao-dien/19-loi-nhap-lieu.png" width="420"><br>Báo lỗi tiếng Việt ngay dưới từng ô, kèm khung tổng hợp |
+| <img src="docs/anh-giao-dien/31-qlcs-khoa-tai-khoan-chon-nguoi-nhan.png" width="420"><br>Khóa tài khoản còn lead đang xử lý: bắt buộc chọn tư vấn viên nhận lại trước khi khóa | |
 
 ## Kiến trúc
 
@@ -122,14 +123,14 @@ Làm mới dữ liệu mô phỏng đến **thời điểm hiện tại** (nên 
 | Báo cáo BC_01 / BC_02 / BC_03 | | | ✔ cơ sở | ✔ toàn bộ / theo cơ sở |
 | Số điện thoại đầy đủ (danh sách hiện dạng che `0901 ••• 567`, bấm biểu tượng mắt để hiện) | lead mình phụ trách | khách hàng trong cơ sở | lead, khách hàng trong cơ sở | toàn bộ |
 
-Phạm vi dữ liệu được kiểm tra ở tầng nghiệp vụ (không chỉ ẩn menu). Phiên đăng nhập được kiểm tra lại mỗi request: khóa tài khoản hay đổi vai trò có hiệu lực ngay.
+Phạm vi dữ liệu được kiểm tra ở tầng nghiệp vụ (không chỉ ẩn menu). Phiên đăng nhập được kiểm tra lại mỗi request: khóa tài khoản hay đổi vai trò có hiệu lực ngay. Tài khoản còn lead đang xử lý hoặc yêu cầu hỗ trợ chưa giải quyết thì phải chọn người nhận lại (đang hoạt động, cùng cơ sở, đúng vai trò) mới khóa/vô hiệu hóa được; việc được chuyển, người nhận được thông báo và tài khoản đổi trạng thái trong cùng một giao dịch (UC_03, sơ đồ tuần tự Hình 3.7).
 
 ## Luồng chấm điểm dự đoán
 
 1. `ChiTietLead` giữ 12 đặc trưng gốc. Các cột dẫn xuất (tuổi, số ngày đến hạn thi, số lần tương tác, số ngày từ lần tương tác gần nhất, số ngày từ khi tạo lead, đã từng là khách hàng) được tính lại theo đúng công thức của notebook mỗi khi ghi nhận tương tác, sửa lead, và trước khi gọi dịch vụ dự đoán.
 2. Tầng nghiệp vụ gửi lô đặc trưng sang `POST /predict`. API áp dụng đúng `chuan_bi_dac_trung()` của notebook (capping hạn thi [0; 1.095], cờ `ThieuBandDiemHienTai`, bỏ `DoiTuong`) rồi chạy pipeline đã lưu (StandardScaler → One-Hot → KNNImputer k=20 → Logistic Regression).
 3. Kết quả ghi đè `Lead.DiemDuDoan` (0–1, DECIMAL(4,2)), `NgayDuDoan`, `PhienBanModel`. Lead đã kết thúc giữ nguyên đặc trưng và điểm tại thời điểm chốt.
-4. Tác vụ nền chấm lại toàn bộ lead đang xử lý lúc **06:00** mỗi ngày (và chạy bù khi ứng dụng khởi động). Khi mở danh sách lead, điểm cũ được chấm lại ngay (sơ đồ tuần tự Hình 3.6).
+4. Tác vụ nền chấm lại toàn bộ lead đang xử lý lúc **06:00** mỗi ngày (và chạy bù khi ứng dụng khởi động). Khi mở danh sách lead, điểm cũ được chấm lại ngay (mục 3.4.7.3).
 5. Dịch vụ dự đoán không phản hồi (timeout 3 giây): danh sách vẫn hoạt động, ẩn điểm và báo "Điểm dự đoán tạm thời chưa khả dụng", lỗi ghi vào `src/TIW.Crm.Web/logs/` (UAT_14, IT_03).
 6. Trang điểm dự đoán có thêm: biến động điểm 8 ngày (tính lại từ lịch sử chăm sóc, vì CSDL chỉ lưu điểm mới nhất — mục 3.3.3), đóng góp của từng đặc trưng (hệ số × giá trị chuẩn hóa, `POST /explain`) và permutation importance của mô hình.
 
@@ -142,13 +143,13 @@ cd ml-service; .venv\Scripts\python train.py
 ## Kiểm thử
 
 ```powershell
-dotnet test                                                                  # 41 ca: UT_01–03, IT_01–03 và quy tắc nghiệp vụ
+dotnet test                                                                  # 42 ca: UT_01–08, IT_01–03 và quy tắc nghiệp vụ
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py                     # UAT_01–UAT_41 (trừ UAT_14) trên app đang chạy
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py --khong-ml          # UAT_14: chạy khi đã TẮT dịch vụ dự đoán
 ml-service\.venv\Scripts\python ml-service\smoke_test.py                      # kiểm tra nhanh dịch vụ dự đoán
 ```
 
-Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận, cuối cùng in bảng tổng hợp từng UAT kèm mức ưu tiên và tiêu chí chấp nhận (100% ca Cao đạt, tổng ≥ 90%). UAT_37–UAT_41 kiểm thử các chức năng bổ sung: thanh toán khi chuyển đổi, khách hàng đăng ký lại, danh sách ưu tiên liên hệ, điều chuyển yêu cầu hỗ trợ, phân tích theo vai trò. Kết quả lần chạy gần nhất (15/12/2026): **40/40 UAT đạt** (152 kiểm tra) và UAT_14 đạt 5/5. UAT_36 (mức độ dễ sử dụng) chỉ kiểm tra tự động được phần thay thế; đánh giá thật cần một người dùng chưa từng dùng hệ thống. Script tạo thêm dữ liệu, chạy xong nên drop DB để app seed lại:
+Script E2E đặt tên kiểm tra theo đúng mã test case trong khóa luận, cuối cùng in bảng tổng hợp từng UAT kèm mức ưu tiên và tiêu chí chấp nhận (100% ca Cao đạt, tổng ≥ 90%). UAT_37–UAT_41 kiểm thử các chức năng bổ sung: thanh toán khi chuyển đổi, khách hàng đăng ký lại, danh sách ưu tiên liên hệ, điều chuyển yêu cầu hỗ trợ, phân tích theo vai trò. Kết quả lần chạy gần nhất (15/12/2026): **40/40 UAT đạt** (154 kiểm tra) và UAT_14 đạt 5/5. UAT_36 (mức độ dễ sử dụng) chỉ kiểm tra tự động được phần thay thế; đánh giá thật cần một người dùng chưa từng dùng hệ thống. Script tạo thêm dữ liệu, chạy xong nên drop DB để app seed lại:
 
 ```powershell
 dotnet ef database drop --force --project src/TIW.Crm.Data --startup-project src/TIW.Crm.Web

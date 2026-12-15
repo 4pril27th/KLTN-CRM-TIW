@@ -34,7 +34,7 @@ public sealed record KetQuaChuyenDoi(string MaKhachHang, string MaHocVien, bool 
     string TrangThaiThanhToan);
 
 /// <summary>
-/// UC_07 luồng phụ 3 - Chuyển đổi lead thành khách hàng/học viên (sơ đồ hoạt động Hình 3.5, sơ đồ tuần tự Hình 3.7).
+/// UC_07 luồng phụ 3 - Chuyển đổi lead thành khách hàng/học viên (sơ đồ hoạt động Hình 3.5).
 /// Quy tắc: chỉ chuyển đổi khi học viên đã thanh toán (toàn bộ hoặc một phần) học phí; học viên dưới 18 tuổi bắt buộc có khách hàng
 /// là người giám hộ trên 18 tuổi, từ đủ 18 tuổi thì học viên có thể tự là khách hàng. Chuyển đổi thành công thì học viên được ghi danh
 /// ngay vào lớp đã chọn (sĩ số lớp tăng 1) và nhân viên CSKH của cơ sở nhận thông báo.

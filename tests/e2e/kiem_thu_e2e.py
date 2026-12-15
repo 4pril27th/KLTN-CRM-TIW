@@ -666,16 +666,33 @@ if t33["tk"] and t33["ma"]:
     if ma33:
         nv33.post(f"/Lead/GhiNhanTuongTac/{ma33}", {"HinhThuc": "Gọi điện", "NoiDung": "Liên hệ lần đầu (UAT_33).", "KetQua": "Đang cân nhắc"},
                   token_from=f"/Lead?chon={ma33}")
-    st, _, _ = bgd.post(f"/NguoiDung/TrangThai/{t33['ma']}", {"trangThai": "Đã khóa", "chuyenLeadCho": ""}, token_from=f"/NguoiDung/Sua/{t33['ma']}")
+    # Còn lead đang xử lý -> phải chọn tư vấn viên nhận lại trước khi khóa (UC_03 luồng phụ 2)
+    sua33 = bgd.get(f"/NguoiDung/Sua/{t33['ma']}")[1]
+    chon = re.search(r'<select id="chuyenLeadCho" name="chuyenLeadCho" required>(.*?)</select>', sua33, re.S)
+    nguoi_nhan = re.findall(r'<option value="(ND\d+)">([^<]+)</option>', chon.group(1)) if chon else []
+    kiem("UAT_33 Nhân viên còn lead đang xử lý: trang khóa tài khoản bắt buộc chọn tư vấn viên nhận lại",
+         chon is not None and len(nguoi_nhan) > 0 and "Phải chọn tư vấn viên nhận lại" in sua33, len(nguoi_nhan))
+    st0, _, _ = bgd.post(f"/NguoiDung/TrangThai/{t33['ma']}", {"trangThai": "Đã khóa", "chuyenLeadCho": ""}, token_from=f"/NguoiDung/Sua/{t33['ma']}")
+    sau0 = bgd.get(f"/NguoiDung/Sua/{t33['ma']}")[1]
+    ds0 = bgd.get("/NguoiDung?q=" + urllib.parse.quote("Đỗ Kiểm Khóa"))[1]
+    kiem("UAT_33 Khóa khi chưa chọn người nhận -> bị từ chối kèm thông báo, tài khoản vẫn đang hoạt động",
+         st0 == 302 and "Vui lòng chọn tư vấn viên nhận lại" in sau0
+         and re.search(r"<tr>(?:(?!</tr>).)*?Đỗ Kiểm Khóa(?:(?!</tr>).)*?Đang hoạt động", ds0, re.S) is not None, st0)
+    TK_THEO_MA = {"ND002": "thuha", "ND003": "quangvinh"}
+    ma_nhan, ten_nhan = next(((m, t) for m, t in nguoi_nhan if m in TK_THEO_MA), nguoi_nhan[0] if nguoi_nhan else ("", ""))
+    st, _, _ = bgd.post(f"/NguoiDung/TrangThai/{t33['ma']}", {"trangThai": "Đã khóa", "chuyenLeadCho": ma_nhan}, token_from=f"/NguoiDung/Sua/{t33['ma']}")
     ds = bgd.get("/NguoiDung?q=" + urllib.parse.quote("Đỗ Kiểm Khóa"))[1]
-    kiem("UAT_33 Tài khoản chuyển sang 'Đã khóa'", st == 302 and re.search(r"<tr>(?:(?!</tr>).)*?Đỗ Kiểm Khóa(?:(?!</tr>).)*?Đã khóa", ds, re.S) is not None, st)
+    kiem("UAT_33 Chọn người nhận rồi khóa -> tài khoản chuyển sang 'Đã khóa'",
+         st == 302 and re.search(r"<tr>(?:(?!</tr>).)*?Đỗ Kiểm Khóa(?:(?!</tr>).)*?Đã khóa", ds, re.S) is not None, st)
     st_cu, _, _ = nv33.get("/")
     _, st, _, html = dang_nhap(t33["tk"], mk31)
     kiem("UAT_33 Đăng nhập bị từ chối kèm thông báo; phiên đang mở cũng hết hiệu lực",
          st == 200 and "Đã khóa" in html and st_cu == 302, f"đăng nhập={st} phiên cũ={st_cu}")
     ct = bgd.get(f"/Lead/ChiTiet/{ma33}")[1] if ma33 else ""
-    kiem("UAT_33 Dữ liệu tài khoản đã tạo (lead, lịch sử chăm sóc) vẫn được giữ nguyên",
-         "Vũ Thị Lan" in ct and "Liên hệ lần đầu (UAT_33)." in ct and "Đỗ Kiểm Khóa" in ct)
+    tb_nhan = dang_nhap(TK_THEO_MA[ma_nhan])[0].get("/ThongBao")[1] if ma_nhan in TK_THEO_MA else ""
+    kiem("UAT_33 Lead chuyển sang tư vấn viên nhận lại, lịch sử chăm sóc giữ nguyên; người nhận có thông báo",
+         "Vũ Thị Lan" in ct and ten_nhan.strip() in ct and "Liên hệ lần đầu (UAT_33)." in ct and "Đỗ Kiểm Khóa" in ct
+         and "Đỗ Kiểm Khóa" in tb_nhan, ma_nhan)
 else:
     kiem("UAT_33 Tạo tài khoản để khóa", False, t33["st"])
 

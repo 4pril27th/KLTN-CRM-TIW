@@ -417,7 +417,7 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
     }
 
     /// <summary>
-    /// Trước khi hiển thị danh sách lead (sơ đồ tuần tự Hình 3.6): chấm lại điểm các lead đang xử lý trong phạm vi
+    /// Trước khi hiển thị danh sách lead (mục 3.4.7.3): chấm lại điểm các lead đang xử lý trong phạm vi
     /// mà điểm đã cũ (chưa chấm từ mốc 06:00 gần nhất hoặc đặc trưng đã đổi). Trả về trạng thái dịch vụ dự đoán.
     /// </summary>
     public async Task<KetQuaChamDiem> LamMoiDiemAsync(UserScope u, CancellationToken ct = default)

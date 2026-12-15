@@ -28,32 +28,39 @@
                 <h3 class="mb-8">Trạng thái tài khoản</h3>
                 @if (nd.TrangThai == TrangThaiNguoiDung.HoatDong)
                 {
+                    var thieuNguoiNhan = (soLead > 0 && tuVanKhac.Count == 0) || (soYeuCau > 0 && cskhKhac.Count == 0);
                     <form method="post" asp-antiforgery="true" action="/NguoiDung/TrangThai/@nd.MaNguoiDung">
                         @if (soLead > 0)
                         {
-                            <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách @soLead lead đang xử lý. Chọn tư vấn viên nhận lại các lead này.</div></div>
-                            <div class="field mb-16"><select name="chuyenLeadCho"><option value="">Giữ nguyên (chuyển sau)</option>@foreach (var t in tuVanKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
+                            <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách <b>@soLead lead</b> đang xử lý. Phải chọn tư vấn viên nhận lại các lead này trước khi khóa tài khoản.</div></div>
+                            <div class="field mb-16"><label for="chuyenLeadCho">Tư vấn viên nhận lại lead</label>
+                                <select id="chuyenLeadCho" name="chuyenLeadCho" required><option value="">— Chọn tư vấn viên —</option>@foreach (var t in tuVanKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
                         }
                         @if (soYeuCau > 0)
                         {
-                            <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách @soYeuCau yêu cầu hỗ trợ chưa giải quyết. Chọn nhân viên CSKH nhận lại các yêu cầu này.</div></div>
-                            <div class="field mb-16"><select name="chuyenYeuCauCho"><option value="">Giữ nguyên (điều chuyển sau)</option>@foreach (var t in cskhKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
+                            <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách <b>@soYeuCau yêu cầu hỗ trợ</b> chưa giải quyết. Phải chọn nhân viên CSKH nhận lại các yêu cầu này trước khi khóa tài khoản.</div></div>
+                            <div class="field mb-16"><label for="chuyenYeuCauCho">Nhân viên CSKH nhận lại yêu cầu</label>
+                                <select id="chuyenYeuCauCho" name="chuyenYeuCauCho" required><option value="">— Chọn nhân viên CSKH —</option>@foreach (var t in cskhKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
                         }
-                        <div class="row"><button class="btn btn-danger" name="trangThai" value="@TrangThaiNguoiDung.DaKhoa"
+                        @if (thieuNguoiNhan)
+                        {
+                            <div class="alert alert-err mb-16">@Icon.Svg("alert", 16) <div>Cơ sở chưa có nhân viên cùng vai trò đang hoạt động để nhận lại công việc. Hãy tạo hoặc mở khóa một tài khoản khác trước, sau đó mới khóa tài khoản này.</div></div>
+                        }
+                        <div class="row"><button class="btn btn-danger" name="trangThai" value="@TrangThaiNguoiDung.DaKhoa" disabled="@thieuNguoiNhan"
                                     data-confirm="Khóa tài khoản của @nd.HoTen (@nd.TaiKhoan)? Người này sẽ không đăng nhập được cho tới khi được mở khóa."
                                     data-confirm-title="Khóa tài khoản" data-confirm-ok="Khóa tài khoản" data-confirm-tone="danger"
-                                    data-confirm-note="Lead và lịch sử chăm sóc do người này tạo vẫn được giữ nguyên.">@Icon.Svg("lock", 14) Khóa tài khoản</button>
-                            <button class="btn btn-outline" name="trangThai" value="@TrangThaiNguoiDung.NgungHoatDong"
+                                    data-confirm-note="@(soLead + soYeuCau > 0 ? "Công việc đang mở được chuyển cho người nhận đã chọn và người nhận sẽ nhận được thông báo. " : "")Lịch sử chăm sóc do người này ghi nhận vẫn được giữ nguyên.">@Icon.Svg("lock", 14) Khóa tài khoản</button>
+                            <button class="btn btn-outline" name="trangThai" value="@TrangThaiNguoiDung.NgungHoatDong" disabled="@thieuNguoiNhan"
                                     data-confirm="Vô hiệu hóa tài khoản của @nd.HoTen vì nghỉ việc? Tài khoản sẽ không đăng nhập được nữa."
                                     data-confirm-title="Vô hiệu hóa tài khoản" data-confirm-ok="Vô hiệu hóa" data-confirm-tone="danger"
-                                    data-confirm-note="Không xóa dữ liệu: lead và lịch sử chăm sóc vẫn được giữ nguyên.">Vô hiệu hóa (nghỉ việc)</button></div>
+                                    data-confirm-note="@(soLead + soYeuCau > 0 ? "Công việc đang mở được chuyển cho người nhận đã chọn. " : "")Không xóa dữ liệu: lịch sử chăm sóc vẫn được giữ nguyên.">Vô hiệu hóa (nghỉ việc)</button></div>
                     </form>
                 }
                 else
                 {
                     <form method="post" asp-antiforgery="true" action="/NguoiDung/TrangThai/@nd.MaNguoiDung"><button class="btn btn-primary" name="trangThai" value="@TrangThaiNguoiDung.HoatDong">Mở khóa / kích hoạt lại</button></form>
                 }
-                <p class="muted small mt-12" style="margin-bottom:0">Tài khoản bị khóa không đăng nhập được; dữ liệu đã tạo (lead, lịch sử chăm sóc) được giữ nguyên.</p>
+                <p class="muted small mt-12" style="margin-bottom:0">Tài khoản bị khóa không đăng nhập được. Lead đang xử lý và yêu cầu hỗ trợ chưa giải quyết được chuyển cho người nhận đã chọn; lịch sử chăm sóc được giữ nguyên.</p>
             </div>
             <div class="card card-pad">
                 <h3 class="mb-8">Mật khẩu</h3>

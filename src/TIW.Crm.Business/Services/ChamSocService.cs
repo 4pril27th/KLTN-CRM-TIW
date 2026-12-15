@@ -12,7 +12,7 @@ public sealed record ChiSoYeuCau(int Moi, int DangXuLy, int QuaHan, int DaGiaiQu
 
 /// <summary>
 /// UC_14 - Quản lý yêu cầu hỗ trợ: nhân viên CSKH ghi nhận yêu cầu thì yêu cầu thuộc về chính người đó; mỗi nhân viên chỉ thấy và xử lý
-/// yêu cầu của mình (Mới → Đang xử lý → Đã giải quyết, nhật ký LichSuXuLyYeuCau). Quản lý cơ sở thấy toàn bộ yêu cầu của cơ sở và
+/// yêu cầu của mình (Mới → Đang xử lý → Đã giải quyết, nhật ký LichSuXuLyYeuCau; sơ đồ tuần tự Hình 3.6). Quản lý cơ sở thấy toàn bộ yêu cầu của cơ sở và
 /// điều chuyển yêu cầu giữa các nhân viên CSKH (UC_15).
 /// </summary>
 public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock clock, DaoTaoService daoTao, ThongBaoService thongBao,

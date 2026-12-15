@@ -11,6 +11,7 @@
   - UT_06: danh sách ưu tiên liên hệ gồm toàn bộ lead chưa liên hệ hôm nay, theo số ngày chưa liên hệ giảm dần rồi theo điểm;
   - UT_07: trùng họ tên + SĐT với lead cũ thì đánh dấu đăng ký lại; khác họ tên thì không; mã khách hàng do trình duyệt gửi bị bỏ qua;
   - UT_08: QLCS điều chuyển lead và yêu cầu hỗ trợ: người mới phụ trách, người cũ mất quyền, cả hai nhận thông báo; chuyển cho chính người đang phụ trách bị báo lỗi.
+  - Bổ sung (UC_03, Hình 3.7): khóa tài khoản còn lead đang xử lý mà chưa chọn người nhận thì bị chặn; chọn sai vai trò bị từ chối; chọn đúng thì lead mở được chuyển, lead đã kết thúc giữ nguyên, người nhận có thông báo.
 - **Tích hợp** (xUnit, `KiemThuTichHop.cs`):
   - IT_01: dữ liệu đủ → xác suất 0–100, lưu `DiemDuDoan` và `NgayDuDoan`;
   - IT_02: thiếu trường bắt buộc → mã lỗi, thông báo cho TVV;
@@ -54,7 +55,7 @@
 | 30 | Báo cáo kỳ chưa có dữ liệu | thông báo không có dữ liệu, không lỗi, không số liệu sai | T |
 | 31 | BGD tạo tài khoản | "Đang hoạt động", đúng vai trò và cơ sở; trùng CCCD bị từ chối; đăng nhập (buộc đổi mật khẩu) thấy đúng chức năng | C |
 | 32 | Đổi vai trò TVV → CSKH | đăng nhập lại thì menu và quyền theo vai trò mới; vai trò cũ bị chặn | C |
-| 33 | Khóa tài khoản | "Đã khóa"; đăng nhập bị từ chối kèm thông báo; lead và lịch sử vẫn giữ | TB |
+| 33 | Khóa tài khoản còn công việc đang xử lý | chưa chọn người nhận thay thì bị chặn, tài khoản vẫn "Đang hoạt động"; chọn rồi thì "Đã khóa", lead sang người nhận, người nhận được thông báo; đăng nhập bị từ chối kèm thông báo; lịch sử chăm sóc vẫn giữ | TB |
 | 34 | Danh mục nguồn lead | thêm "TikTok"; trùng tên bị từ chối; nguồn mới có trong form tạo lead của TVV (cột "Kết quả mong đợi" trong khóa luận bị chép nhầm từ UAT_28) | C |
 | 35 | Hiệu năng "Lead của tôi" | trung bình 5 lần ≤ 3 giây | TB |
 | 36 | Dễ sử dụng | người dùng mới tự làm 3 tác vụ (tạo lead, ghi chăm sóc, xem điểm). Tự động hóa chỉ kiểm tra được phần thay thế: 3 tác vụ đi được bằng giao diện, nhãn tiếng Việt. Phần đánh giá thật cần người dùng | TB |
