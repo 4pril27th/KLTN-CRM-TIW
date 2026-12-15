@@ -1,5 +1,5 @@
 # Use case, tác nhân và phân quyền
-(Khóa luận mục 3.1.2, 3.1.3a, 3.2.2–3.2.4; Hình 3.2–3.7; Bảng 3.1–3.14)
+(Khóa luận mục 3.1.2, 3.1.3a, 3.2.1–3.2.4; Hình 3.1–3.7; Bảng 3.1–3.16. Bản khóa luận đã chỉnh sửa: bỏ khoảng trống đánh số cũ, thêm sơ đồ hoạt động Hình 3.5, UC_15, UC_16)
 
 ## Tác nhân → vai trò trong hệ thống
 | Tác nhân trong sơ đồ UC | Mã vai trò | Ghi chú |
@@ -46,18 +46,22 @@
   - Tạo mới:
     - ghi đồng thời `Lead` và `ChiTietLead` trong một giao dịch;
     - trạng thái ban đầu "Mới";
-    - gán cho TVV đang đăng nhập và cơ sở của TVV.
-  - Trùng SĐT: không tạo bản ghi, hiện thông tin lead trùng và TVV đang phụ trách.
+    - gán cho TVV đang đăng nhập và cơ sở của TVV;
+    - bắt buộc chọn **khóa học dự kiến** (`Lead.MaKhoaHoc`); **lớp học dự kiến** (`Lead.MaLopHoc`) tùy chọn, phải là lớp sắp khai giảng của khóa đó tại cơ sở, lớp kín chỗ không chọn được.
+  - Trùng SĐT với lead **đang xử lý**: không tạo bản ghi, hiện thông tin lead trùng và TVV đang phụ trách.
+  - **Khách hàng đăng ký lại:** họ tên + SĐT trùng khách hàng cũ hoặc lead đã kết thúc thì hệ thống tự tick ô "Khách hàng đăng ký lại" và gán `Lead.MaKhachHang`. Ô này bị khóa, người dùng không tự tick được; trùng SĐT nhưng khác họ tên thì không tính.
   - Học viên dưới 18 tuổi: hiện cảnh báo.
   - Cập nhật: kiểm tra dữ liệu, tính lại các đặc trưng dẫn xuất.
   - Chuyển đổi (Hình 3.7):
     1. Kiểm tra trạng thái cho phép: chỉ "Đang tư vấn" và "Đã hẹn test". Lead "Đã chuyển đổi" hoặc "Rời bỏ" bị từ chối và không phát sinh học viên.
-    2. Xác nhận khóa học và bổ sung thông tin.
+    2. Xác nhận khóa học và lớp (điền sẵn từ khóa học, lớp dự kiến), bổ sung thông tin.
     3. Học viên **từ đủ 18 tuổi**: chính học viên là khách hàng, quan hệ "Bản thân".
     4. Học viên **dưới 18 tuổi**: bắt buộc có người bảo hộ (Cha, Mẹ hoặc Người giám hộ) từ đủ 18 tuổi làm khách hàng.
-    5. Tạo hoặc liên kết `KhachHang`, tạo `HocVien` liên kết lead gốc, rồi đặt lead "Đã chuyển đổi".
-    6. Chốt đặc trưng (giữ `NgayCapNhat`).
-    7. **Thông báo cho CSKH**: học viên mới xuất hiện trong danh sách "Học viên mới chờ xếp lớp".
+    5. **Thanh toán học phí:** chọn "Đã thanh toán" hoặc "Thanh toán một phần". "Chưa thanh toán" thì **không cho chuyển đổi**, báo lỗi tại ô thanh toán, không phát sinh dữ liệu.
+    6. Lớp đã kín chỗ: không cho chuyển đổi, gợi ý lớp khác cùng khóa còn chỗ.
+    7. Trong một giao dịch: tạo hoặc liên kết `KhachHang`, tạo `HocVien` liên kết lead gốc (band hiện tại lấy từ lead), tạo `GhiDanh` vào lớp đã chọn với trạng thái thanh toán đã chọn, tăng `LopHoc.SiSo`, rồi đặt lead "Đã chuyển đổi".
+    8. Chốt đặc trưng (giữ `NgayCapNhat`).
+    9. **Thông báo cho CSKH** của cơ sở (bảng `ThongBao`); học viên xuất hiện trong danh sách "Học viên mới (7 ngày)" và khung "Học viên mới ghi danh" ở Tổng quan CSKH.
 - **UC_08 Ghi nhận lịch sử chăm sóc** (TVV)
   - Hình thức: Gọi điện, Nhắn tin hoặc Gặp trực tiếp. Kết quả chọn từ danh sách gợi ý.
   - Các trường bắt buộc phải đủ mới được lưu.
@@ -72,18 +76,31 @@
     1. Hệ thống gợi ý khách hàng đủ điều kiện kèm chương trình phù hợp.
     2. CSKH ghi nhận việc tri ân.
     3. Khi hoàn thành, trạng thái là "Hoàn thành".
-- **UC_11 Quản lý học viên** (CSKH): danh sách theo cơ sở; cập nhật thông tin và trạng thái học (Đang học, Đã hoàn thành, Bảo lưu).
+- **UC_11 Quản lý học viên** (CSKH): danh sách theo cơ sở, có cột **band điểm hiện tại** (`HocVien.BandDiemHienTai`); cập nhật thông tin, band và trạng thái học (Đang học, Đã hoàn thành, Bảo lưu).
 - **UC_12 Quản lý ghi danh** (CSKH)
-  - Ghi danh: kiểm tra sĩ số còn trống; ngày đăng ký là thời điểm tạo; trạng thái thanh toán ban đầu "Chưa thanh toán".
+  - Lần ghi danh đầu tiên diễn ra ngay khi chuyển đổi (UC_07). CSKH ghi danh thêm khi học viên học tiếp khóa sau hoặc chuyển lớp.
+  - Ghi danh: kiểm tra sĩ số còn trống (`LopHoc.SiSo` < `SiSoToiDa`); ngày đăng ký là thời điểm tạo; trạng thái thanh toán ban đầu "Chưa thanh toán".
   - Cập nhật thanh toán: "Thanh toán một phần" hoặc "Đã thanh toán".
   - Lớp đủ sĩ số: không cho ghi danh và **gợi ý lớp khác cùng khóa học**.
 - **UC_13 Quản lý lớp học** (CSKH): danh sách lớp của cơ sở; tạo và cập nhật lớp.
 - **UC_14 Quản lý yêu cầu hỗ trợ** (CSKH)
   - Trạng thái: Mới → Đang xử lý → Đã giải quyết.
-  - "Nhận xử lý" gán người xử lý.
+  - CSKH tạo yêu cầu thì **tự là người phụ trách** (`MaNguoiDung` = người tạo, trạng thái "Mới"). Không còn danh sách chung để nhận.
+  - Mỗi CSKH chỉ thấy và xử lý yêu cầu của mình; QLCS/BGD thấy toàn bộ và lọc theo người xử lý.
+  - "Bắt đầu xử lý" chuyển "Mới" → "Đang xử lý".
   - Mỗi bước ghi `LichSuXuLyYeuCau`.
   - Khi "Đã giải quyết" thì ghi ngay `NgayGiaiQuyet`.
   - Yêu cầu chưa giải quyết từ 3 ngày trở lên được gắn nhãn quá hạn.
+- **UC_15 Điều chuyển** (QLCS, trong cơ sở)
+  - Điều chuyển lead đang xử lý từ TVV này sang TVV khác (từ trang chi tiết lead hoặc chọn nhiều lead ở "Lead toàn cơ sở"); lịch sử chăm sóc giữ nguyên.
+  - Điều chuyển yêu cầu hỗ trợ chưa giải quyết từ CSKH này sang CSKH khác.
+  - Mỗi lần điều chuyển gửi thông báo (`ThongBao`) cho **cả người cũ và người mới**; chuông thông báo hiện số chưa đọc.
+  - Khóa tài khoản còn lead/yêu cầu đang mở thì chọn người nhận thay.
+- **UC_16 Phân tích, báo cáo** (mọi vai trò, mục "Phân tích" trên thanh điều hướng, chọn tháng/năm)
+  - TVV: số liệu cá nhân (lead mới, tương tác, chuyển đổi, tỷ lệ, doanh thu, xu hướng 6 tháng) và hồ sơ khách hàng đang phụ trách.
+  - CSKH: yêu cầu tiếp nhận/giải quyết, thời gian xử lý, tri ân; tình hình khách hàng, học viên, lớp sắp khai giảng của cơ sở.
+  - QLCS: số liệu cơ sở, bảng từng TVV và CSKH, khóa học và lớp (sĩ số, kín chỗ), hiệu quả nguồn lead.
+  - BGD: toàn công ty, bảng từng cơ sở, đi sâu vào một cơ sở. QLCS chỉ xem cơ sở mình; TVV/CSKH không mở được trang cơ sở.
 
 ## Pipeline lead (3.1.3a)
 `Mới → Đang tư vấn → Đã hẹn test → Đã chuyển đổi | Rời bỏ`
@@ -93,6 +110,7 @@
 
 ## Yêu cầu chức năng bổ sung (3.1.3a)
 - Nhắc lịch tái liên hệ: lead đang xử lý quá 3 ngày chưa tương tác, hoặc có kết quả "Cần gọi lại", được nhắc trên Tổng quan của TVV.
+- Danh sách ưu tiên liên hệ của TVV: **toàn bộ** lead đang xử lý chưa được chăm sóc trong hôm nay, xếp theo số ngày chưa liên hệ giảm dần (tính từ lần tương tác gần nhất, hoặc từ ngày tạo nếu chưa liên hệ lần nào), cùng số ngày thì theo điểm dự đoán giảm dần.
 - Báo cáo - thống kê:
   - số lead và tỷ lệ chuyển đổi theo kênh, theo TVV, theo thời gian (BC_01–03);
   - chỉ số kinh doanh (doanh thu, số khóa học bán được) trong tháng hoặc kỳ, hiển thị trên Tổng quan của quản lý.

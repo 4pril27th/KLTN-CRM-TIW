@@ -23,6 +23,22 @@ public static class Ui
                               $"<span class='badge badge-{css}'>{MucDiemHelper.Ten(m)}</span></div>");
     }
 
+    /// <summary>Ô chỉ số (trang Phân tích): giá trị kỳ này, kèm mức thay đổi so với tháng trước (mũi tên + chữ, không chỉ dựa vào màu).</summary>
+    public static IHtmlContent Kpi(string nhan, string giaTri, TIW.Crm.Business.Services.ChiSo? ss = null, string? phu = null, bool tangLaTot = true, bool noiBat = false)
+    {
+        static string E(string s) => System.Net.WebUtility.HtmlEncode(s);
+        var dong = "";
+        if (ss?.ThayDoi is { } d)
+        {
+            var lop = d == 0 ? "flat" : (d > 0) == tangLaTot ? "up" : "down";
+            dong = $"<div class='sub'><span class='delta {lop}'>{(d > 0 ? "▲ " : d < 0 ? "▼ " : "")}{Fmt.So(Math.Abs(d))}%</span> so với tháng trước</div>";
+        }
+        else if (ss != null)
+            dong = $"<div class='sub'>{(ss.KyNay > 0 ? "Tháng trước chưa phát sinh" : "Chưa phát sinh trong tháng")}</div>";
+        var phuHtml = phu != null ? $"<div class='sub'>{E(phu)}</div>" : "";
+        return new HtmlString($"<div class='kpi{(noiBat ? " hl" : "")}'><div class='lbl'>{E(nhan)}</div><div class='val'>{E(giaTri)}</div>{dong}{phuHtml}</div>");
+    }
+
     public static IHtmlContent MucBadge(decimal? diem, DuDoanOptions o)
     {
         var m = MucDiemHelper.Tinh(diem, o);

@@ -1,0 +1,55 @@
+@model PhanTichTuVan
+@{
+    ViewData["Title"] = "Phân tích cá nhân";
+    var ky = Model.Ky;
+    var xuHuong = new BieuDoCot("Lead chốt theo tháng", Model.XuHuong.Select(x => x.Nhan).ToList(),
+        [new ChuoiCot("Chuyển đổi", "s1"), new ChuoiCot("Rời bỏ", "s2")], Model.XuHuong.Select(x => new[] { x.GiaTri, x.GiaTri2 }).ToList(), "lead",
+        "Lead chốt = lead có kết quả cuối (chuyển đổi hoặc rời bỏ) trong tháng.");
+    var chenhCoSo = Model.TyLe.KyNay - Model.TyLeCoSo;
+}
+<div class="page-head">
+    <div><h1>Phân tích cá nhân · @ky.Ten</h1><p>Kết quả tư vấn của @Model.HoTen và hồ sơ các khách hàng tiềm năng đang phụ trách.</p></div>
+    <partial name="_ChonKy" model="@("/PhanTich")" />
+</div>
+<div class="kpis kpis-5">
+    @Ui.Kpi("Lead mới nhận", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi)
+    @Ui.Kpi("Lượt tương tác", Fmt.So(Model.TuongTac.KyNay, 0), Model.TuongTac, $"Đang phụ trách {Model.DangXuLy} lead")
+    @Ui.Kpi("Chuyển đổi thành công", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Trên {Model.Chot} lead chốt trong tháng", noiBat: true)
+    @Ui.Kpi("Tỷ lệ chốt thành công", Fmt.So(Model.TyLe.KyNay) + "%", Model.TyLe,
+        $"Trung bình cơ sở {Fmt.So(Model.TyLeCoSo)}% ({(chenhCoSo >= 0 ? "cao hơn" : "thấp hơn")} {Fmt.So(Math.Abs(chenhCoSo))} điểm)")
+    @Ui.Kpi("Doanh thu mang về", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu,
+        Model.SoNgayChuyenDoiTb is { } d ? $"Trung bình {Fmt.So((decimal)d)} ngày từ lúc tạo lead đến khi chuyển đổi" : null)
+</div>
+<div class="pt-grid">
+    <div class="card card-pad">
+        <partial name="_BieuDoCot" model="xuHuong" />
+    </div>
+    <div class="card card-pad">
+        <div class="viz-head"><h3>Tình trạng chăm sóc</h3><span class="muted small">Lead đang xử lý</span></div>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang([new("Chưa liên hệ lần nào", Model.ChuaLienHe), new($"Quá 3 ngày chưa tương tác", Model.QuaHan),
+            new("Đã chăm sóc trong 3 ngày", Model.DangXuLy - Model.ChuaLienHe - Model.QuaHan)], "lead"))" />
+        <h3 class="mt-16 mb-8">Theo mức điểm dự đoán</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoMucDiem.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lead"))" />
+        <div class="mt-12"><a href="/Lead">Mở danh sách lead</a> · <a href="/Lead?TuongTac=quahan">Lead quá hạn chăm sóc</a></div>
+    </div>
+</div>
+<h2 class="pt-section">Khách hàng tiềm năng đang phụ trách</h2>
+<div class="pt-grid">
+    <div class="card card-pad">
+        <h3 class="mb-8">Theo khóa học dự kiến</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoKhoaHoc.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lead"))" />
+        <h3 class="mt-16 mb-8">Theo band điểm hiện tại</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoBand.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lead"))" />
+    </div>
+    <div class="card card-pad">
+        <h3 class="mb-8">Theo đối tượng</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoDoiTuong.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lead"))" />
+        <h3 class="mt-16 mb-8">Theo kênh tiếp cận</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoKenh.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lead"))" />
+    </div>
+    <div class="card card-pad">
+        <h3 class="mb-8">Hiệu quả theo nguồn lead</h3>
+        <p class="muted small" style="margin-top:0">Lead chốt trong @PhanTichService.SoThangXuHuong tháng gần nhất và tỷ lệ chuyển đổi của từng nguồn.</p>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.So(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
+    </div>
+</div>

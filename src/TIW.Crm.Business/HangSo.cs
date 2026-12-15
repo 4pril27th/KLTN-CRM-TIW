@@ -61,6 +61,15 @@ public static class DanhMuc
     public static readonly string[] CaHoc = ["08:30-11:30", "14:00-16:00", "14:00-17:00", "18:00-20:00", "19:30-21:30"];
 }
 
+public static class TrangThaiThanhToan
+{
+    public const string ChuaThanhToan = "Chưa thanh toán";
+    public const string MotPhan = "Thanh toán một phần";
+    public const string DaThanhToan = "Đã thanh toán";
+    /// <summary>Chuyển đổi lead chỉ được thực hiện khi học viên đã thanh toán (toàn bộ hoặc một phần) học phí.</summary>
+    public static readonly string[] ChoPhepChuyenDoi = [MotPhan, DaThanhToan];
+}
+
 public static class TrangThaiYeuCau
 {
     public const string Moi = "Mới";

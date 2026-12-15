@@ -23,7 +23,7 @@
 | 04 | Đổi mật khẩu | sai mật khẩu hiện tại bị từ chối; mật khẩu mới (≥ 8 ký tự, có chữ và số) dùng được, mật khẩu cũ hết hiệu lực | TB |
 | 05 | Xếp lớp (trùng UAT_18, khóa luận đặt nhầm ở nhóm TVV) | như UAT_18 | C |
 | 06 | Danh sách lead được phân | chỉ lead của mình; số ở thẻ trạng thái đúng; lọc theo nguồn, mức, SĐT đúng; mặc định điểm giảm dần | C |
-| 07 | Tạo lead hợp lệ (học viên 14 tuổi) | cảnh báo dưới 18; trạng thái "Mới", gán TVV và cơ sở; có cả `Lead` và `ChiTietLead`; xuất hiện trong "Lead của tôi" | C |
+| 07 | Tạo lead hợp lệ (học viên 14 tuổi) | cảnh báo dưới 18; trạng thái "Mới", gán TVV và cơ sở; có cả `Lead` và `ChiTietLead`; lưu khóa học và lớp dự kiến; xuất hiện trong "Lead của tôi" | C |
 | 08 | Trùng SĐT | báo trùng, hiện TVV phụ trách, không tạo bản ghi | C |
 | 09 | Thiếu hoặc sai dữ liệu | không lưu; lỗi tại từng trường; giữ dữ liệu đã nhập | TB |
 | 10 | Cập nhật lead | lưu; tính lại `SoNgayDenHanThi` | TB |
@@ -31,17 +31,17 @@
 | 12 | Đổi sang "Đã hẹn test" | đổi trạng thái; thẻ và phễu Tổng quan đổi theo | C |
 | 13 | Xem chi tiết điểm | %, mức, thời điểm, biểu đồ, bảng đầu vào, mức độ quan trọng; điểm ở danh sách và chi tiết trùng nhau | C |
 | 14 | Dịch vụ dự đoán ngừng | danh sách vẫn hiện, không có điểm, có thông báo; tạo lead và ghi chăm sóc vẫn dùng được; lỗi được ghi log | C |
-| 15 | Chuyển đổi, học viên ≥ 18 | "Đã chuyển đổi"; học viên liên kết lead; khách hàng "Bản thân"; CSKH thấy trong danh sách chờ xếp lớp | C |
+| 15 | Chuyển đổi, học viên ≥ 18 | "Đã chuyển đổi"; học viên liên kết lead; khách hàng "Bản thân"; CSKH nhận thông báo, thấy học viên trong danh sách "Học viên mới" | C |
 | 16 | Chuyển đổi, học viên 14 tuổi | thiếu người bảo hộ bị chặn; đủ thông tin thì khách hàng là người bảo hộ | C |
 | 17 | Chuyển đổi lead đã kết thúc | bị từ chối, không phát sinh học viên | C |
-| 18 | Xếp lớp học viên mới | có ghi danh, ngày đăng ký, "Chưa thanh toán"; lớp đủ sĩ số thì cảnh báo, không cho ghi danh, gợi ý lớp cùng khóa | C |
-| 19 | Bảng yêu cầu hỗ trợ | số ở từng cột khớp chỉ số tổng hợp; thẻ có đủ thông tin; lọc theo người xử lý đúng | C |
-| 20 | Ghi nhận yêu cầu mới | "Mới", thời điểm hiện tại, chưa có người xử lý; chỉ số tăng 1 | C |
-| 21 | Nhận xử lý → giải quyết | "Đang xử lý" và gán người; "Đã giải quyết" có `NgayGiaiQuyet` và số ngày xử lý | C |
+| 18 | Ghi danh lớp cho học viên (học tiếp, chuyển lớp) | học viên vừa chuyển đổi có trong "Học viên mới" kèm lớp và band; ghi danh lớp mới có ngày đăng ký, "Chưa thanh toán"; lớp đủ sĩ số thì cảnh báo, không cho ghi danh, gợi ý lớp cùng khóa | C |
+| 19 | Bảng yêu cầu hỗ trợ | số ở từng cột khớp chỉ số tổng hợp; thẻ có đủ thông tin; CSKH chỉ thấy yêu cầu của mình; QLCS lọc theo người xử lý đúng | C |
+| 20 | Ghi nhận yêu cầu mới | "Mới", thời điểm hiện tại, người tạo là người phụ trách; CSKH khác không thấy; chỉ số tăng 1 | C |
+| 21 | Bắt đầu xử lý → giải quyết | "Đang xử lý"; "Đã giải quyết" có `NgayGiaiQuyet` và số ngày xử lý | C |
 | 22 | Yêu cầu quá hạn | từ 3 ngày trở lên có nhãn và số ngày, được tính vào "Quá hạn 3 ngày"; yêu cầu mới không có nhãn | TB |
 | 23 | Ghi nhận tri ân | xuất hiện trong danh sách đã thực hiện; chỉ số tháng tăng 1; lọc theo loại đúng | TB |
 | 24 | Cần tri ân sắp tới | đúng nhóm, ưu tiên ngày gần nhất; "Ghi nhận" chọn sẵn khách hàng | TB |
-| 25 | QLCS phân công lead | lead sang TVV mới, mất khỏi danh sách TVV cũ | C |
+| 25 | QLCS điều chuyển lead | lead sang TVV mới, mất khỏi danh sách TVV cũ; cả hai TVV nhận thông báo | C |
 | 26 | QLCS xem lead cơ sở | tổng theo trạng thái = tổng theo từng TVV | TB |
 | 27 | BC_01 | 200 = 100; tỷ lệ = chuyển đổi / tổng; khớp số đếm thủ công | C |
 | 28 | BC_02 | các cột đúng; dòng tổng = tổng các dòng | C |
@@ -53,6 +53,11 @@
 | 34 | Danh mục nguồn lead | thêm "TikTok"; trùng tên bị từ chối; nguồn mới có trong form tạo lead của TVV (cột "Kết quả mong đợi" trong khóa luận bị chép nhầm từ UAT_28) | C |
 | 35 | Hiệu năng "Lead của tôi" | trung bình 5 lần ≤ 3 giây | TB |
 | 36 | Dễ sử dụng | người dùng mới tự làm 3 tác vụ (tạo lead, ghi chăm sóc, xem điểm). Tự động hóa chỉ kiểm tra được phần thay thế: 3 tác vụ đi được bằng giao diện, nhãn tiếng Việt. Phần đánh giá thật cần người dùng | TB |
+| 37 | Thanh toán khi chuyển đổi | form có mục thanh toán, khóa học/lớp dự kiến điền sẵn, lớp kín chỗ bị khóa; "Chưa thanh toán" bị chặn, không phát sinh học viên; thanh toán xong thì ghi danh đúng lớp và tình trạng thanh toán | C |
+| 38 | Khách hàng đăng ký lại | trùng họ tên + SĐT với khách hàng cũ thì ô tự tick (khóa, không tự tick được); chỉ trùng SĐT thì không | TB |
+| 39 | Danh sách ưu tiên liên hệ | toàn bộ lead chưa chăm sóc hôm nay; xếp theo số ngày chưa liên hệ giảm dần rồi theo điểm | C |
+| 40 | QLCS điều chuyển yêu cầu hỗ trợ | yêu cầu sang CSKH mới, CSKH cũ không còn thấy/mở được; cả hai nhận thông báo | C |
+| 41 | Phân tích theo vai trò | mỗi vai trò có mục "Phân tích" đúng phạm vi (cá nhân / cơ sở / công ty); số liệu TVV khớp giữa các trang; TVV không mở được trang cơ sở | TB |
 
 ## Tiêu chí chấp nhận
 - 100% ca ưu tiên Cao đạt.

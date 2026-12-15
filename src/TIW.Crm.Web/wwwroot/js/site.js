@@ -88,10 +88,8 @@
         const r = await fetch(`/Lead/KiemTraSdt?sdt=${v}&ma=${encodeURIComponent(sdt.dataset.checkSdt || '')}`);
         const j = await r.json();
         hint.className = j.hopLe ? 'hint ok' : 'hint err';
-        hint.textContent = j.thongDiep + (j.maKhachHang && j.hopLe ? ` Số này trùng khách hàng cũ ${j.maKhachHang} - ${j.tenKhachHang}.` : '');
+        hint.textContent = j.thongDiep;
         wrap.classList.toggle('invalid', !j.hopLe);
-        const kh = $('[data-goiy-kh]');
-        if (j.hopLe && j.maKhachHang && kh && !kh.value) { kh.value = `${j.maKhachHang} · ${j.tenKhachHang}`; kh.dispatchEvent(new Event('change')); }
       }, 350);
     });
   }
@@ -117,13 +115,36 @@
 
   // ---------- form chuyển đổi: lọc lớp theo khóa, khối giám hộ theo tuổi ----------
   $$('[data-loc-lop]').forEach(sel => {
-    const lop = $(sel.dataset.locLop);
+    const lop = $(sel.dataset.locLop), phi = $('[data-hoc-phi-out]');
     const f = () => {
-      $$('option[data-khoa]', lop).forEach(o => { o.hidden = sel.value && o.dataset.khoa !== sel.value; });
-      if (lop.selectedOptions[0] && lop.selectedOptions[0].hidden) lop.value = '';
+      $$('option[data-khoa]', lop).forEach(o => { o.hidden = !sel.value || o.dataset.khoa !== sel.value; });
+      if (lop.selectedOptions[0] && (lop.selectedOptions[0].hidden || lop.selectedOptions[0].disabled)) lop.value = '';
+      if (phi) { const o = sel.selectedOptions[0]; phi.value = o && o.dataset.hocPhi ? o.dataset.hocPhi : ''; }
     };
     sel.addEventListener('change', f); f();
   });
+
+  // ---------- form lead: tự đánh dấu "Khách hàng đăng ký lại" khi trùng họ tên + SĐT ----------
+  const dkl = $('[data-dang-ky-lai]');
+  if (dkl) {
+    const hoTen = $('input[name="HoTen"]'), sdtIn = $('input[name="SDT"]');
+    const hidden = $('input[name="MaKhachHang"]'), note = $('[data-dang-ky-lai-note]');
+    let t;
+    const kiemTra = () => {
+      clearTimeout(t);
+      t = setTimeout(async () => {
+        const v = (sdtIn.value || '').replace(/\D/g, ''), ten = (hoTen.value || '').trim();
+        if (v.length < 10 || ten.length < 2) { dkl.checked = false; if (hidden) hidden.value = ''; if (note) note.textContent = 'Hệ thống tự đánh dấu khi họ tên và số điện thoại trùng với khách hàng hoặc lead cũ.'; return; }
+        const r = await fetch(`/Lead/KiemTraDangKyLai?hoTen=${encodeURIComponent(ten)}&sdt=${v}&ma=${encodeURIComponent(dkl.dataset.dangKyLai || '')}`);
+        const j = await r.json();
+        dkl.checked = !!j.la;
+        if (hidden) hidden.value = j.maKhachHang || '';
+        if (note) note.textContent = j.la ? j.moTa : 'Không trùng họ tên và số điện thoại với khách hàng hoặc lead cũ.';
+      }, 350);
+    };
+    [hoTen, sdtIn].forEach(x => x && x.addEventListener('input', kiemTra));
+    if (hoTen && hoTen.value && sdtIn && sdtIn.value) kiemTra();
+  }
   const nsCd = $('[data-ns-cd]');
   if (nsCd) {
     const f = () => {
@@ -142,6 +163,27 @@
     nsCd.addEventListener('change', f);
     $$('[data-hv-cu]').forEach(r => r.addEventListener('change', f));
     f();
+  }
+
+  // ---------- chú thích khi rê chuột trên biểu đồ (data-tip) ----------
+  if ($('[data-tip]')) {
+    const tip = document.createElement('div');
+    tip.className = 'viz-tip';
+    document.body.appendChild(tip);
+    const dat = (e) => {
+      const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+      const y = e.clientY + 16 + tip.offsetHeight > window.innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 16;
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    };
+    document.addEventListener('mouseover', e => {
+      const t = e.target.closest && e.target.closest('[data-tip]');
+      if (!t) { tip.style.display = 'none'; return; }
+      tip.textContent = t.getAttribute('data-tip');
+      tip.style.display = 'block';
+      dat(e);
+    });
+    document.addEventListener('mousemove', e => { if (tip.style.display === 'block') dat(e); });
+    document.addEventListener('scroll', () => { tip.style.display = 'none'; }, true);
   }
 
   // ---------- gợi ý tên tài khoản ----------

@@ -1,5 +1,5 @@
 # Thiết kế cơ sở dữ liệu
-(Khóa luận mục 3.3; Hình 3.9 DSD; Bảng 3.15–3.30; Bảng 3.19; mục 3.3.3)
+(Khóa luận mục 3.3; sơ đồ DSD; bảng mô tả CSDL; mục 3.3.3. Bản đã chỉnh sửa có thêm cột `Lead.MaKhoaHoc`, `Lead.MaLopHoc`, `LopHoc.SiSo`, `HocVien.BandDiemHienTai` và bảng `ThongBao`)
 
 ## Bảng
 Bảng, cột, kiểu dữ liệu, PK/FK phải đúng theo khóa luận:
@@ -9,11 +9,16 @@ Bảng, cột, kiểu dữ liệu, PK/FK phải đúng theo khóa luận:
 - `KhachHang`, `HocVien` (1–1 với Lead gốc)
 - `YeuCauHoTro`, `LichSuXuLyYeuCau`
 - `HoatDongTriAn`, `LichSuTriAn`
+- `ThongBao` (thông báo điều chuyển lead, điều chuyển yêu cầu, học viên mới: `MaThongBao`, `MaNguoiDung`, `NoiDung`, `LienKet`, `NgayTao`, `DaDoc`)
 
 Khóa chính là `VARCHAR(10)`, sinh bằng SEQUENCE (ví dụ `LD00001`). Khóa ngoại dùng `NO ACTION`.
 
 ## Ràng buộc bắt buộc
-- `Lead.SDT` là UNIQUE (chống nhập trùng).
+- `Lead.SDT` là UNIQUE **trong các lead đang xử lý** (chỉ mục có lọc `TrangThai IN ('Mới','Đang tư vấn','Đã hẹn test')`), để khách hàng cũ đăng ký lại được tạo lead mới cùng SĐT.
+- `Lead.MaKhoaHoc` → `KhoaHoc`, `Lead.MaLopHoc` → `LopHoc` (khóa học, lớp dự kiến; lớp cho phép NULL).
+- `LopHoc.SiSo` ≥ 0 và ≤ `SiSoToiDa` (`CK_LopHoc_SiSoHienTai`); tăng khi ghi danh.
+- `HocVien.BandDiemHienTai` trong khoảng 0–9 (`CK_HocVien_Band`).
+- `YeuCauHoTro.MaNguoiDung` NOT NULL: người tạo yêu cầu là người phụ trách.
 - `LichSuChamSoc.HinhThuc IN ('Gọi điện','Nhắn tin','Gặp trực tiếp')`.
 - `ChiTietLead.DoiTuong IN ('Học sinh','Sinh viên','Người đi làm')`.
 - `BandDiemHienTai` và `MucTieuBandDiem` nằm trong khoảng 0–9. `Tuoi >= 0`.
@@ -52,10 +57,11 @@ Các cột này do lớp Business tính, người dùng **không nhập**:
   - chỉ thêm bản ghi, không sửa hay xóa;
   - ghi trong **cùng một giao dịch** với việc cập nhật bảng chính.
 - **Yêu cầu hỗ trợ:**
-  - yêu cầu "Mới" chưa có bản ghi xử lý;
-  - bản ghi đầu tiên được tạo khi một CSKH "Nhận xử lý";
-  - lúc đó gán `YeuCauHoTro.MaNguoiDung` và cập nhật `TrangThai`;
+  - khi tạo: `MaNguoiDung` = CSKH tạo, `TrangThai` = 'Mới', chưa có bản ghi xử lý;
+  - "Bắt đầu xử lý" thêm bản ghi `LichSuXuLyYeuCau` đầu tiên và chuyển sang 'Đang xử lý';
+  - QLCS điều chuyển thì đổi `MaNguoiDung` (yêu cầu chưa giải quyết) và gửi `ThongBao` cho người cũ, người mới;
   - khi "Đã giải quyết" thì `NgayGiaiQuyet = NgayXuLy`.
+- **Chuyển đổi:** `HocVien`, `KhachHang`, `GhiDanh` (kèm `TrangThaiThanhToan` khác 'Chưa thanh toán') và `LopHoc.SiSo + 1` ghi trong cùng giao dịch với việc đặt lead 'Đã chuyển đổi'.
 - **Tri ân:**
   - `LichSuTriAn` có mã riêng, không UNIQUE trên cặp (khách hàng, hoạt động), để một khách hàng có thể nhận cùng một loại tri ân nhiều lần;
   - lần tri ân gần nhất lấy bằng `MAX(NgayThucHien)`.
@@ -73,6 +79,11 @@ Danh sách nằm trong README mục "Ghi chú thiết kế CSDL":
 - `HocVien.MaLead`, `HocVien.TrangThai`;
 - `LopHoc.SiSoToiDa`;
 - `HoatDongTriAn.TrangThai`;
-- bảng `DanhMucNguonLead`.
+- bảng `DanhMucNguonLead`;
+- `Lead.MaKhoaHoc`, `Lead.MaLopHoc`; chỉ mục UNIQUE có lọc trên `Lead.SDT`;
+- `LopHoc.SiSo`; `HocVien.BandDiemHienTai`; `YeuCauHoTro.MaNguoiDung` NOT NULL;
+- bảng `ThongBao`.
+
+Các cột/bảng thêm ở đợt chỉnh sửa khóa luận (khóa học, lớp dự kiến, sĩ số, band học viên, thông báo) đã được đưa vào bảng mô tả CSDL của bản khóa luận chỉnh sửa.
 
 Mọi điểm lệch mới phải có lý do gắn với một UC hoặc UAT và được thêm vào bảng đó trong README.

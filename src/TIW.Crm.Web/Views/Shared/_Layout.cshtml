@@ -20,7 +20,7 @@
 <body>
 <div class="app">
     <aside class="sidebar">
-        <div class="brand"><span class="logo">T</span> TIW CRM</div>
+        <div class="brand"><img class="logo" src="~/img/logo-tiw-mark.svg" alt="The IELTS Workshop" /> TIW CRM</div>
         <nav class="nav">
             @if (u.LaTVV)
             {
@@ -29,6 +29,7 @@
                 <a class="@(ctrl == "Lead" && act != "Tao" ? "active" : "")" href="/Lead">@Icon.Svg("users") Lead của tôi</a>
                 <a class="@A("Lead", "Tao")" href="/Lead/Tao">@Icon.Svg("user-plus") Tạo lead mới</a>
                 <a class="@A("DuDoan")" href="/DuDoan">@Icon.Svg("target") Điểm dự đoán</a>
+                <a class="@A("PhanTich")" href="/PhanTich">@Icon.Svg("bar") Phân tích cá nhân</a>
                 <div class="nav-section">Tra cứu</div>
                 <a class="@A("KhachHang")" href="/KhachHang">@Icon.Svg("id") Khách hàng</a>
                 <a class="@A("HocVien")" href="/HocVien">@Icon.Svg("cap") Học viên</a>
@@ -41,6 +42,7 @@
                 <a class="@A("YeuCau")" href="/YeuCau">@Icon.Svg("chat") Yêu cầu hỗ trợ</a>
                 <a class="@A("TriAn")" href="/TriAn">@Icon.Svg("gift") Hoạt động tri ân</a>
                 <a class="@A("KhachHang")" href="/KhachHang">@Icon.Svg("id") Khách hàng</a>
+                <a class="@A("PhanTich")" href="/PhanTich">@Icon.Svg("bar") Phân tích cá nhân</a>
                 <div class="nav-section">Quản lý lớp học</div>
                 <a class="@A("HocVien")" href="/HocVien">@Icon.Svg("cap") Học viên</a>
                 <a class="@A("GhiDanh")" href="/GhiDanh">@Icon.Svg("clipboard") Ghi danh</a>
@@ -52,6 +54,7 @@
                 <div class="nav-section">@(u.LaBGD ? "Ban Giám đốc" : "Quản lý cơ sở")</div>
                 <a class="@A("TongQuan")" href="/">@Icon.Svg("grid") Tổng quan</a>
                 <a class="@A("Lead")" href="/Lead">@Icon.Svg("users") @(u.LaBGD ? "Lead toàn hệ thống" : "Lead toàn cơ sở")</a>
+                <a class="@A("PhanTich")" href="/PhanTich">@Icon.Svg("bar") @(u.LaBGD ? "Phân tích công ty" : "Phân tích cơ sở")</a>
                 <a class="@A("BaoCao")" href="/BaoCao">@Icon.Svg("chart") Báo cáo - thống kê</a>
                 <a class="@A("DuDoan")" href="/DuDoan">@Icon.Svg("target") Điểm dự đoán</a>
                 <div class="nav-section">Quản trị danh mục</div>

@@ -21,6 +21,7 @@ public static class Icon
         ["id"] = "<rect x='2' y='5' width='20' height='14' rx='2'/><circle cx='8' cy='12' r='2'/><path d='M14 10h4M14 14h4M5 17c.5-1.5 1.5-2 3-2s2.5.5 3 2'/>",
         ["cap"] = "<path d='M22 10 12 5 2 10l10 5 10-5z'/><path d='M6 12v5c3 2 9 2 12 0v-5'/>",
         ["chart"] = "<path d='M3 3v18h18'/><path d='M7 15l4-4 3 3 5-6'/>",
+        ["bar"] = "<path d='M3 3v18h18'/><rect x='7' y='12' width='3' height='6' rx='1'/><rect x='12' y='8' width='3' height='10' rx='1'/><rect x='17' y='5' width='3' height='13' rx='1'/>",
         ["shield"] = "<path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/>",
         ["building"] = "<rect x='4' y='2' width='16' height='20' rx='2'/><path d='M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01'/>",
         ["tag"] = "<path d='M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l8.59-8.59a1 1 0 0 0 0-1.41z'/><circle cx='7' cy='7' r='1.5'/>",

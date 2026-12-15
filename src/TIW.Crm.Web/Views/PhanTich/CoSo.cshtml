@@ -1,0 +1,98 @@
+@model PhanTichCoSo
+@{
+    ViewData["Title"] = "Phân tích cơ sở";
+    var ky = Model.Ky;
+    var u = User.ToScope();
+    var dsCoSo = ViewBag.DsCoSo as List<CoSo> ?? [];
+    var nhan = Model.XuHuong.Select(x => x.Nhan).ToList();
+    var doanhThu = new BieuDoCot("Doanh thu ghi danh theo tháng", nhan, [new ChuoiCot("Doanh thu", "s1")],
+        Model.XuHuong.Select(x => new[] { x.GiaTri }).ToList(), "triệu đồng");
+    var chuyenDoi = new BieuDoCot("Lead chuyển đổi theo tháng", nhan, [new ChuoiCot("Chuyển đổi", "s1")],
+        Model.XuHuong.Select(x => new[] { x.GiaTri2 }).ToList(), "lead");
+    string Ngay(double? d) => d is { } x ? Fmt.So((decimal)x) : "—";
+    var url = u.LaBGD ? $"/PhanTich/CoSo/{Model.MaCoSo}" : "/PhanTich";
+}
+<div class="crumb">@if (u.LaBGD) { <a href="/PhanTich?thang=@ky.Thang&nam=@ky.Nam">Toàn công ty</a> <text>/ </text> }@Model.TenCoSo</div>
+<div class="page-head">
+    <div><h1>Phân tích cơ sở · @ky.Ten</h1><p>@Model.TenCoSo: tình hình tuyển sinh, doanh thu, khóa học và kết quả của từng nhân viên.</p></div>
+    <div class="row">
+        @if (dsCoSo.Count > 0)
+        {
+            <form method="get" class="filters" style="margin:0" onchange="location='/PhanTich/CoSo/'+this.querySelector('select').value+'?thang=@ky.Thang&nam=@ky.Nam'">
+                <select aria-label="Cơ sở">@foreach (var c in dsCoSo) { <option value="@c.MaCoSo" selected="@(c.MaCoSo == Model.MaCoSo)">@c.TenCoSo</option> }</select>
+            </form>
+        }
+        <partial name="_ChonKy" model="url" />
+    </div>
+</div>
+<div class="kpis kpis-5">
+    @Ui.Kpi("Lead mới", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi, $"{Model.LeadDangXuLy} lead đang xử lý")
+    @Ui.Kpi("Chuyển đổi", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Tỷ lệ chốt thành công {Fmt.So(Model.TyLe.KyNay)}%")
+    @Ui.Kpi("Doanh thu", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu, $"{Model.SoKhoaBan} khóa học bán được", noiBat: true)
+    @Ui.Kpi("Học viên đang học", Model.HocVienDangHoc.ToString(), null, $"{Model.KhoaHoc.Sum(k => k.LopSap)} lớp sắp khai giảng")
+    @Ui.Kpi("Yêu cầu hỗ trợ đang mở", Model.YeuCauMo.ToString(), null, Model.YeuCauQuaHan > 0 ? $"{Model.YeuCauQuaHan} yêu cầu quá 3 ngày" : "Không có yêu cầu quá hạn")
+</div>
+<div class="pt-grid">
+    <div class="card card-pad"><partial name="_BieuDoCot" model="doanhThu" /></div>
+    <div class="card card-pad"><partial name="_BieuDoCot" model="chuyenDoi" /></div>
+</div>
+<h2 class="pt-section">Tư vấn viên</h2>
+<div class="card">
+    <div class="table-wrap"><table class="table">
+        <thead><tr><th>Tư vấn viên</th><th class="right">Đang phụ trách</th><th class="right">Lead mới</th><th class="right">Tương tác</th><th class="right">Lead chốt</th>
+            <th class="right">Chuyển đổi</th><th class="right">Tỷ lệ</th><th class="right">Quá 3 ngày</th><th class="right">Doanh thu từ lead</th></tr></thead>
+        <tbody>
+        @foreach (var t in Model.TuVan)
+        {
+            <tr><td class="strong">@t.HoTen @if (t.TrangThai != TrangThaiNguoiDung.HoatDong) { <span class="badge badge-danger">@t.TrangThai</span> }</td>
+                <td class="right">@t.DangPhuTrach</td><td class="right">@t.LeadMoi</td><td class="right">@t.TuongTac</td><td class="right">@t.Chot</td>
+                <td class="right">@t.ChuyenDoi</td><td class="right">@Fmt.So(t.TyLe)%</td><td class="right @(t.QuaHan > 0 ? "warn-text" : "")">@t.QuaHan</td><td class="right">@Fmt.Tien(t.DoanhThu)</td></tr>
+        }
+        @if (Model.TuVan.Count == 0) { <tr><td colspan="9" class="empty">Chưa có tư vấn viên.</td></tr> }
+        else
+        {
+            var ch = Model.TuVan.Sum(t => t.Chot); var cd = Model.TuVan.Sum(t => t.ChuyenDoi);
+            <tr class="strong"><td>Tổng cộng</td><td class="right">@Model.TuVan.Sum(t => t.DangPhuTrach)</td><td class="right">@Model.TuVan.Sum(t => t.LeadMoi)</td>
+                <td class="right">@Model.TuVan.Sum(t => t.TuongTac)</td><td class="right">@ch</td><td class="right">@cd</td>
+                <td class="right">@Fmt.So(ch == 0 ? 0 : Math.Round(100m * cd / ch, 1))%</td><td class="right">@Model.TuVan.Sum(t => t.QuaHan)</td><td class="right">@Fmt.Tien(Model.TuVan.Sum(t => t.DoanhThu))</td></tr>
+        }
+        </tbody>
+    </table></div>
+</div>
+<h2 class="pt-section">Nhân viên CSKH & quản lý lớp học</h2>
+<div class="card">
+    <div class="table-wrap"><table class="table">
+        <thead><tr><th>Nhân viên</th><th class="right">Yêu cầu đang mở</th><th class="right">Tiếp nhận trong tháng</th><th class="right">Đã giải quyết</th>
+            <th class="right">Số ngày xử lý TB</th><th class="right">Quá 3 ngày</th><th class="right">Tri ân</th></tr></thead>
+        <tbody>
+        @foreach (var c in Model.Cskh)
+        {
+            <tr><td class="strong">@c.HoTen @if (c.TrangThai != TrangThaiNguoiDung.HoatDong) { <span class="badge badge-danger">@c.TrangThai</span> }</td>
+                <td class="right">@c.DangMo</td><td class="right">@c.TiepNhan</td><td class="right">@c.DaGiaiQuyet</td><td class="right">@Ngay(c.SoNgayTb)</td>
+                <td class="right @(c.QuaHan > 0 ? "warn-text" : "")">@c.QuaHan</td><td class="right">@c.TriAn</td></tr>
+        }
+        @if (Model.Cskh.Count == 0) { <tr><td colspan="7" class="empty">Chưa có nhân viên CSKH.</td></tr> }
+        </tbody>
+    </table></div>
+</div>
+<h2 class="pt-section">Khóa học và lớp học</h2>
+<div class="pt-grid" style="grid-template-columns:minmax(0,2fr) minmax(280px,1fr)">
+    <div class="card">
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th class="w-ten">Khóa học</th><th class="right">Ghi danh</th><th class="right">Doanh thu</th><th class="right">Lớp sắp KG</th>
+                <th class="right">Sĩ số / tối đa</th><th class="right">Kín chỗ</th><th class="right">Chưa có HV</th></tr></thead>
+            <tbody>
+            @foreach (var k in Model.KhoaHoc)
+            {
+                <tr><td class="strong">@k.Ten</td><td class="right">@k.GhiDanh</td><td class="right">@Fmt.Tien(k.DoanhThu)</td><td class="right">@k.LopSap</td>
+                    <td class="right">@k.SiSo/@k.SiSoToiDa</td><td class="right">@k.LopKin</td><td class="right">@k.LopTrong</td></tr>
+            }
+            </tbody>
+        </table></div>
+    </div>
+    <div class="card card-pad">
+        <h3 class="mb-8">Hiệu quả theo nguồn lead</h3>
+        <p class="muted small" style="margin-top:0">Lead chốt trong @PhanTichService.SoThangXuHuong tháng gần nhất.</p>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoNguon.Select(x => new ThanhNgang(x.Ten, x.So, $"Chuyển đổi {x.Phu} · {Fmt.So(x.TyLe ?? 0)}%")).ToList(), "lead chốt"))" />
+    </div>
+</div>

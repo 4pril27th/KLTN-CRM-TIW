@@ -18,7 +18,7 @@ public static class DbSeeder
         (LoaiMa.LopHoc, "LopHoc", "MaLopHoc"), (LoaiMa.GhiDanh, "GhiDanh", "MaGhiDanh"), (LoaiMa.KhachHang, "KhachHang", "MaKhachHang"),
         (LoaiMa.HocVien, "HocVien", "MaHocVien"), (LoaiMa.YeuCauHoTro, "YeuCauHoTro", "MaYeuCau"),
         (LoaiMa.LichSuXuLyYeuCau, "LichSuXuLyYeuCau", "MaLichSuXuLyYeuCau"), (LoaiMa.HoatDongTriAn, "HoatDongTriAn", "MaHoatDong"),
-        (LoaiMa.LichSuTriAn, "LichSuTriAn", "MaLichSuTriAn"),
+        (LoaiMa.LichSuTriAn, "LichSuTriAn", "MaLichSuTriAn"), (LoaiMa.ThongBao, "ThongBao", "MaThongBao"),
     ];
 
     public static async Task SeedAsync(CrmDbContext db, string thuMuc, Func<NguoiDung, string> bamMatKhau, ILogger log, CancellationToken ct = default)
@@ -70,6 +70,7 @@ public static class DbSeeder
         await Nap<YeuCauHoTro>(db, thuMuc, "YeuCauHoTro", ct);
         await Nap<LichSuXuLyYeuCau>(db, thuMuc, "LichSuXuLyYeuCau", ct);
         await Nap<LichSuTriAn>(db, thuMuc, "LichSuTriAn", ct);
+        await Nap<ThongBao>(db, thuMuc, "ThongBao", ct);
 
 #pragma warning disable EF1002 // tên bảng/cột/sequence lấy từ hằng số nội bộ, không phải dữ liệu người dùng
         foreach (var (loai, bang, cot) in KhoaChinh)

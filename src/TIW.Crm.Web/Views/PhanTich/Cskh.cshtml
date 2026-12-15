@@ -1,0 +1,45 @@
+@model PhanTichCskh
+@{
+    ViewData["Title"] = "Phân tích cá nhân";
+    var ky = Model.Ky;
+    var xuHuong = new BieuDoCot("Yêu cầu hỗ trợ của tôi theo tháng", Model.XuHuong.Select(x => x.Nhan).ToList(),
+        [new ChuoiCot("Tiếp nhận", "s1")], Model.XuHuong.Select(x => new[] { x.GiaTri }).ToList(), "yêu cầu");
+    var giaiQuyet = new BieuDoCot("Yêu cầu đã giải quyết theo tháng", Model.XuHuong.Select(x => x.Nhan).ToList(),
+        [new ChuoiCot("Đã giải quyết", "s1")], Model.XuHuong.Select(x => new[] { x.GiaTri2 }).ToList(), "yêu cầu");
+    string Ngay(double? d) => d is { } x ? Fmt.So((decimal)x) + " ngày" : "—";
+}
+<div class="page-head">
+    <div><h1>Phân tích cá nhân · @ky.Ten</h1><p>Kết quả chăm sóc của @Model.HoTen và tình hình khách hàng, học viên của cơ sở.</p></div>
+    <partial name="_ChonKy" model="@("/PhanTich")" />
+</div>
+<div class="kpis kpis-5">
+    @Ui.Kpi("Yêu cầu tiếp nhận", Fmt.So(Model.TiepNhan.KyNay, 0), Model.TiepNhan, tangLaTot: false)
+    @Ui.Kpi("Yêu cầu đã giải quyết", Fmt.So(Model.DaGiaiQuyet.KyNay, 0), Model.DaGiaiQuyet, noiBat: true)
+    @Ui.Kpi("Thời gian xử lý trung bình", Ngay(Model.ThoiGianXuLyTb), null, $"Trung bình cơ sở: {Ngay(Model.ThoiGianXuLyTbCoSo)}")
+    @Ui.Kpi("Yêu cầu đang mở", Model.DangMo.ToString(), null, Model.QuaHan > 0 ? $"{Model.QuaHan} yêu cầu quá 3 ngày" : "Không có yêu cầu quá hạn")
+    @Ui.Kpi("Hoạt động tri ân", Fmt.So(Model.TriAn.KyNay, 0), Model.TriAn, $"{Model.HocVienMoi} học viên mới trong 7 ngày")
+</div>
+<div class="pt-grid">
+    <div class="card card-pad"><partial name="_BieuDoCot" model="xuHuong" /></div>
+    <div class="card card-pad"><partial name="_BieuDoCot" model="giaiQuyet" /></div>
+</div>
+<h2 class="pt-section">Khách hàng và học viên của cơ sở</h2>
+<div class="pt-grid">
+    <div class="card card-pad">
+        <h3 class="mb-8">Khách hàng theo hạng thành viên</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.HangThanhVien.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "khách hàng"))" />
+        <h3 class="mt-16 mb-8">Học viên theo trạng thái học</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TrangThaiHocVien.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "học viên"))" />
+    </div>
+    <div class="card card-pad">
+        <h3 class="mb-8">Học viên đang học theo band hiện tại</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoBand.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "học viên"))" />
+        <h3 class="mt-16 mb-8">Thanh toán học phí (lớp đang học, sắp khai giảng)</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.ThanhToan.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lượt ghi danh"))" />
+    </div>
+    <div class="card card-pad">
+        <h3 class="mb-8">Lớp sắp khai giảng</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.LopSapKhaiGiang.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lớp"))" />
+        <div class="mt-12"><a href="/LopHoc">Quản lý lớp học</a> · <a href="/HocVien?moi=true">Học viên mới</a> · <a href="/YeuCau">Yêu cầu hỗ trợ</a></div>
+    </div>
+</div>

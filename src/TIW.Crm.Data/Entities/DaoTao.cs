@@ -16,7 +16,9 @@ public class LopHoc
     public string? CaHoc { get; set; }
     public string? NgayTrongTuan { get; set; }
     public DateTime? NgayBatDau { get; set; }
-    /// <summary>Bổ sung theo UC_12 (kiểm tra sĩ số còn trống).</summary>
+    /// <summary>Sĩ số hiện tại: số học viên đã ghi danh, tăng 1 mỗi lần ghi danh (UC_12).</summary>
+    public int SiSo { get; set; }
+    /// <summary>Sĩ số tối đa của lớp; SiSo = SiSoToiDa là lớp kín chỗ.</summary>
     public int SiSoToiDa { get; set; } = 20;
     public string MaKhoaHoc { get; set; } = "";
     public string MaCoSo { get; set; } = "";
@@ -71,6 +73,8 @@ public class HocVien
     /// <summary>Lớp đang theo học (khi vừa chuyển đổi: lớp dự kiến, chờ CSKH ghi danh).</summary>
     public string MaLopHoc { get; set; } = "";
     public int SoKhoaDaHoc { get; set; }
+    /// <summary>Band điểm IELTS hiện tại của học viên (0 - 9, bước 0,5); lấy từ hồ sơ lead khi chuyển đổi, CSKH cập nhật sau mỗi khóa.</summary>
+    public decimal? BandDiemHienTai { get; set; }
     /// <summary>Bổ sung theo UC_11: Đang học / Đã hoàn thành / Bảo lưu.</summary>
     public string TrangThai { get; set; } = "";
     /// <summary>Bổ sung theo mục 3.3.2 & UAT_15: lead gốc của học viên (1 lead sinh tối đa 1 học viên).</summary>

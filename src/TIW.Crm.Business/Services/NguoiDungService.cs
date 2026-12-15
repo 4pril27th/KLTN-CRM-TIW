@@ -113,7 +113,7 @@ public sealed class AuthService(CrmDbContext db, IMemoryCache cache, IOptions<Ng
 }
 
 /// <summary>UC_03 - Quản lý người dùng: tạo hồ sơ & tài khoản, khóa/vô hiệu hóa (không xóa vật lý), phân quyền vai trò.</summary>
-public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthService auth)
+public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthService auth, ThongBaoService thongBao)
 {
     public IQueryable<NguoiDung> PhamVi(UserScope u) =>
         u.LaBGD ? db.NguoiDungs : u.LaQLCS ? db.NguoiDungs.Where(n => n.MaCoSo == u.MaCoSo) : db.NguoiDungs.Where(_ => false);
@@ -204,7 +204,11 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
     }
 
     /// <summary>Khóa / mở khóa / vô hiệu hóa tài khoản. Lead đang xử lý có thể chuyển sang tư vấn viên khác trong cùng thao tác.</summary>
-    public async Task DoiTrangThaiAsync(UserScope u, string ma, string trangThai, string? chuyenLeadCho, CancellationToken ct = default)
+    public Task<int> DemYeuCauMoAsync(string maNguoiDung, CancellationToken ct = default) =>
+        db.YeuCauHoTros.CountAsync(y => y.MaNguoiDung == maNguoiDung && y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet, ct);
+
+    public async Task DoiTrangThaiAsync(UserScope u, string ma, string trangThai, string? chuyenLeadCho, CancellationToken ct = default,
+        string? chuyenYeuCauCho = null)
     {
         if (!u.LaQuanLy) throw new KhongCoQuyenException();
         if (ma == u.MaNguoiDung) throw new NghiepVuException("Không thể tự khóa tài khoản của chính mình.");
@@ -219,6 +223,18 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
                      ?? throw new NghiepVuException("Tư vấn viên nhận lead không hợp lệ.");
             var leads = await db.Leads.Where(l => l.MaNguoiDung == ma && TrangThaiLead.DangXuLy.Contains(l.TrangThai)).ToListAsync(ct);
             foreach (var l in leads) l.MaNguoiDung = tv.MaNguoiDung;
+            if (leads.Count > 0)
+                await thongBao.ThemAsync(tv.MaNguoiDung, $"{u.HoTen} đã chuyển cho bạn {leads.Count} lead đang xử lý của {nd.HoTen} (tài khoản ngừng hoạt động).", "/Lead", ct);
+        }
+        if (trangThai != TrangThaiNguoiDung.HoatDong && !string.IsNullOrEmpty(chuyenYeuCauCho))
+        {
+            var nv = await db.NguoiDungs.FirstOrDefaultAsync(n => n.MaNguoiDung == chuyenYeuCauCho && n.MaVaiTro == VaiTroMa.Cskh
+                                                                && n.TrangThai == TrangThaiNguoiDung.HoatDong && n.MaCoSo == nd.MaCoSo, ct)
+                     ?? throw new NghiepVuException("Nhân viên CSKH nhận yêu cầu không hợp lệ.");
+            var ycs = await db.YeuCauHoTros.Where(y => y.MaNguoiDung == ma && y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet).ToListAsync(ct);
+            foreach (var y in ycs) y.MaNguoiDung = nv.MaNguoiDung;
+            if (ycs.Count > 0)
+                await thongBao.ThemAsync(nv.MaNguoiDung, $"{u.HoTen} đã chuyển cho bạn {ycs.Count} yêu cầu hỗ trợ chưa giải quyết của {nd.HoTen} (tài khoản ngừng hoạt động).", "/YeuCau", ct);
         }
         nd.TrangThai = trangThai;
         await db.SaveChangesAsync(ct);

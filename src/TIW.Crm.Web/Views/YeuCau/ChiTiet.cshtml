@@ -5,17 +5,27 @@
     var now = Clock.Now;
     var soNgay = (int)Math.Floor(((Model.NgayGiaiQuyet ?? now) - Model.NgayTao).TotalDays);
     var mo = Model.TrangThai != TrangThaiYeuCau.DaGiaiQuyet;
+    var nvNhan = (List<NguoiDung>)ViewBag.NhanVienNhan;
 }
 <div class="crumb"><a href="/YeuCau">Yêu cầu hỗ trợ</a> / @Model.MaYeuCau</div>
 <div class="page-head">
     <div><h1>@Model.MaYeuCau · <span class="@Fmt.BadgeTrangThai(Model.TrangThai)" style="vertical-align:middle">@Model.TrangThai</span></h1>
-        <p>Ghi nhận @Fmt.NgayGio(Model.NgayTao) · @(mo ? $"đã {soNgay} ngày" : $"giải quyết {Fmt.NgayGio(Model.NgayGiaiQuyet)} (sau {soNgay} ngày)") · Phụ trách: @(Model.NguoiDung?.HoTen ?? "chưa có")</p></div>
+        <p>Ghi nhận @Fmt.NgayGio(Model.NgayTao) · @(mo ? $"đã {soNgay} ngày" : $"giải quyết {Fmt.NgayGio(Model.NgayGiaiQuyet)} (sau {soNgay} ngày)") · Phụ trách: @Model.NguoiDung?.HoTen</p></div>
     @if (u.LaCSKH && Model.TrangThai == TrangThaiYeuCau.Moi)
     {
         <div class="row">
             @if (Model.LichSuXuLys.Count == 0) { <form method="post" asp-antiforgery="true" action="/YeuCau/Huy/@Model.MaYeuCau" data-confirm="Hủy yêu cầu @Model.MaYeuCau vì tạo nhầm?" data-confirm-title="Hủy yêu cầu hỗ trợ" data-confirm-ok="Hủy yêu cầu" data-confirm-tone="danger" data-confirm-note="Thao tác này không hoàn tác được."><button class="btn btn-danger" type="submit">Hủy (tạo nhầm)</button></form> }
-            <form method="post" asp-antiforgery="true" action="/YeuCau/NhanXuLy/@Model.MaYeuCau"><button class="btn btn-primary" type="submit">Nhận xử lý</button></form>
+            <form method="post" asp-antiforgery="true" action="/YeuCau/BatDauXuLy/@Model.MaYeuCau"><button class="btn btn-primary" type="submit">Bắt đầu xử lý</button></form>
         </div>
+    }
+    else if (u.LaQLCS && nvNhan.Count > 0)
+    {
+        <form method="post" asp-antiforgery="true" action="/YeuCau/DieuChuyen" class="row" data-confirm="Điều chuyển yêu cầu @Model.MaYeuCau sang nhân viên đã chọn?" data-confirm-note="@Model.NguoiDung?.HoTen và nhân viên mới đều nhận được thông báo.">
+            <input type="hidden" name="maYeuCaus" value="@Model.MaYeuCau" />
+            <select name="maNhanVien" required style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
+                <option value="">Chuyển cho nhân viên CSKH</option>@foreach (var n in nvNhan) { <option value="@n.MaNguoiDung">@n.HoTen</option> }</select>
+            <button class="btn btn-primary" type="submit">Điều chuyển</button>
+        </form>
     }
 </div>
 @if (mo && soNgay >= 3) { <div class="alert alert-warn">@Icon.Svg("clock", 16) <div>Yêu cầu đã quá hạn xử lý 3 ngày.</div></div> }

@@ -1,0 +1,74 @@
+﻿@model BieuDoCot
+@{
+    const int W = 640, H = 220, L = 46, R = 8, T = 18, B = 26;
+    var n = Model.Nhan.Count;
+    var pw = W - L - R;
+    var ph = H - T - B;
+    var band = n == 0 ? pw : (double)pw / n;
+    var bw = Math.Min(38, band * 0.52);
+    var tran = Model.TranTruc;
+    double Y(decimal v) => T + ph - (double)(v / tran) * ph;
+    string F(double x) => x.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    string Cot(double x, double y, double w, double h, bool bo)
+    {
+        if (h <= 0) return "";
+        var r = bo ? Math.Min(4, Math.Min(h, w / 2)) : 0;
+        return r == 0
+            ? $"M{F(x)},{F(y + h)}V{F(y)}H{F(x + w)}V{F(y + h)}Z"
+            : $"M{F(x)},{F(y + h)}V{F(y + r)}Q{F(x)},{F(y)} {F(x + r)},{F(y)}H{F(x + w - r)}Q{F(x + w)},{F(y)} {F(x + w)},{F(y + r)}V{F(y + h)}Z";
+    }
+    var nhieuChuoi = Model.Chuoi.Count > 1;
+}
+<div class="viz">
+    <div class="viz-head"><h3>@Model.TieuDe</h3><span class="muted small">Đơn vị: @Model.DonVi</span></div>
+    @if (nhieuChuoi)
+    {
+        <div class="viz-legend">@foreach (var c in Model.Chuoi) { <span><i class="@c.LopMau"></i>@c.Ten</span> }</div>
+    }
+    <svg viewBox="0 0 @W @H" role="img" aria-label="@Model.TieuDe">
+        <g class="grid">
+            @for (var k = 0; k <= Model.SoVachLuoi; k++)
+            {
+                var v = tran * k / Model.SoVachLuoi;
+                var y = Y(v);
+                <line x1="@L" x2="@(W - R)" y1="@F(y)" y2="@F(y)" />
+                @BieuDoCot.Chu(L - 8, y + 4, "end", BieuDoCot.So(v))
+            }
+        </g>
+        @for (var i = 0; i < n; i++)
+        {
+            var x = L + band * i + (band - bw) / 2;
+            var day = (double)(T + ph);
+            var cao = Model.Tong(i) > 0 ? Model.GiaTri[i].Select((v, j) => (v, j)).Where(p => p.v > 0).Max(p => p.j) : -1;
+            for (var j = 0; j < Model.Chuoi.Count; j++)
+            {
+                var v = Model.GiaTri[i][j];
+                if (v <= 0) continue;
+                var h = (double)(v / tran) * ph;
+                var gap = day < T + ph ? 2 : 0; // khe 2px giữa các đoạn xếp chồng
+                <path class="@Model.Chuoi[j].LopMau" d="@Cot(x, day - h, bw, h - gap, j == cao)" />
+                day -= h;
+            }
+            @BieuDoCot.Chu(L + band * i + band / 2, H - 8, "middle", Model.Nhan[i])
+            @if (i == n - 1 && Model.Tong(i) > 0)
+            {
+                @BieuDoCot.Chu(L + band * i + band / 2, Y(Model.Tong(i)) - 6, "middle", BieuDoCot.So(Model.Tong(i)), "val")
+            }
+            var tip = Model.Nhan[i] + "\n" + string.Join("\n", Model.Chuoi.Select((c, j) => $"{c.Ten}: {BieuDoCot.So(Model.GiaTri[i][j])}"))
+                      + (nhieuChuoi ? $"\nTổng: {BieuDoCot.So(Model.Tong(i))}" : "");
+            <rect class="hit" x="@F(L + band * i)" y="@T" width="@F(band)" height="@ph" data-tip="@tip" />
+        }
+    </svg>
+    @if (Model.GhiChu != null) { <div class="muted small">@Model.GhiChu</div> }
+    <details class="viz-table"><summary>Xem bảng số liệu</summary>
+        <table class="table table-sm">
+            <thead><tr><th>Tháng</th>@foreach (var c in Model.Chuoi) { <th class="right">@c.Ten</th> }@if (nhieuChuoi) { <th class="right">Tổng</th> }</tr></thead>
+            <tbody>
+            @for (var i = 0; i < n; i++)
+            {
+                <tr><td>@Model.Nhan[i]</td>@foreach (var v in Model.GiaTri[i]) { <td class="right">@BieuDoCot.So(v)</td> }@if (nhieuChuoi) { <td class="right strong">@BieuDoCot.So(Model.Tong(i))</td> }</tr>
+            }
+            </tbody>
+        </table>
+    </details>
+</div>

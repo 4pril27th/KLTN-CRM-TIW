@@ -1,0 +1,9 @@
+@model string
+@{
+    var ky = (KyBaoCao)ViewBag.Ky;
+    var now = Clock.Now;
+}
+<form method="get" action="@Model" class="filters" style="margin:0">
+    <select name="thang" onchange="this.form.submit()" aria-label="Tháng">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == ky.Thang)">Tháng @t</option> }</select>
+    <select name="nam" onchange="this.form.submit()" aria-label="Năm">@for (var n = now.Year - 2; n <= now.Year; n++) { <option value="@n" selected="@(n == ky.Nam)">Năm @n</option> }</select>
+</form>

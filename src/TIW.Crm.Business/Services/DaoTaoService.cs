@@ -9,7 +9,8 @@ namespace TIW.Crm.Business.Services;
 public sealed record KhachHangItem(string MaKhachHang, string HoTen, string SDT, string? QuanHe, string HangThanhVien, int SoKhoaHocDaDK,
     DateTime NgayDangKyLanDau, int SoHocVien, string HocVien);
 public sealed record HocVienItem(string MaHocVien, string HoTen, DateTime NgaySinh, string GioiTinh, string TrangThai, int SoKhoaDaHoc,
-    string MaKhachHang, string TenKhachHang, string MaLopHoc, string TenKhoaHoc, DateTime? NgayBatDau, bool ChoXepLop);
+    string MaKhachHang, string TenKhachHang, string MaLopHoc, string TenKhoaHoc, DateTime? NgayBatDau, decimal? BandDiemHienTai,
+    bool HocVienMoi, string? TrangThaiThanhToan);
 public sealed record LopHocItem(string MaLopHoc, string MaKhoaHoc, string TenKhoaHoc, string? NgayTrongTuan, string? CaHoc, DateTime? NgayBatDau,
     int SiSo, int SiSoToiDa, string MaCoSo);
 public sealed record GhiDanhItem(string MaGhiDanh, DateTime NgayDangKy, string TrangThaiThanhToan, string MaHocVien, string TenHocVien,
@@ -31,6 +32,7 @@ public sealed class HocVienInput
     public string? GioiTinh { get; set; }
     public DateTime? NgaySinh { get; set; }
     public string? TrangThai { get; set; }
+    public decimal? BandDiemHienTai { get; set; }
 }
 
 public sealed class LopHocInput
@@ -52,6 +54,8 @@ public sealed class KhoaHocInput
 /// <summary>Nghiệp vụ khách hàng (UC_10), học viên (UC_11), ghi danh (UC_12), lớp học (UC_13), khóa học (UC_05).</summary>
 public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock clock, IOptions<NghiepVuOptions> nv)
 {
+    /// <summary>Học viên mới: học viên chuyển đổi từ lead, ghi danh lần đầu trong số ngày này (danh sách theo dõi của CSKH).</summary>
+    public const int SoNgayHocVienMoi = 7;
     private NghiepVuOptions NV => nv.Value;
 
     // ------------------------------------------------------------------ phạm vi theo cơ sở
@@ -104,13 +108,16 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
     }
 
     // ------------------------------------------------------------------ học viên
-    private static IQueryable<HocVien> ChoXepLop(IQueryable<HocVien> q) =>
-        q.Where(h => !h.GhiDanhs.Any(g => g.MaLopHoc == h.MaLopHoc));
+    private IQueryable<HocVien> HocVienMoi(IQueryable<HocVien> q)
+    {
+        var moc = clock.Now.Date.AddDays(-SoNgayHocVienMoi);
+        return q.Where(h => h.MaLead != null && h.GhiDanhs.Any() && h.GhiDanhs.Min(g => g.NgayDangKy) >= moc);
+    }
 
-    public async Task<PagedResult<HocVienItem>> HocVienAsync(UserScope u, string? q, string? trangThai, bool chiChoXepLop, int page, int size = 15, CancellationToken ct = default)
+    public async Task<PagedResult<HocVienItem>> HocVienAsync(UserScope u, string? q, string? trangThai, bool chiHocVienMoi, int page, int size = 15, CancellationToken ct = default)
     {
         var x = HocVienPhamVi(u);
-        if (chiChoXepLop) x = ChoXepLop(x);
+        if (chiHocVienMoi) x = HocVienMoi(x);
         if (!string.IsNullOrWhiteSpace(q))
         {
             var s = q.Trim();
@@ -118,14 +125,17 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
         }
         if (!string.IsNullOrEmpty(trangThai)) x = x.Where(h => h.TrangThai == trangThai);
         var total = await x.CountAsync(ct);
+        var moc = clock.Now.Date.AddDays(-SoNgayHocVienMoi);
         var rows = await x.OrderByDescending(h => h.MaHocVien).Skip((Math.Max(1, page) - 1) * size).Take(size)
             .Select(h => new HocVienItem(h.MaHocVien, h.HoTen, h.NgaySinh, h.GioiTinh, h.TrangThai, h.SoKhoaDaHoc, h.MaKhachHang, h.KhachHang!.HoTen,
-                h.MaLopHoc, h.LopHoc!.KhoaHoc!.TenKhoaHoc, h.LopHoc.NgayBatDau, !h.GhiDanhs.Any(g => g.MaLopHoc == h.MaLopHoc)))
+                h.MaLopHoc, h.LopHoc!.KhoaHoc!.TenKhoaHoc, h.LopHoc.NgayBatDau, h.BandDiemHienTai,
+                h.MaLead != null && h.GhiDanhs.Any() && h.GhiDanhs.Min(g => g.NgayDangKy) >= moc,
+                h.GhiDanhs.Where(g => g.MaLopHoc == h.MaLopHoc).Select(g => g.TrangThaiThanhToan).FirstOrDefault()))
             .ToListAsync(ct);
         return new PagedResult<HocVienItem>(rows, total, Math.Max(1, page), size);
     }
 
-    public Task<int> DemChoXepLopAsync(UserScope u, CancellationToken ct = default) => ChoXepLop(HocVienPhamVi(u)).CountAsync(ct);
+    public Task<int> DemHocVienMoiAsync(UserScope u, CancellationToken ct = default) => HocVienMoi(HocVienPhamVi(u)).CountAsync(ct);
 
     public async Task<HocVien> LayHocVienAsync(UserScope u, string ma, bool theoDoi = false, CancellationToken ct = default)
     {
@@ -143,7 +153,10 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
         if (i.GioiTinh is null || !DanhMuc.GioiTinh.Contains(i.GioiTinh)) throw new NghiepVuException("Giới tính không hợp lệ.", nameof(i.GioiTinh));
         if (i.NgaySinh is null || i.NgaySinh > clock.Now.Date) throw new NghiepVuException("Ngày sinh không hợp lệ.", nameof(i.NgaySinh));
         if (i.TrangThai is null || !DanhMuc.TrangThaiHocVien.Contains(i.TrangThai)) throw new NghiepVuException("Trạng thái không hợp lệ.", nameof(i.TrangThai));
+        if (i.BandDiemHienTai is { } b && (b < 0 || b > 9 || b * 2 != Math.Floor(b * 2)))
+            throw new NghiepVuException("Band điểm hiện tại phải từ 0 đến 9, bước 0,5.", nameof(i.BandDiemHienTai));
         hv.HoTen = i.HoTen!.Trim(); hv.GioiTinh = i.GioiTinh; hv.NgaySinh = i.NgaySinh.Value.Date; hv.TrangThai = i.TrangThai;
+        hv.BandDiemHienTai = i.BandDiemHienTai;
         await db.SaveChangesAsync(ct);
     }
 
@@ -162,7 +175,7 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
             _ => x,
         };
         return await x.OrderByDescending(l => l.NgayBatDau).Take(300)
-            .Select(l => new LopHocItem(l.MaLopHoc, l.MaKhoaHoc, l.KhoaHoc!.TenKhoaHoc, l.NgayTrongTuan, l.CaHoc, l.NgayBatDau, l.GhiDanhs.Count, l.SiSoToiDa, l.MaCoSo))
+            .Select(l => new LopHocItem(l.MaLopHoc, l.MaKhoaHoc, l.KhoaHoc!.TenKhoaHoc, l.NgayTrongTuan, l.CaHoc, l.NgayBatDau, l.SiSo, l.SiSoToiDa, l.MaCoSo))
             .ToListAsync(ct);
     }
 
@@ -185,9 +198,9 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
         }
         else
         {
-            lop = await LopPhamVi(u).Include(l => l.GhiDanhs).FirstOrDefaultAsync(l => l.MaLopHoc == ma, ct) ?? throw new KhongTimThayException();
-            if (i.SiSoToiDa < lop.GhiDanhs.Count) throw new NghiepVuException($"Lớp đã có {lop.GhiDanhs.Count} học viên, sĩ số tối đa không được nhỏ hơn.", nameof(i.SiSoToiDa));
-            if (lop.MaKhoaHoc != i.MaKhoaHoc && lop.GhiDanhs.Count > 0) throw new NghiepVuException("Lớp đã có học viên ghi danh nên không đổi được khóa học.", nameof(i.MaKhoaHoc));
+            lop = await LopPhamVi(u).FirstOrDefaultAsync(l => l.MaLopHoc == ma, ct) ?? throw new KhongTimThayException();
+            if (i.SiSoToiDa < lop.SiSo) throw new NghiepVuException($"Lớp đã có {lop.SiSo} học viên, sĩ số tối đa không được nhỏ hơn.", nameof(i.SiSoToiDa));
+            if (lop.MaKhoaHoc != i.MaKhoaHoc && lop.SiSo > 0) throw new NghiepVuException("Lớp đã có học viên ghi danh nên không đổi được khóa học.", nameof(i.MaKhoaHoc));
         }
         lop.MaKhoaHoc = i.MaKhoaHoc; lop.NgayTrongTuan = i.NgayTrongTuan; lop.CaHoc = i.CaHoc; lop.NgayBatDau = i.NgayBatDau.Value.Date; lop.SiSoToiDa = i.SiSoToiDa;
         await db.SaveChangesAsync(ct);
@@ -208,37 +221,63 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
         return new PagedResult<GhiDanhItem>(rows, total, Math.Max(1, page), size);
     }
 
-    /// <summary>UC_12 - Ghi danh học viên vào lớp: kiểm tra sĩ số còn trống; đủ sĩ số thì gợi ý lớp khác cùng khóa (UAT_18).</summary>
-    public async Task<string> GhiDanhAsync(UserScope u, string maHocVien, string maLopHoc, CancellationToken ct = default)
+    /// <summary>Lớp sắp khai giảng cùng khóa, cùng cơ sở còn chỗ (gợi ý khi lớp được chọn đã kín chỗ - UC_12).</summary>
+    public Task<List<string>> GoiYLopCungKhoaAsync(LopHoc lop, CancellationToken ct = default)
     {
-        if (!u.LaCSKH) throw new KhongCoQuyenException("Chỉ nhân viên CSKH & quản lý lớp học được ghi danh.");
-        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        var hv = await HocVienPhamVi(u).Include(h => h.KhachHang).FirstOrDefaultAsync(h => h.MaHocVien == maHocVien, ct)
-                 ?? throw new NghiepVuException("Không tìm thấy học viên trong cơ sở.");
-        var lop = await LopPhamVi(u).Include(l => l.KhoaHoc).FirstOrDefaultAsync(l => l.MaLopHoc == maLopHoc, ct)
-                  ?? throw new NghiepVuException("Không tìm thấy lớp học.");
-        if (await db.GhiDanhs.AnyAsync(g => g.MaHocVien == maHocVien && g.MaLopHoc == maLopHoc, ct))
-            throw new NghiepVuException("Học viên đã được ghi danh vào lớp này.");
-        var siSo = await db.GhiDanhs.CountAsync(g => g.MaLopHoc == maLopHoc, ct);
-        if (siSo >= lop.SiSoToiDa)
+        var homNay = clock.Now.Date;
+        return db.LopHocs.AsNoTracking().Where(l => l.MaKhoaHoc == lop.MaKhoaHoc && l.MaCoSo == lop.MaCoSo && l.MaLopHoc != lop.MaLopHoc
+                                                   && l.NgayBatDau >= homNay && l.SiSo < l.SiSoToiDa)
+            .OrderBy(l => l.NgayBatDau).ThenBy(l => l.MaLopHoc).Select(l => l.MaLopHoc).Take(3).ToListAsync(ct);
+    }
+
+    public async Task<NghiepVuException> LoiLopKinChoAsync(LopHoc lop, string truong, CancellationToken ct = default)
+    {
+        var goiY = await GoiYLopCungKhoaAsync(lop, ct);
+        return new NghiepVuException($"Lớp {lop.MaLopHoc} đã đủ sĩ số ({lop.SiSo}/{lop.SiSoToiDa})." +
+            (goiY.Count > 0 ? $" Gợi ý lớp cùng khóa còn chỗ: {string.Join(", ", goiY)}." : " Hiện không còn lớp cùng khóa còn chỗ, vui lòng mở lớp mới."), truong);
+    }
+
+    /// <summary>
+    /// Ghi danh một học viên vào một lớp (dùng chung cho UC_12 và luồng chuyển đổi UC_07): kiểm tra sĩ số còn trống, thêm GhiDanh
+    /// (ngày đăng ký = hôm nay), tăng LopHoc.SiSo, cập nhật lớp hiện tại / số khóa đã học của học viên và hạng thành viên của khách hàng.
+    /// Người gọi tự SaveChanges trong giao dịch của mình. Học viên phải được nạp kèm KhachHang.
+    /// </summary>
+    internal async Task<GhiDanh> GhiDanhVaoLopAsync(HocVien hv, LopHoc lop, string trangThaiThanhToan, string truongLoi, CancellationToken ct = default)
+    {
+        if (await db.GhiDanhs.AnyAsync(g => g.MaHocVien == hv.MaHocVien && g.MaLopHoc == lop.MaLopHoc, ct))
+            throw new NghiepVuException("Học viên đã được ghi danh vào lớp này.", truongLoi);
+        if (lop.SiSo >= lop.SiSoToiDa) throw await LoiLopKinChoAsync(lop, truongLoi, ct);
+        var gd = new GhiDanh
         {
-            var homNay = clock.Now.Date;
-            var goiY = await db.LopHocs.Where(l => l.MaKhoaHoc == lop.MaKhoaHoc && l.MaCoSo == lop.MaCoSo && l.MaLopHoc != maLopHoc && l.NgayBatDau >= homNay
-                                                  && l.GhiDanhs.Count < l.SiSoToiDa).OrderBy(l => l.NgayBatDau).Select(l => l.MaLopHoc).Take(3).ToListAsync(ct);
-            throw new NghiepVuException($"Lớp {maLopHoc} đã đủ sĩ số ({siSo}/{lop.SiSoToiDa})." +
-                (goiY.Count > 0 ? $" Gợi ý lớp cùng khóa còn chỗ: {string.Join(", ", goiY)}." : " Hiện không còn lớp cùng khóa còn chỗ, vui lòng mở lớp mới."));
-        }
-        db.GhiDanhs.Add(new GhiDanh
-        {
-            MaGhiDanh = await ids.TaoMaAsync(LoaiMa.GhiDanh, ct), NgayDangKy = clock.Now.Date, TrangThaiThanhToan = "Chưa thanh toán",
-            MaHocVien = maHocVien, MaLopHoc = maLopHoc,
-        });
-        hv.MaLopHoc = maLopHoc;
+            MaGhiDanh = await ids.TaoMaAsync(LoaiMa.GhiDanh, ct), NgayDangKy = clock.Now.Date, TrangThaiThanhToan = trangThaiThanhToan,
+            MaHocVien = hv.MaHocVien, MaLopHoc = lop.MaLopHoc,
+        };
+        db.GhiDanhs.Add(gd);
+        lop.SiSo += 1;
+        hv.MaLopHoc = lop.MaLopHoc;
         hv.SoKhoaDaHoc += 1;
         hv.TrangThai = "Đang học";
         hv.KhachHang!.SoKhoaHocDaDK += 1;
         hv.KhachHang.HangThanhVien = KhachHangRules.HangThanhVien(hv.KhachHang.SoKhoaHocDaDK, NV);
-        await db.SaveChangesAsync(ct);
+        return gd;
+    }
+
+    /// <summary>Ghi danh lớp bị tranh chấp chỗ (hai người cùng ghi danh chỗ cuối): báo lỗi nghiệp vụ thay vì lỗi hệ thống.</summary>
+    internal static NghiepVuException LoiTranhChapSiSo(string maLop, string truong) =>
+        new($"Lớp {maLop} vừa có học viên khác ghi danh, sĩ số đã thay đổi. Vui lòng kiểm tra lại lớp và thử lại.", truong);
+
+    /// <summary>UC_12 - Ghi danh học viên (học tiếp khóa mới) vào lớp: kiểm tra sĩ số còn trống; đủ sĩ số thì gợi ý lớp khác cùng khóa (UAT_18).</summary>
+    public async Task<string> GhiDanhAsync(UserScope u, string maHocVien, string maLopHoc, CancellationToken ct = default)
+    {
+        if (!u.LaCSKH) throw new KhongCoQuyenException("Chỉ nhân viên CSKH & quản lý lớp học được ghi danh.");
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var hv = await HocVienPhamVi(u).Include(h => h.KhachHang).FirstOrDefaultAsync(h => h.MaHocVien == maHocVien, ct)
+                 ?? throw new NghiepVuException("Không tìm thấy học viên trong cơ sở.");
+        var lop = await LopPhamVi(u).Include(l => l.KhoaHoc).FirstOrDefaultAsync(l => l.MaLopHoc == maLopHoc, ct)
+                  ?? throw new NghiepVuException("Không tìm thấy lớp học.");
+        await GhiDanhVaoLopAsync(hv, lop, TrangThaiThanhToan.ChuaThanhToan, "maLopHoc", ct);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { throw LoiTranhChapSiSo(maLopHoc, "maLopHoc"); }
         await tx.CommitAsync(ct);
         return maLopHoc;
     }

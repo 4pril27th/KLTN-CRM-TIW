@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" role="img" aria-label="The IELTS Workshop">
+  <rect width="900" height="900" fill="#FDCD11"/>
+  <circle cx="305" cy="263" r="64" fill="#fff"/>
+  <path fill="#fff" d="M140,336C175,333 210,325 232,312C248,335 268,352 296,355L296,598C298,622 330,630 362,632L362,661L136,661L136,632C170,630 205,622 206,598L206,392C206,370 185,357 140,355Z"/>
+  <g font-family="'Century Gothic','Futura','Be Vietnam Pro',Arial,sans-serif" font-weight="700" font-size="112">
+    <text x="366" y="421" textLength="412" lengthAdjust="spacingAndGlyphs"><tspan fill="#111">the </tspan><tspan fill="#fff">IELTS</tspan></text>
+    <text x="364" y="523" textLength="424" lengthAdjust="spacingAndGlyphs" fill="#111">workshop</text>
+  </g>
+</svg>

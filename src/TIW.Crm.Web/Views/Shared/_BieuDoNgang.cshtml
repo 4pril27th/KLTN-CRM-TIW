@@ -1,0 +1,22 @@
+@model BieuDoNgang
+@{
+    var max = Model.Max;
+}
+@if (Model.Dong.Count == 0 || max == 0)
+{
+    <div class="muted small" style="padding:8px 0">@Model.RongRong</div>
+}
+else
+{
+    <div class="bars hbars">
+        @foreach (var d in Model.Dong)
+        {
+            var tip = $"{d.Nhan}: {BieuDoCot.So(d.GiaTri)} {Model.DonVi}" + (d.Phu != null ? $"\n{d.Phu}" : "");
+            <div class="r" data-tip="@tip">
+                <span>@d.Nhan@if (d.Phu != null) { <span class="muted small d-block">@d.Phu</span> }</span>
+                <span class="bar"><i class="@(Model.LopMau ?? "s1")" style="width:@((100 * d.GiaTri / max).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i></span>
+                <b class="right">@BieuDoCot.So(d.GiaTri)</b>
+            </div>
+        }
+    </div>
+}

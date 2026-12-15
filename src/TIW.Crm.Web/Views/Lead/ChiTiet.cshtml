@@ -7,6 +7,8 @@
     var o = DuDoanOpt.Value;
     var ketThuc = TrangThaiLead.DaKetThuc(Model.TrangThai);
     var laChuSo = u.LaTVV && Model.MaNguoiDung == u.MaNguoiDung;
+    var dkl = (DangKyLai)ViewBag.DangKyLai;
+    var tuVanKhac = ViewBag.TuVan as List<NguoiDung>;
 }
 <div class="crumb"><a href="/Lead">@(u.LaTVV ? "Lead của tôi" : "Lead")</a> / @Model.MaLead</div>
 <div class="page-head">
@@ -23,6 +25,7 @@
         else if (u.LaQLCS && !ketThuc)
         {
             <a class="btn btn-outline" href="/Lead/Sua/@Model.MaLead">@Icon.Svg("edit", 16) Sửa</a>
+            @if (tuVanKhac is { Count: > 0 }) { <button class="btn btn-primary" type="button" data-open="dlgDieuChuyen">Điều chuyển tư vấn viên</button> }
         }
     </div>
 </div>
@@ -36,7 +39,10 @@
                 <dt>Học viên dự kiến</dt><dd>@(Model.HoTenHocVien ?? Model.HoTen)</dd>
                 <dt>Ngày sinh học viên</dt><dd>@Fmt.Ngay(Model.NgaySinhHocVien)</dd>
                 <dt>Thời hạn thi dự kiến</dt><dd>@Fmt.Ngay(Model.ThoiHanThi)</dd>
-                <dt>Khách hàng cũ</dt><dd>@(Model.KhachHang != null ? $"{Model.KhachHang.MaKhachHang} - {Model.KhachHang.HoTen}" : "Không")</dd>
+                <dt>Khóa học dự kiến</dt><dd>@(Model.KhoaHoc != null ? $"{Model.KhoaHoc.TenKhoaHoc} · {Fmt.Tien(Model.KhoaHoc.DonGia)}" : "—")</dd>
+                <dt>Lớp học dự kiến</dt><dd>@(Model.LopHoc is { } lop ? $"{lop.MaLopHoc} · {lop.NgayTrongTuan} {lop.CaHoc} · KG {Fmt.Ngay(lop.NgayBatDau)} · sĩ số {lop.SiSo}/{lop.SiSoToiDa}" : "Chưa chọn")</dd>
+                <dt>Khách hàng đăng ký lại</dt><dd><label class="checkbox"><input type="checkbox" disabled checked="@(dkl.La || Model.KhachHang != null)" />
+                    @(dkl.La ? dkl.MoTa : Model.KhachHang != null ? $"Liên kết khách hàng cũ {Model.KhachHang.MaKhachHang} - {Model.KhachHang.HoTen}." : "Không")</label></dd>
             </dl>
         </div>
         <div class="card">
@@ -79,6 +85,21 @@
         </div>
     </div>
 </div>
+@if (u.LaQLCS && !ketThuc && tuVanKhac is { Count: > 0 })
+{
+    <dialog id="dlgDieuChuyen">
+        <form method="post" asp-antiforgery="true" action="/Lead/PhanCong" data-confirm="Điều chuyển lead @Model.MaLead - @Model.HoTen sang tư vấn viên đã chọn?" data-confirm-note="Tư vấn viên hiện tại (@Model.NguoiDung?.HoTen) và tư vấn viên mới đều nhận được thông báo.">
+            <input type="hidden" name="maLeads" value="@Model.MaLead" />
+            <div class="dlg-head"><h2>Điều chuyển lead · @Model.HoTen</h2><button type="button" class="x" data-close>×</button></div>
+            <div class="dlg-body">
+                <p class="muted">Đang phụ trách: <b>@Model.NguoiDung?.HoTen</b>. Lịch sử chăm sóc được giữ nguyên khi chuyển.</p>
+                <div class="field"><label>Chuyển cho tư vấn viên <span class="req">*</span></label>
+                    <select name="maTuVan" required><option value="">Chọn tư vấn viên</option>@foreach (var t in tuVanKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
+            </div>
+            <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Điều chuyển</button></div>
+        </form>
+    </dialog>
+}
 @if (laChuSo && !ketThuc)
 {
     <dialog id="dlgTuongTac">

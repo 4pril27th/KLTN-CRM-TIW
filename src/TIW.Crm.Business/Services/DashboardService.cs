@@ -20,8 +20,8 @@ public sealed record TongQuanQuanLy(int LeadThang, int LeadThangTruoc, int Chuye
 /// <summary>Số liệu màn hình Tổng quan theo vai trò.</summary>
 public sealed class DashboardService(CrmDbContext db, IClock clock, LeadService leads, ReportService reports, IOptions<DuDoanOptions> du, IOptions<NghiepVuOptions> nv)
 {
-    public const int SoUuTienChuaLienHe = 10;
-    public const int SoUuTienTheoDiem = 6;
+    /// <summary>Số ngày lead chưa được liên hệ: tính từ lần tương tác gần nhất; lead chưa từng liên hệ thì tính từ ngày tạo.</summary>
+    public static int SoNgayChuaLienHe(LeadListItem x, DateTime homNay) => Math.Max(0, (homNay.Date - (x.LanTuongTacCuoi ?? x.NgayTao).Date).Days);
 
     public async Task<TongQuanTuVan> TuVanVienAsync(UserScope u, CancellationToken ct = default)
     {
@@ -39,19 +39,17 @@ public sealed class DashboardService(CrmDbContext db, IClock clock, LeadService 
         var cdThang = await chotThang.CountAsync(l => l.TrangThai == TrangThaiLead.DaChuyenDoi, ct);
         var pheu = await q.Where(l => l.NgayTao >= dauThang.AddMonths(-2) || TrangThaiLead.DangXuLy.Contains(l.TrangThai))
             .GroupBy(l => l.TrangThai).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
-        // Lead ưu tiên liên hệ hôm nay (lead đang xử lý chưa được liên hệ trong hôm nay):
-        //  1) lead mới tạo chưa từng được liên hệ luôn đứng đầu, lead chờ lâu nhất trước (tối đa SoUuTienChuaLienHe dòng);
-        //  2) sau đó là lead đã từng liên hệ, xếp theo điểm dự đoán giảm dần (SoUuTienTheoDiem dòng).
+        // Lead ưu tiên liên hệ hôm nay: TOÀN BỘ lead đang xử lý chưa được chăm sóc trong hôm nay, xếp theo số ngày chưa liên hệ
+        // giảm dần (từ lần tương tác gần nhất; lead mới chưa từng liên hệ thì tính từ ngày tạo), cùng số ngày thì theo điểm dự đoán giảm dần.
         var homNay = clock.Now.Date;
-        var chuaTungLienHe = await leads.TimKiemAsync(dang.Where(l => !l.LichSuChamSocs.Any()),
-            new LeadFilter { SapXep = "cu_nhat", PageSize = SoUuTienChuaLienHe }, ct);
-        var theoDiem = await leads.TimKiemAsync(dang.Where(l => l.LichSuChamSocs.Any() && !l.LichSuChamSocs.Any(x => x.NgayTuongTac >= homNay)),
-            new LeadFilter { PageSize = SoUuTienTheoDiem }, ct);
-        var dsUuTien = chuaTungLienHe.Items.Concat(theoDiem.Items).ToList();
+        var chuaChamSoc = await leads.TimKiemAsync(dang.Where(l => !l.LichSuChamSocs.Any(x => x.NgayTuongTac >= homNay)),
+            new LeadFilter { PageSize = 100_000 }, ct);
+        var dsUuTien = chuaChamSoc.Items.OrderByDescending(x => SoNgayChuaLienHe(x, homNay))
+            .ThenBy(x => x.DiemDuDoan == null).ThenByDescending(x => x.DiemDuDoan).ThenBy(x => x.MaLead).ToList();
         var nhac = await leads.NhacLichAsync(u, 5, ct);
         var capNhat = await dang.MaxAsync(l => l.NgayDuDoan, ct);
         return new TongQuanTuVan(tt.Values.Sum(), tt.GetValueOrDefault(TrangThaiLead.Moi), tt.GetValueOrDefault(TrangThaiLead.DangTuVan), tt.GetValueOrDefault(TrangThaiLead.DaHenTest),
-            quaHan + chuaLh, quaHan, chuaLh, cao, cdThang, leadThang, leadThang == 0 ? 0 : Math.Round(100m * cdThang / leadThang, 1),
+            dsUuTien.Count, quaHan, chuaLh, cao, cdThang, leadThang, leadThang == 0 ? 0 : Math.Round(100m * cdThang / leadThang, 1),
             new PheuLead(TrangThaiLead.TatCa.ToDictionary(s => s, s => pheu.GetValueOrDefault(s))), dsUuTien, nhac, capNhat);
     }
 

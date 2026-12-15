@@ -19,9 +19,10 @@ public sealed record LoaiMa(string TenSequence, string TienTo, int SoChuSo)
     public static readonly LoaiMa LichSuXuLyYeuCau = new("Seq_LichSuXuLyYeuCau", "XL", 6);
     public static readonly LoaiMa HoatDongTriAn = new("Seq_HoatDongTriAn", "HD", 2);
     public static readonly LoaiMa LichSuTriAn = new("Seq_LichSuTriAn", "TA", 5);
+    public static readonly LoaiMa ThongBao = new("Seq_ThongBao", "TB", 7);
 
     public static readonly IReadOnlyList<LoaiMa> TatCa =
-        [CoSo, NguoiDung, Lead, LichSuChamSoc, KhoaHoc, LopHoc, GhiDanh, KhachHang, HocVien, YeuCauHoTro, LichSuXuLyYeuCau, HoatDongTriAn, LichSuTriAn];
+        [CoSo, NguoiDung, Lead, LichSuChamSoc, KhoaHoc, LopHoc, GhiDanh, KhachHang, HocVien, YeuCauHoTro, LichSuXuLyYeuCau, HoatDongTriAn, LichSuTriAn, ThongBao];
 
     public string Format(long so) => TienTo + so.ToString().PadLeft(SoChuSo, '0');
 }

@@ -13,6 +13,9 @@ System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalizat
 System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = System.Globalization.CultureInfo.InvariantCulture;
 
 var builder = WebApplication.CreateBuilder(args);
+// Cấu hình riêng của từng máy (chuỗi kết nối SQL Express/LocalDB/Docker...): appsettings.Local.json do scripts/cai-dat.ps1 tạo,
+// không đưa lên git. Biến môi trường (vd ConnectionStrings__CrmDb) vẫn được ưu tiên cao nhất.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false).AddEnvironmentVariables();
 builder.Logging.AddProvider(new FileLoggerProvider(Path.Combine(builder.Environment.ContentRootPath, "logs")));
 
 // Tầng dữ liệu: SQL Server qua Entity Framework Core (truy vấn tham số hóa -> hạn chế SQL Injection)

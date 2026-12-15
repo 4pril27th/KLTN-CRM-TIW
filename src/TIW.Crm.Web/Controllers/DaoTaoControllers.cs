@@ -56,11 +56,11 @@ public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCa
 [Authorize(Roles = VaiTroMa.TatCa)]
 public class HocVienController(DaoTaoService daoTao, ConversionService conversion) : CrmController
 {
-    public async Task<IActionResult> Index(string? q, string? trangThai, bool cho = false, int page = 1)
+    public async Task<IActionResult> Index(string? q, string? trangThai, bool moi = false, int page = 1)
     {
-        ViewBag.Q = q; ViewBag.TrangThai = trangThai; ViewBag.Cho = cho;
-        ViewBag.SoCho = await daoTao.DemChoXepLopAsync(U);
-        return View(await daoTao.HocVienAsync(U, q, trangThai, cho, page));
+        ViewBag.Q = q; ViewBag.TrangThai = trangThai; ViewBag.Moi = moi;
+        ViewBag.SoMoi = await daoTao.DemHocVienMoiAsync(U);
+        return View(await daoTao.HocVienAsync(U, q, trangThai, moi, page));
     }
 
     public async Task<IActionResult> ChiTiet(string id)
@@ -68,9 +68,8 @@ public class HocVienController(DaoTaoService daoTao, ConversionService conversio
         var hv = await daoTao.LayHocVienAsync(U, id);
         if (U.LaCSKH)
         {
-            var maKhoa = hv.LopHoc?.MaKhoaHoc;
-            ViewBag.LopConCho = await conversion.LopConChoAsync(hv.MaCoSo, null);
-            ViewBag.MaKhoaHoc = maKhoa;
+            ViewBag.LopSap = await conversion.LopSapKhaiGiangAsync(hv.MaCoSo, null);
+            ViewBag.MaKhoaHoc = hv.LopHoc?.MaKhoaHoc;
         }
         return View(hv);
     }

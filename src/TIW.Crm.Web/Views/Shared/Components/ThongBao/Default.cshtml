@@ -1,18 +1,33 @@
-@model List<MucThongBao>
+@model ChuongThongBao
 <div class="notif" data-notif>
     <button type="button" class="bell" title="Thông báo" data-notif-toggle>
         @Icon.Svg("bell", 18)
-        @if (Model.Count > 0) { <span class="dot"></span> }
+        @if (Model.ChuaDoc > 0) { <span class="count">@(Model.ChuaDoc > 9 ? "9+" : Model.ChuaDoc.ToString())</span> }
+        else if (Model.ViecCanLam.Count > 0) { <span class="dot"></span> }
     </button>
     <div class="notif-menu">
-        <div class="strong" style="padding:6px 10px 8px">Thông báo</div>
-        @if (Model.Count == 0)
+        <div class="notif-head"><span class="strong">Thông báo</span>
+            @if (Model.ChuaDoc > 0)
+            {
+                <form method="post" action="/ThongBao/DocTatCa" asp-antiforgery="true"><button type="submit" class="link-btn">Đánh dấu đã đọc</button></form>
+            }
+        </div>
+        @if (Model.TinNhan.Count == 0)
         {
-            <div class="muted small" style="padding:6px 10px 10px">Không có việc cần xử lý.</div>
+            <div class="muted small" style="padding:4px 10px 8px">Chưa có thông báo nào.</div>
         }
-        @foreach (var m in Model)
+        @foreach (var t in Model.TinNhan)
         {
-            <a href="@m.Url">@m.NoiDung</a>
+            <a href="/ThongBao/Mo/@t.MaThongBao" class="@(t.DaDoc ? "" : "unread")">@t.NoiDung<span class="when">@Fmt.NgayGio(t.NgayTao)</span></a>
+        }
+        <a href="/ThongBao" class="center small strong">Xem tất cả thông báo</a>
+        @if (Model.ViecCanLam.Count > 0)
+        {
+            <div class="notif-sep">Việc cần làm</div>
+            @foreach (var m in Model.ViecCanLam)
+            {
+                <a href="@m.Url">@m.NoiDung</a>
+            }
         }
     </div>
 </div>

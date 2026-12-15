@@ -1,10 +1,12 @@
-pandas>=2.2
-numpy>=2.0
+# -*- coding: utf-8 -*-
+# Phiên bản scikit-learn / imbalanced-learn phải khớp với lúc lưu mô hình (models/mo_hinh_chuyen_doi.joblib)
 scikit-learn==1.8.0
 imbalanced-learn==0.14.2
-xgboost>=3.0
-openpyxl>=3.1
-joblib>=1.4
-fastapi>=0.115
+pandas>=2.2,<4
+numpy>=2.0,<3
+xgboost>=3.0,<4
+openpyxl>=3.1,<4
+joblib>=1.4,<2
+fastapi>=0.115,<1
 uvicorn[standard]>=0.30
-pydantic>=2.7
+pydantic>=2.7,<3

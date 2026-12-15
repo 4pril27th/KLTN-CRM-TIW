@@ -5,9 +5,8 @@
 - **Đăng nhập** (3.21): ô tài khoản và mật khẩu, nút "Đăng nhập", liên kết "Quên mật khẩu". Không có "Ghi nhớ đăng nhập" (xem UC_01 trong `20-use-case-phan-quyen.md`).
 - **Tổng quan TVV** (3.22):
   - phễu theo trạng thái;
-  - "Lead ưu tiên liên hệ hôm nay" gồm các lead đang xử lý chưa được liên hệ trong hôm nay:
-    - lead mới tạo chưa từng liên hệ luôn đứng đầu, lead chờ lâu nhất trước (tối đa 10 dòng, còn nữa thì có dòng "Còn N lead mới chưa liên hệ khác" dẫn tới danh sách lọc "Chưa liên hệ");
-    - sau đó là lead đã từng liên hệ, xếp theo điểm dự đoán giảm dần (6 dòng);
+  - "Lead ưu tiên liên hệ hôm nay (N)" hiển thị **toàn bộ** lead đang xử lý chưa được liên hệ trong hôm nay (không cắt bớt; bảng cuộn, tiêu đề cột cố định):
+    - xếp theo cột "Chưa liên hệ" (số ngày từ lần tương tác gần nhất, hoặc từ ngày tạo nếu chưa liên hệ lần nào) giảm dần, cùng số ngày thì theo điểm dự đoán giảm dần; từ 3 ngày trở lên tô cảnh báo;
     - dưới tên lead hiển thị SĐT dạng che (có nút xem) và kênh tiếp cận, để TVV liên hệ nhanh; cột tương tác ghi "Chưa liên hệ · Tạo …" với lead chưa từng liên hệ;
   - lead cần tái liên hệ (quá 3 ngày hoặc "Cần gọi lại").
 - **Lead của tôi** (3.23):
@@ -19,6 +18,8 @@
   - lựa chọn "Người liên hệ là phụ huynh";
   - họ tên và ngày sinh học viên;
   - nguồn, kênh, đối tượng, band hiện tại, band mục tiêu, thời hạn thi;
+  - ô "Khách hàng đăng ký lại" bị khóa, tự tick khi họ tên + SĐT trùng khách hàng/lead cũ (kèm dòng mô tả khách hàng trùng);
+  - mục "Khóa học và lớp học dự kiến": khóa học bắt buộc; ô lớp chỉ hiện lớp của khóa đã chọn, mỗi lớp ghi "(sĩ số x/y)", lớp kín chỗ bị khóa;
   - cảnh báo khi học viên dưới 18 tuổi;
   - lỗi hiển thị **tại từng trường**, dữ liệu đã nhập ở các trường khác được giữ nguyên.
 - **Xem điểm dự đoán** (3.25): xem `40-mo-hinh-du-doan.md`.
@@ -34,6 +35,12 @@
   - chỉ số hoạt động trong tháng;
   - khung "Cần tri ân sắp tới" ưu tiên ngày gần nhất; nút "Ghi nhận" mở form với khách hàng đã chọn sẵn.
 - Tổng quan quản lý có chỉ số kinh doanh (doanh thu, số khóa học bán được) theo tháng.
+- **Chuyển đổi lead**: mục "Thanh toán học phí" (học phí khóa học, tình trạng thanh toán bắt buộc); nút "Xác nhận thanh toán và chuyển đổi".
+- **Tổng quan CSKH**: yêu cầu hỗ trợ của chính nhân viên đó và khung "Học viên mới ghi danh" (band, lớp, thanh toán). Danh sách học viên có thẻ "Học viên mới (7 ngày)" và cột band hiện tại.
+- **Thông báo**: chuông trên thanh trên cùng hiện số chưa đọc, danh sách thông báo mới nhất, "Đánh dấu đã đọc", "Xem tất cả" (`/ThongBao`), phần "Việc cần làm".
+- **Điều chuyển** (QLCS): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu.
+- **Phân tích** (`/PhanTich`, UC_16): KPI có so sánh tháng trước (▲/▼ %), biểu đồ cột 6 tháng (SVG, một trục, chú giải khi ≥ 2 chuỗi, rê chuột xem số, "Xem bảng số liệu"), thanh ngang phân bổ. Màu chuỗi `#00897b` / `#d28e05` (đã kiểm tra mù màu).
+- Logo The IELTS Workshop (`wwwroot/img/logo-tiw.svg`, `logo-tiw-mark.svg`) ở thanh điều hướng, trang đăng nhập và favicon.
 
 ## Quy ước chung
 - Thanh điều hướng hiển thị họ tên và vai trò người dùng (UAT_01).

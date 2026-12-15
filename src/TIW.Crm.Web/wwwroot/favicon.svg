@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0e6b63"/><text x="16" y="21.5" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">TIW</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="The IELTS Workshop">
+  <rect width="64" height="64" rx="14" fill="#FDCD11"/>
+  <g transform="translate(32 32) scale(0.1) translate(-252 -430)">
+    <circle cx="305" cy="263" r="64" fill="#fff"/>
+    <path fill="#fff" d="M140,336C175,333 210,325 232,312C248,335 268,352 296,355L296,598C298,622 330,630 362,632L362,661L136,661L136,632C170,630 205,622 206,598L206,392C206,370 185,357 140,355Z"/>
+  </g>
+</svg>

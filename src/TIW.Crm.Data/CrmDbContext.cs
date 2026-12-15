@@ -23,6 +23,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<LichSuXuLyYeuCau> LichSuXuLyYeuCaus => Set<LichSuXuLyYeuCau>();
     public DbSet<HoatDongTriAn> HoatDongTriAns => Set<HoatDongTriAn>();
     public DbSet<LichSuTriAn> LichSuTriAns => Set<LichSuTriAn>();
+    public DbSet<ThongBao> ThongBaos => Set<ThongBao>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -94,12 +95,17 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             Ma(e.Property(x => x.MaCoSo));
             Ma(e.Property(x => x.MaKhachHang), required: false);
             e.Property(x => x.NgayTao).HasColumnType("datetime").HasDefaultValueSql("GETDATE()");
-            e.HasIndex(x => x.SDT).IsUnique();                       // chống nhập trùng lead
+            Ma(e.Property(x => x.MaKhoaHoc), required: false);
+            Ma(e.Property(x => x.MaLopHoc), required: false);
+            // chống nhập trùng: một SĐT chỉ có tối đa một lead ĐANG XỬ LÝ; lead đã kết thúc được phép đăng ký lại bằng lead mới
+            e.HasIndex(x => x.SDT).IsUnique().HasFilter("[TrangThai] IN (N'Mới', N'Đang tư vấn', N'Đã hẹn test')");
             e.HasIndex(x => new { x.MaNguoiDung, x.TrangThai });
             e.HasIndex(x => new { x.MaCoSo, x.NgayTao });
             e.HasOne(x => x.NguoiDung).WithMany().HasForeignKey(x => x.MaNguoiDung);
             e.HasOne(x => x.CoSo).WithMany().HasForeignKey(x => x.MaCoSo);
             e.HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKhachHang);
+            e.HasOne(x => x.KhoaHoc).WithMany().HasForeignKey(x => x.MaKhoaHoc);
+            e.HasOne(x => x.LopHoc).WithMany().HasForeignKey(x => x.MaLopHoc);
             e.HasOne(x => x.ChiTiet).WithOne(c => c.Lead).HasForeignKey<ChiTietLead>(c => c.MaLead);
         });
 
@@ -157,12 +163,17 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
 
         b.Entity<LopHoc>(e =>
         {
-            e.ToTable("LopHoc", t => t.HasCheckConstraint("CK_LopHoc_SiSo", "[SiSoToiDa] > 0"));
+            e.ToTable("LopHoc", t =>
+            {
+                t.HasCheckConstraint("CK_LopHoc_SiSo", "[SiSoToiDa] > 0");
+                t.HasCheckConstraint("CK_LopHoc_SiSoHienTai", "[SiSo] >= 0 AND [SiSo] <= [SiSoToiDa]");
+            });
             e.HasKey(x => x.MaLopHoc);
             Ma(e.Property(x => x.MaLopHoc));
             e.Property(x => x.CaHoc).HasMaxLength(50).IsUnicode(false);
             e.Property(x => x.NgayTrongTuan).HasMaxLength(50).IsUnicode(false);
             e.Property(x => x.NgayBatDau).HasColumnType("date");
+            e.Property(x => x.SiSo).HasDefaultValue(0).IsConcurrencyToken();   // hai lượt ghi danh cùng lúc vào chỗ cuối: lượt sau bị từ chối
             e.Property(x => x.SiSoToiDa).HasDefaultValue(20);
             Ma(e.Property(x => x.MaKhoaHoc));
             Ma(e.Property(x => x.MaCoSo));
@@ -208,8 +219,11 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
 
         b.Entity<HocVien>(e =>
         {
-            e.ToTable("HocVien", t => t.HasCheckConstraint("CK_HocVien_TrangThai",
-                "[TrangThai] IN (N'Đang học', N'Đã hoàn thành', N'Bảo lưu')"));
+            e.ToTable("HocVien", t =>
+            {
+                t.HasCheckConstraint("CK_HocVien_TrangThai", "[TrangThai] IN (N'Đang học', N'Đã hoàn thành', N'Bảo lưu')");
+                t.HasCheckConstraint("CK_HocVien_Band", "[BandDiemHienTai] BETWEEN 0 AND 9");
+            });
             e.HasKey(x => x.MaHocVien);
             Ma(e.Property(x => x.MaHocVien));
             e.Property(x => x.HoTen).HasMaxLength(30).IsRequired();
@@ -218,6 +232,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             Ma(e.Property(x => x.MaKhachHang));
             Ma(e.Property(x => x.MaCoSo));
             Ma(e.Property(x => x.MaLopHoc));
+            e.Property(x => x.BandDiemHienTai).HasPrecision(2, 1);
             e.Property(x => x.TrangThai).HasMaxLength(20).IsRequired();
             Ma(e.Property(x => x.MaLead), required: false);
             e.HasIndex(x => x.MaLead).IsUnique().HasFilter("[MaLead] IS NOT NULL");
@@ -237,11 +252,12 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             e.HasKey(x => x.MaYeuCau);
             Ma(e.Property(x => x.MaYeuCau));
             Ma(e.Property(x => x.MaKhachHang));
-            Ma(e.Property(x => x.MaNguoiDung), required: false);
+            Ma(e.Property(x => x.MaNguoiDung));
             e.Property(x => x.NgayTao).HasColumnType("datetime").HasDefaultValueSql("GETDATE()");
             e.Property(x => x.TrangThai).HasMaxLength(20).HasDefaultValue("Mới").IsRequired();
             e.Property(x => x.NgayGiaiQuyet).HasColumnType("datetime");
             e.HasIndex(x => new { x.TrangThai, x.NgayTao });
+            e.HasIndex(x => new { x.MaNguoiDung, x.TrangThai });     // danh sách yêu cầu của từng nhân viên CSKH
             e.HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKhachHang);
             e.HasOne(x => x.NguoiDung).WithMany().HasForeignKey(x => x.MaNguoiDung);
         });
@@ -285,6 +301,19 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.MaKhachHang, x.NgayThucHien });   // lần tri ân gần nhất của khách hàng
             e.HasOne(x => x.KhachHang).WithMany().HasForeignKey(x => x.MaKhachHang);
             e.HasOne(x => x.HoatDong).WithMany().HasForeignKey(x => x.MaHoatDong);
+            e.HasOne(x => x.NguoiDung).WithMany().HasForeignKey(x => x.MaNguoiDung);
+        });
+
+        b.Entity<ThongBao>(e =>
+        {
+            e.ToTable("ThongBao");
+            e.HasKey(x => x.MaThongBao);
+            Ma(e.Property(x => x.MaThongBao));
+            Ma(e.Property(x => x.MaNguoiDung));
+            e.Property(x => x.NoiDung).HasMaxLength(255).IsRequired();
+            e.Property(x => x.LienKet).HasMaxLength(255).IsUnicode(false);
+            e.Property(x => x.NgayTao).HasColumnType("datetime").HasDefaultValueSql("GETDATE()");
+            e.HasIndex(x => new { x.MaNguoiDung, x.DaDoc, x.NgayTao });   // thông báo chưa đọc mới nhất của một người
             e.HasOne(x => x.NguoiDung).WithMany().HasForeignKey(x => x.MaNguoiDung);
         });
 

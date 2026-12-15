@@ -4,6 +4,8 @@
     ViewData["Title"] = "Quản lý người dùng";
     int soLead = ViewBag.SoLead;
     var tuVanKhac = (List<NguoiDung>)ViewBag.TuVanKhac;
+    int soYeuCau = ViewBag.SoYeuCau;
+    var cskhKhac = (List<NguoiDung>)ViewBag.CskhKhac;
     var moi = (TempData["TaiKhoanMoi"] as string)?.Split('|');
     var u = User.ToScope();
 }
@@ -31,6 +33,11 @@
                         {
                             <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách @soLead lead đang xử lý. Chọn tư vấn viên nhận lại các lead này.</div></div>
                             <div class="field mb-16"><select name="chuyenLeadCho"><option value="">Giữ nguyên (chuyển sau)</option>@foreach (var t in tuVanKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
+                        }
+                        @if (soYeuCau > 0)
+                        {
+                            <div class="notice mb-16">@Icon.Svg("alert", 16) <div>Nhân viên đang phụ trách @soYeuCau yêu cầu hỗ trợ chưa giải quyết. Chọn nhân viên CSKH nhận lại các yêu cầu này.</div></div>
+                            <div class="field mb-16"><select name="chuyenYeuCauCho"><option value="">Giữ nguyên (điều chuyển sau)</option>@foreach (var t in cskhKhac) { <option value="@t.MaNguoiDung">@t.HoTen</option> }</select></div>
                         }
                         <div class="row"><button class="btn btn-danger" name="trangThai" value="@TrangThaiNguoiDung.DaKhoa"
                                     data-confirm="Khóa tài khoản của @nd.HoTen (@nd.TaiKhoan)? Người này sẽ không đăng nhập được cho tới khi được mở khóa."

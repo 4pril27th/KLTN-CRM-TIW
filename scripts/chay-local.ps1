@@ -17,7 +17,13 @@ function Test-CongDangMo([int]$cong) {
     try { return [bool](Get-NetTCPConnection -LocalPort $cong -State Listen -ErrorAction Stop) } catch { return $false }
 }
 
-if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw "Chưa cài .NET SDK 9 (không tìm thấy lệnh dotnet)." }
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw "Chưa cài .NET SDK 9 (không tìm thấy lệnh dotnet). Chạy .\scripts\cai-dat.ps1 -CaiThieu để cài." }
+
+# Lần đầu chạy trên máy mới (vừa clone): dò SQL Server, tạo cấu hình riêng, cài gói .NET + Python
+if (-not (Test-Path (Join-Path $goc "src\TIW.Crm.Web\appsettings.Local.json"))) {
+    Write-Host "==> Lần đầu chạy trên máy này: cài đặt môi trường (scripts\cai-dat.ps1)" -ForegroundColor Cyan
+    & (Join-Path $PSScriptRoot "cai-dat.ps1")
+}
 
 if (-not $BoQuaML) {
     if (Test-CongDangMo 8000) {

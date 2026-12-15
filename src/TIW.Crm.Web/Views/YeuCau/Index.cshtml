@@ -4,20 +4,21 @@
     var u = User.ToScope();
     var cs = (ChiSoYeuCau)ViewBag.ChiSo;
     var nv = (List<NguoiDung>)ViewBag.NhanVien;
+    var nvNhan = (List<NguoiDung>)ViewBag.NhanVienNhan;
     int thang = ViewBag.Thang, nam = ViewBag.Nam;
     var cot = new[] { (TrangThaiYeuCau.Moi, "#8f9aa4"), (TrangThaiYeuCau.DangXuLy, "#f2b544"), (TrangThaiYeuCau.DaGiaiQuyet, "#0e6b63") };
 }
-<div class="page-head"><div><h1>Theo dõi thắc mắc và khiếu nại của học viên</h1><p>Mục tiêu xử lý trong vòng 3 ngày kể từ lúc ghi nhận.</p></div>
+<div class="page-head"><div><h1>Theo dõi thắc mắc và khiếu nại của học viên</h1><p>@(u.LaCSKH ? "Yêu cầu do bạn ghi nhận và phụ trách xử lý." : "Yêu cầu của các nhân viên CSKH trong cơ sở.") Mục tiêu xử lý trong vòng 3 ngày kể từ lúc ghi nhận.</p></div>
     @if (u.LaCSKH) { <button class="btn btn-primary" data-open="dlgYeuCau">@Icon.Svg("plus", 16) Ghi nhận yêu cầu mới</button> }</div>
 <div class="kpis">
-    <div class="kpi"><div class="lbl">Yêu cầu mới</div><div class="val">@cs.Moi</div><div class="sub">Chưa có người nhận xử lý</div></div>
-    <div class="kpi"><div class="lbl">Đang xử lý</div><div class="val">@cs.DangXuLy</div><div class="sub">Đang được CSKH theo dõi</div></div>
+    <div class="kpi"><div class="lbl">Yêu cầu mới</div><div class="val">@cs.Moi</div><div class="sub">Đã ghi nhận, chưa bắt đầu xử lý</div></div>
+    <div class="kpi"><div class="lbl">Đang xử lý</div><div class="val">@cs.DangXuLy</div><div class="sub">@(u.LaCSKH ? "Bạn đang theo dõi" : "Đang được CSKH theo dõi")</div></div>
     <div class="kpi hl"><div class="lbl">Quá hạn 3 ngày</div><div class="val">@cs.QuaHan</div><div class="sub">Cần ưu tiên xử lý hôm nay</div></div>
     <div class="kpi"><div class="lbl">Đã giải quyết tháng @thang</div><div class="val">@cs.DaGiaiQuyetThang</div><div class="sub">Thời gian xử lý trung bình @(cs.ThoiGianXuLyTb is { } tb ? tb.ToString("0.0") + " ngày" : "—")</div></div>
 </div>
 <form method="get" class="filters">
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Tìm theo học viên hoặc nội dung" class="wide" />
-    <select name="nv" onchange="this.form.submit()"><option value="">Người xử lý: Tất cả</option>@foreach (var n in nv) { <option value="@n.MaNguoiDung" selected="@((string?)ViewBag.Nv == n.MaNguoiDung)">@n.HoTen</option> }</select>
+    @if (!u.LaCSKH) { <select name="nv" onchange="this.form.submit()"><option value="">Người xử lý: Tất cả</option>@foreach (var n in nv) { <option value="@n.MaNguoiDung" selected="@((string?)ViewBag.Nv == n.MaNguoiDung)">@n.HoTen</option> }</select> }
     <select name="thang" onchange="this.form.submit()">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == thang)">Thời gian: Tháng @t/@nam</option> }</select>
     <input type="hidden" name="nam" value="@nam" />
 </form>
@@ -36,11 +37,10 @@
                     <div class="who">@(y.HocVien ?? y.TenKhachHang)</div>
                     <div class="desc">@y.NoiDung</div>
                     <div class="foot">
-                        @if (y.TenNguoiXuLy != null) { <span class="chip"><span class="ini">@Fmt.Initials(y.TenNguoiXuLy)</span>@y.TenNguoiXuLy</span> }
-                        else { <span class="chip">— Chưa nhận xử lý</span> }
+                        <span class="chip"><span class="ini">@Fmt.Initials(y.TenNguoiXuLy)</span>@y.TenNguoiXuLy</span>
                         @if (tt == TrangThaiYeuCau.DaGiaiQuyet) { <span class="text-ok">✓ Trong @(Math.Max(1, y.SoNgay)) ngày</span> }
                         else if (y.QuaHan) { <span class="warn-text">@Icon.Svg("clock", 12) Đã @y.SoNgay ngày</span> }
-                        else if (tt == TrangThaiYeuCau.Moi && u.LaCSKH) { <span class="text-ok strong">Nhận xử lý ›</span> }
+                        else if (tt == TrangThaiYeuCau.Moi && u.LaCSKH) { <span class="text-ok strong">Bắt đầu xử lý ›</span> }
                         else { <span>Đã @y.SoNgay ngày</span> }
                     </div>
                 </a>
@@ -49,12 +49,41 @@
         </div>
     }
 </div>
+@if (u.LaQLCS)
+{
+    var mo = Model.Where(y => y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet).OrderBy(y => y.TenNguoiXuLy).ThenBy(y => y.NgayTao).ToList();
+    <form method="post" asp-antiforgery="true" action="/YeuCau/DieuChuyen" class="card mt-16" data-confirm="Điều chuyển các yêu cầu đã chọn sang nhân viên này?" data-confirm-note="Nhân viên đang phụ trách và nhân viên mới đều nhận được thông báo.">
+        <div class="card-head">
+            <div><h2>Điều chuyển xử lý yêu cầu</h2><div class="muted small">Chọn yêu cầu chưa giải quyết rồi chọn nhân viên CSKH nhận xử lý.</div></div>
+            <div class="row">
+                <select name="maNhanVien" required style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
+                    <option value="">Chọn nhân viên nhận yêu cầu</option>
+                    @foreach (var n in nvNhan) { <option value="@n.MaNguoiDung">@n.HoTen</option> }
+                </select>
+                <button class="btn btn-primary btn-sm" type="submit">Điều chuyển</button>
+            </div>
+        </div>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th style="width:36px"></th><th>Mã</th><th>Ghi nhận</th><th>Học viên / khách hàng</th><th>Nội dung</th><th>Trạng thái</th><th>Người xử lý</th></tr></thead>
+            <tbody>
+            @foreach (var y in mo)
+            {
+                <tr><td><input type="checkbox" name="maYeuCaus" value="@y.MaYeuCau" /></td><td class="nowrap"><a href="/YeuCau/ChiTiet/@y.MaYeuCau">@y.MaYeuCau</a></td>
+                    <td class="nowrap">@Fmt.NgayNgan(y.NgayTao)@if (y.QuaHan) { <span class="warn-text"> · @y.SoNgay ngày</span> }</td><td>@(y.HocVien ?? y.TenKhachHang)</td>
+                    <td>@y.NoiDung</td><td><span class="badge badge-outline">@y.TrangThai</span></td><td class="nowrap">@y.TenNguoiXuLy</td></tr>
+            }
+            @if (mo.Count == 0) { <tr><td colspan="7" class="empty">Không có yêu cầu chưa giải quyết.</td></tr> }
+            </tbody>
+        </table></div>
+    </form>
+}
 @if (u.LaCSKH)
 {
     <dialog id="dlgYeuCau">
         <form method="post" asp-antiforgery="true" action="/YeuCau/Tao">
             <div class="dlg-head"><h2>Ghi nhận yêu cầu hỗ trợ mới</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body">
+                <p class="muted small" style="margin-top:0">Yêu cầu bạn ghi nhận sẽ do chính bạn phụ trách xử lý.</p>
                 <div class="field"><label>Khách hàng / học viên <span class="req">*</span></label>
                     <input type="text" list="dsKh" data-goiy-kh="#ycMaKh" placeholder="Gõ tên học viên, khách hàng hoặc SĐT" required />
                     <datalist id="dsKh"></datalist><input type="hidden" id="ycMaKh" name="maKhachHang" /></div>

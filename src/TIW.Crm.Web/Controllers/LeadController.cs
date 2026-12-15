@@ -49,6 +49,14 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         });
     }
 
+    /// <summary>Ô "Khách hàng đăng ký lại" (chỉ đọc): hệ thống tự đánh dấu khi họ tên và SĐT trùng khách hàng hoặc lead cũ.</summary>
+    [HttpGet]
+    public async Task<IActionResult> KiemTraDangKyLai(string? hoTen, string? sdt, string? ma)
+    {
+        var t = await leads.KiemTraDangKyLaiAsync(hoTen, sdt, ma);
+        return Json(new { la = t.La, maKhachHang = t.MaKhachHang, moTa = t.MoTa });
+    }
+
     /// <summary>Nút "hiện số" trên danh sách lead (số mặc định được che): trả về số đầy đủ của lead trong phạm vi được xem.</summary>
     [HttpGet]
     public async Task<IActionResult> Sdt(string id)
@@ -91,6 +99,9 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
     {
         var lead = await leads.LayAsync(U, id);
         ViewBag.LichSu = await leads.LichSuAsync(id);
+        ViewBag.DangKyLai = await leads.KiemTraDangKyLaiAsync(lead.HoTen, lead.SDT, lead.MaLead);
+        if (U.LaQuanLy && !TrangThaiLead.DaKetThuc(lead.TrangThai))
+            ViewBag.TuVan = (await leads.TuVanVienAsync(lead.MaCoSo)).Where(t => t.MaNguoiDung != lead.MaNguoiDung).ToList();
         return View(lead);
     }
 
@@ -98,7 +109,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
     public async Task<IActionResult> Sua(string id)
     {
         var l = await leads.LayAsync(U, id);
-        await NapDanhMuc();
+        await NapDanhMuc(l.MaCoSo);
         ViewBag.Lead = l;
         var c = l.ChiTiet!;
         return View(new LeadInput
@@ -106,7 +117,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
             HoTen = l.HoTen, GioiTinh = l.GioiTinh, SDT = l.SDT, NguoiLienHeLaPhuHuynh = l.HoTenHocVien != null && l.HoTenHocVien != l.HoTen,
             HoTenHocVien = l.HoTenHocVien, NgaySinhHocVien = l.NgaySinhHocVien, NguonLead = c.NguonLead, KenhTiepCan = c.KenhTiepCan, DoiTuong = c.DoiTuong,
             BandDiemHienTai = c.BandDiemHienTai, MucTieuBandDiem = c.MucTieuBandDiem, ThoiHanThi = l.ThoiHanThi, DaLamTestDauVao = c.DaLamTestDauVao,
-            MaKhachHang = l.MaKhachHang, MaNguoiDung = l.MaNguoiDung,
+            MaKhachHang = l.MaKhachHang, MaNguoiDung = l.MaNguoiDung, MaKhoaHoc = l.MaKhoaHoc, MaLopHoc = l.MaLopHoc,
         });
     }
 
@@ -123,8 +134,9 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         catch (NghiepVuException ex)
         {
             GhiLoi(ex);
-            await NapDanhMuc();
-            ViewBag.Lead = await leads.LayAsync(U, id);
+            var l = await leads.LayAsync(U, id);
+            await NapDanhMuc(l.MaCoSo);
+            ViewBag.Lead = l;
             return View(input);
         }
     }
@@ -150,7 +162,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
     public async Task<IActionResult> PhanCong(List<string> maLeads, string maTuVan)
     {
         var n = await leads.PhanCongAsync(U, maLeads, maTuVan);
-        ThongBao($"Đã phân công {n} lead.");
+        ThongBao($"Đã điều chuyển {n} lead. Tư vấn viên cũ và tư vấn viên mới đều đã nhận được thông báo.");
         return QuayLai(Url.Action(nameof(Index))!);
     }
 
@@ -167,7 +179,8 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
             HoTenKhachHang = l.HoTenHocVien != null && l.HoTenHocVien != l.HoTen ? l.HoTen : null,
             GioiTinhKhachHang = l.HoTenHocVien != null && l.HoTenHocVien != l.HoTen ? l.GioiTinh : null,
             QuanHe = l.GioiTinh == "Nữ" ? "Mẹ" : l.GioiTinh == "Nam" ? "Cha" : null, SdtKhachHang = l.SDT,
-            MaKhoaHoc = GoiYKhoaHoc(l.ChiTiet?.MucTieuBandDiem),
+            MaKhoaHoc = l.MaKhoaHoc ?? GoiYKhoaHoc(l.ChiTiet?.MucTieuBandDiem),
+            MaLopHoc = l.MaLopHoc,
         });
     }
 
@@ -177,7 +190,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         try
         {
             var kq = await conversion.ChuyenDoiAsync(U, id, input);
-            ThongBao($"Đã chuyển đổi lead {id} thành học viên {kq.MaHocVien} (khách hàng {kq.MaKhachHang}). Bộ phận CSKH & quản lý lớp học đã được thông báo để xếp lớp.");
+            ThongBao($"Đã chuyển đổi lead {id} thành học viên {kq.MaHocVien} (khách hàng {kq.MaKhachHang}), ghi danh lớp {kq.MaLopHoc} ({kq.MaGhiDanh}, {kq.TrangThaiThanhToan.ToLower()}). Bộ phận CSKH đã nhận được thông báo.");
             return RedirectToAction(nameof(ChiTiet), new { id });
         }
         catch (NghiepVuException ex)
@@ -200,10 +213,12 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         null => null, <= 5.0m => "KHOA01", <= 5.5m => "KHOA02", <= 6.5m => "KHOA03", <= 7.0m => "KHOA04", _ => "KHOA05",
     };
 
-    private async Task NapDanhMuc()
+    private async Task NapDanhMuc(string? maCoSoLead = null)
     {
         ViewBag.Nguon = await leads.NguonLeadAsync();
         ViewBag.TuVan = U.LaTVV ? [] : await leads.TuVanVienAsync(U.LaBGD ? null : U.MaCoSo);
         ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
+        // lớp dự kiến: lớp sắp khai giảng của cơ sở phụ trách lead (BGD: mọi cơ sở)
+        ViewBag.LopDuKien = await leads.LopDuKienAsync(maCoSoLead ?? (U.LaBGD ? null : U.MaCoSo), null);
     }
 }

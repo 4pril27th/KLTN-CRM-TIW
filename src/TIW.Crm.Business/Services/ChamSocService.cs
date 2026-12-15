@@ -7,18 +7,30 @@ using TIW.Crm.Data.Entities;
 namespace TIW.Crm.Business.Services;
 
 public sealed record YeuCauItem(string MaYeuCau, string MaKhachHang, string TenKhachHang, string? HocVien, string? NoiDung, string TrangThai,
-    DateTime NgayTao, DateTime? NgayGiaiQuyet, string? MaNguoiDung, string? TenNguoiXuLy, bool QuaHan, int SoNgay);
+    DateTime NgayTao, DateTime? NgayGiaiQuyet, string MaNguoiDung, string TenNguoiXuLy, bool QuaHan, int SoNgay);
 public sealed record ChiSoYeuCau(int Moi, int DangXuLy, int QuaHan, int DaGiaiQuyetThang, double? ThoiGianXuLyTb);
 
-/// <summary>UC_14 - Quản lý yêu cầu hỗ trợ: tiếp nhận, nhận xử lý, cập nhật, giải quyết (nhật ký LichSuXuLyYeuCau).</summary>
-public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock clock, DaoTaoService daoTao, IOptions<NghiepVuOptions> nv)
+/// <summary>
+/// UC_14 - Quản lý yêu cầu hỗ trợ: nhân viên CSKH ghi nhận yêu cầu thì yêu cầu thuộc về chính người đó; mỗi nhân viên chỉ thấy và xử lý
+/// yêu cầu của mình (Mới → Đang xử lý → Đã giải quyết, nhật ký LichSuXuLyYeuCau). Quản lý cơ sở thấy toàn bộ yêu cầu của cơ sở và
+/// điều chuyển yêu cầu giữa các nhân viên CSKH (UC_15).
+/// </summary>
+public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock clock, DaoTaoService daoTao, ThongBaoService thongBao,
+    IOptions<NghiepVuOptions> nv)
 {
     private int QuaHan => nv.Value.SoNgayQuaHanYeuCau;
 
+    /// <summary>CSKH: chỉ yêu cầu mình phụ trách; Quản lý cơ sở: yêu cầu của khách hàng thuộc cơ sở; Ban Giám đốc: toàn hệ thống.</summary>
     private IQueryable<YeuCauHoTro> PhamVi(UserScope u)
     {
-        var kh = daoTao.KhachHangPhamVi(u).Select(k => k.MaKhachHang);
-        return u.LaBGD ? db.YeuCauHoTros : db.YeuCauHoTros.Where(y => kh.Contains(y.MaKhachHang));
+        if (u.LaBGD) return db.YeuCauHoTros;
+        if (u.LaCSKH) return db.YeuCauHoTros.Where(y => y.MaNguoiDung == u.MaNguoiDung);
+        if (u.LaQLCS)
+        {
+            var kh = daoTao.KhachHangPhamVi(u).Select(k => k.MaKhachHang);
+            return db.YeuCauHoTros.Where(y => kh.Contains(y.MaKhachHang));
+        }
+        return db.YeuCauHoTros.Where(_ => false);
     }
 
     public async Task<List<YeuCauItem>> DanhSachAsync(UserScope u, string? q, string? maNguoiXuLy, int? thang, int? nam, CancellationToken ct = default)
@@ -42,7 +54,7 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
         var rows = await x.OrderBy(y => y.NgayTao).Select(y => new
         {
             y.MaYeuCau, y.MaKhachHang, Ten = y.KhachHang!.HoTen, Hv = y.KhachHang.HocViens.Select(h => h.HoTen).FirstOrDefault(), y.NoiDung, y.TrangThai,
-            y.NgayTao, y.NgayGiaiQuyet, y.MaNguoiDung, Nv = y.NguoiDung != null ? y.NguoiDung.HoTen : null,
+            y.NgayTao, y.NgayGiaiQuyet, y.MaNguoiDung, Nv = y.NguoiDung!.HoTen,
         }).ToListAsync(ct);
         return rows.Select(r =>
         {
@@ -73,6 +85,7 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
             .Include(y => y.LichSuXuLys).ThenInclude(l => l.NguoiDung).AsNoTracking()
             .FirstOrDefaultAsync(y => y.MaYeuCau == ma, ct) ?? throw new KhongTimThayException("Không tìm thấy yêu cầu hỗ trợ.");
 
+    /// <summary>Ghi nhận yêu cầu mới: yêu cầu được giao luôn cho nhân viên CSKH ghi nhận (MaNguoiDung = người tạo), trạng thái "Mới".</summary>
     public async Task<string> TaoAsync(UserScope u, string? maKhachHang, string? noiDung, CancellationToken ct = default)
     {
         if (!u.LaCSKH) throw new KhongCoQuyenException();
@@ -82,7 +95,7 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
         var yc = new YeuCauHoTro
         {
             MaYeuCau = await ids.TaoMaAsync(LoaiMa.YeuCauHoTro, ct), MaKhachHang = maKhachHang, NgayTao = clock.Now,
-            NoiDung = noiDung!.Trim(), TrangThai = TrangThaiYeuCau.Moi,
+            NoiDung = noiDung!.Trim(), TrangThai = TrangThaiYeuCau.Moi, MaNguoiDung = u.MaNguoiDung,
         };
         db.YeuCauHoTros.Add(yc);
         await db.SaveChangesAsync(ct);
@@ -95,9 +108,8 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
         if (!u.LaCSKH) throw new KhongCoQuyenException();
         if (trangThaiMoi is not (TrangThaiYeuCau.DangXuLy or TrangThaiYeuCau.DaGiaiQuyet)) throw new NghiepVuException("Trạng thái mới không hợp lệ.");
         var yc = await PhamVi(u).FirstOrDefaultAsync(y => y.MaYeuCau == ma, ct) ?? throw new KhongTimThayException();
+        if (yc.MaNguoiDung != u.MaNguoiDung) throw new KhongCoQuyenException("Chỉ nhân viên phụ trách mới xử lý được yêu cầu này.");
         if (yc.TrangThai == TrangThaiYeuCau.DaGiaiQuyet) throw new NghiepVuException("Yêu cầu đã được giải quyết.");
-        if (yc.MaNguoiDung != null && yc.MaNguoiDung != u.MaNguoiDung && trangThaiMoi == TrangThaiYeuCau.DangXuLy && string.IsNullOrWhiteSpace(noiDung))
-            noiDung = "Tiếp quản xử lý yêu cầu.";
         var now = clock.Now;
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         db.LichSuXuLyYeuCaus.Add(new LichSuXuLyYeuCau
@@ -109,7 +121,6 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
                 : noiDung.Trim(),
         });
         yc.TrangThai = trangThaiMoi;
-        yc.MaNguoiDung = u.MaNguoiDung;
         if (trangThaiMoi == TrangThaiYeuCau.DaGiaiQuyet) yc.NgayGiaiQuyet = now;
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
@@ -120,13 +131,47 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
     {
         if (!u.LaCSKH) throw new KhongCoQuyenException();
         var yc = await PhamVi(u).Include(y => y.LichSuXuLys).FirstOrDefaultAsync(y => y.MaYeuCau == ma, ct) ?? throw new KhongTimThayException();
-        if (yc.TrangThai != TrangThaiYeuCau.Moi || yc.LichSuXuLys.Count > 0) throw new NghiepVuException("Chỉ hủy được yêu cầu mới tạo, chưa có người xử lý.");
+        if (yc.TrangThai != TrangThaiYeuCau.Moi || yc.LichSuXuLys.Count > 0) throw new NghiepVuException("Chỉ hủy được yêu cầu mới tạo, chưa bắt đầu xử lý.");
         db.YeuCauHoTros.Remove(yc);
         await db.SaveChangesAsync(ct);
     }
 
-    public Task<List<NguoiDung>> NhanVienCskhAsync(UserScope u, CancellationToken ct = default) =>
-        db.NguoiDungs.AsNoTracking().Where(n => n.MaVaiTro == VaiTroMa.Cskh && (u.LaBGD || n.MaCoSo == u.MaCoSo)).OrderBy(n => n.HoTen).ToListAsync(ct);
+    public Task<List<NguoiDung>> NhanVienCskhAsync(UserScope u, bool chiDangHoatDong = false, CancellationToken ct = default) =>
+        db.NguoiDungs.AsNoTracking().Where(n => n.MaVaiTro == VaiTroMa.Cskh && (u.LaBGD || n.MaCoSo == u.MaCoSo)
+                                                && (!chiDangHoatDong || n.TrangThai == TrangThaiNguoiDung.HoatDong))
+            .OrderBy(n => n.HoTen).ToListAsync(ct);
+
+    /// <summary>
+    /// UC_15 - Quản lý cơ sở điều chuyển việc xử lý yêu cầu (chưa giải quyết) sang nhân viên CSKH khác cùng cơ sở. Trong cùng giao dịch:
+    /// đổi người phụ trách, gửi thông báo cho nhân viên mới (được giao) và nhân viên cũ (yêu cầu đã chuyển đi).
+    /// </summary>
+    public async Task<int> DieuChuyenAsync(UserScope u, IReadOnlyList<string> maYeuCaus, string? maNhanVien, CancellationToken ct = default)
+    {
+        if (!u.LaQLCS) throw new KhongCoQuyenException("Chỉ Quản lý cơ sở được điều chuyển yêu cầu hỗ trợ.");
+        var nvMoi = await db.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(n => n.MaNguoiDung == maNhanVien && n.MaVaiTro == VaiTroMa.Cskh
+                                                                               && n.TrangThai == TrangThaiNguoiDung.HoatDong && n.MaCoSo == u.MaCoSo, ct)
+                    ?? throw new NghiepVuException("Vui lòng chọn nhân viên CSKH đang hoạt động của cơ sở để nhận yêu cầu.", "maNhanVien");
+        var ds = await PhamVi(u).Where(y => maYeuCaus.Contains(y.MaYeuCau)).ToListAsync(ct);
+        if (ds.Count == 0) throw new NghiepVuException("Vui lòng chọn ít nhất một yêu cầu.");
+        if (ds.Any(y => y.TrangThai == TrangThaiYeuCau.DaGiaiQuyet)) throw new NghiepVuException("Yêu cầu đã giải quyết không điều chuyển được.");
+        var doi = ds.Where(y => y.MaNguoiDung != nvMoi.MaNguoiDung).ToList();
+        if (doi.Count == 0) throw new NghiepVuException($"Yêu cầu đã chọn đang do {nvMoi.HoTen} phụ trách.");
+        var tenCu = await db.NguoiDungs.AsNoTracking().Where(n => doi.Select(y => y.MaNguoiDung).Contains(n.MaNguoiDung))
+            .ToDictionaryAsync(n => n.MaNguoiDung, n => n.HoTen, ct);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        foreach (var nhom in doi.GroupBy(y => y.MaNguoiDung))
+        {
+            var dsNhom = nhom.ToList();
+            var moTa = dsNhom.Count == 1 ? $"yêu cầu {dsNhom[0].MaYeuCau}" : $"{dsNhom.Count} yêu cầu ({string.Join(", ", dsNhom.Take(3).Select(y => y.MaYeuCau))}{(dsNhom.Count > 3 ? ", ..." : "")})";
+            await thongBao.ThemAsync(nhom.Key, $"{u.HoTen} đã điều chuyển {moTa} của bạn sang nhân viên {nvMoi.HoTen}.", "/YeuCau", ct);
+            await thongBao.ThemAsync(nvMoi.MaNguoiDung, $"{u.HoTen} đã chuyển cho bạn {moTa} (trước đây do {tenCu.GetValueOrDefault(nhom.Key)} xử lý).",
+                dsNhom.Count == 1 ? $"/YeuCau/ChiTiet/{dsNhom[0].MaYeuCau}" : "/YeuCau", ct);
+            foreach (var y in dsNhom) y.MaNguoiDung = nvMoi.MaNguoiDung;
+        }
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return doi.Count;
+    }
 }
 
 public sealed record TriAnItem(string MaLichSuTriAn, string MaKhachHang, string TenKhachHang, string HangThanhVien, string? HocVien,

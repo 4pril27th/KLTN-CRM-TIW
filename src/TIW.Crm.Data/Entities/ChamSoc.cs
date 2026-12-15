@@ -5,8 +5,8 @@ public class YeuCauHoTro
 {
     public string MaYeuCau { get; set; } = "";
     public string MaKhachHang { get; set; } = "";
-    /// <summary>Nhân viên CSKH đang phụ trách; NULL khi chưa có người nhận xử lý.</summary>
-    public string? MaNguoiDung { get; set; }
+    /// <summary>Nhân viên CSKH phụ trách: chính người ghi nhận yêu cầu; Quản lý cơ sở có thể điều chuyển cho nhân viên khác.</summary>
+    public string MaNguoiDung { get; set; } = "";
     public DateTime NgayTao { get; set; }
     public string? NoiDung { get; set; }
     public string TrangThai { get; set; } = "";
@@ -28,6 +28,20 @@ public class LichSuXuLyYeuCau
     public string? NoiDung { get; set; }
 
     public YeuCauHoTro? YeuCau { get; set; }
+    public NguoiDung? NguoiDung { get; set; }
+}
+
+/// <summary>ThongBao: thông báo gửi tới từng người dùng (điều chuyển lead, điều chuyển yêu cầu, học viên mới ghi danh...).</summary>
+public class ThongBao
+{
+    public string MaThongBao { get; set; } = "";
+    public string MaNguoiDung { get; set; } = "";
+    public string NoiDung { get; set; } = "";
+    /// <summary>Đường dẫn tới màn hình liên quan (chi tiết lead, yêu cầu, học viên...).</summary>
+    public string? LienKet { get; set; }
+    public DateTime NgayTao { get; set; }
+    public bool DaDoc { get; set; }
+
     public NguoiDung? NguoiDung { get; set; }
 }
 

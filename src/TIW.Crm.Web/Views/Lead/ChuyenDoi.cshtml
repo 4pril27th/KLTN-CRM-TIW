@@ -8,19 +8,23 @@
 }
 <div class="crumb"><a href="/Lead">Lead của tôi</a> / <a href="/Lead/ChiTiet/@l.MaLead">@l.MaLead</a> / Chuyển đổi</div>
 <div class="page-head"><div><h1>Chuyển đổi lead @l.HoTen thành học viên</h1>
-    <p>Học viên dưới 18 tuổi bắt buộc kèm thông tin người giám hộ (trên 18 tuổi) làm khách hàng. Học viên từ đủ 18 tuổi có thể tự là khách hàng.</p></div></div>
+    <p>Chỉ chuyển đổi khi khách hàng đã thanh toán học phí (toàn bộ hoặc một phần). Học viên dưới 18 tuổi bắt buộc kèm thông tin người giám hộ (từ đủ 18 tuổi) làm khách hàng.</p></div></div>
 <form method="post" class="card" style="max-width:920px" novalidate>
     <div class="form-section">
-        <h3>1. Khóa học đăng ký và lớp dự kiến</h3>
-        <p class="muted">Lớp dự kiến được bàn giao cho bộ phận CSKH & quản lý lớp học để xác nhận ghi danh.</p>
+        <h3>1. Khóa học và lớp đăng ký</h3>
+        <p class="muted">Mặc định lấy khóa học và lớp dự kiến đã chọn khi tạo lead. Học viên được ghi danh ngay vào lớp đã chọn; lớp đã kín chỗ không chọn được.</p>
         <div class="form-grid">
             <div class="field @(Err("MaKhoaHoc") != null ? "invalid" : "")"><label>Khóa học <span class="req">*</span></label>
                 <select name="MaKhoaHoc" required data-loc-lop="#MaLopHoc"><option value="">Chọn khóa học</option>
-                    @foreach (var k in tt.KhoaHoc) { <option value="@k.MaKhoaHoc" selected="@(Model.MaKhoaHoc == k.MaKhoaHoc)">@k.TenKhoaHoc · @Fmt.Tien(k.DonGia)</option> }</select>
+                    @foreach (var k in tt.KhoaHoc) { <option value="@k.MaKhoaHoc" data-hoc-phi="@Fmt.Tien(k.DonGia)" selected="@(Model.MaKhoaHoc == k.MaKhoaHoc)">@k.TenKhoaHoc · @Fmt.Tien(k.DonGia)</option> }</select>
                 @if (Err("MaKhoaHoc") is string e) { <div class="field-error">@e</div> }</div>
-            <div class="field @(Err("MaLopHoc") != null ? "invalid" : "")"><label>Lớp dự kiến (còn chỗ) <span class="req">*</span></label>
+            <div class="field @(Err("MaLopHoc") != null ? "invalid" : "")"><label>Lớp học <span class="req">*</span></label>
                 <select name="MaLopHoc" id="MaLopHoc" required><option value="">Chọn lớp</option>
-                    @foreach (var lop in tt.Lop) { <option value="@lop.MaLopHoc" data-khoa="@lop.MaKhoaHoc" selected="@(Model.MaLopHoc == lop.MaLopHoc)">@lop.MaLopHoc · @lop.NgayTrongTuan @lop.CaHoc · KG @Fmt.Ngay(lop.NgayBatDau) · @lop.SiSo/@lop.SiSoToiDa</option> }</select>
+                    @foreach (var lop in tt.Lop)
+                    {
+                        var kin = lop.SiSo >= lop.SiSoToiDa;
+                        <option value="@lop.MaLopHoc" data-khoa="@lop.MaKhoaHoc" disabled="@kin" selected="@(!kin && Model.MaLopHoc == lop.MaLopHoc)">@lop.MaLopHoc (sĩ số @lop.SiSo/@lop.SiSoToiDa@(kin ? " · kín chỗ" : "")) · @lop.NgayTrongTuan @lop.CaHoc · KG @Fmt.Ngay(lop.NgayBatDau)</option>
+                    }</select>
                 @if (Err("MaLopHoc") is string e2) { <div class="field-error">@e2</div> }</div>
         </div>
     </div>
@@ -68,5 +72,18 @@
             </div>
         }
     </div>
-    <div class="form-actions"><a class="btn btn-outline" href="/Lead/ChiTiet/@l.MaLead">Hủy</a><button class="btn btn-primary" type="submit">Xác nhận chuyển đổi</button></div>
+    <div class="form-section">
+        <h3>4. Thanh toán học phí</h3>
+        <p class="muted">Học viên chỉ được chuyển đổi khi đã thanh toán học phí. Trạng thái thanh toán được ghi vào phiếu ghi danh; CSKH cập nhật tiếp nếu mới thanh toán một phần.</p>
+        <div class="form-grid">
+            <div class="field"><label>Học phí khóa học</label><input type="text" readonly data-hoc-phi-out value="" placeholder="Chọn khóa học ở mục 1" /></div>
+            <div class="field @(Err("TrangThaiThanhToan") != null ? "invalid" : "")"><label>Tình trạng thanh toán <span class="req">*</span></label>
+                <select name="TrangThaiThanhToan" required><option value="">Chọn tình trạng</option>
+                    @foreach (var t in new[] { TrangThaiThanhToan.ChuaThanhToan, TrangThaiThanhToan.MotPhan, TrangThaiThanhToan.DaThanhToan })
+                    { <option selected="@(Model.TrangThaiThanhToan == t)">@t</option> }</select>
+                @if (Err("TrangThaiThanhToan") is string e3) { <div class="field-error">@e3</div> }
+                else { <div class="hint">"Chưa thanh toán" sẽ không chuyển đổi được.</div> }</div>
+        </div>
+    </div>
+    <div class="form-actions"><a class="btn btn-outline" href="/Lead/ChiTiet/@l.MaLead">Hủy</a><button class="btn btn-primary" type="submit">Xác nhận thanh toán và chuyển đổi</button></div>
 </form>

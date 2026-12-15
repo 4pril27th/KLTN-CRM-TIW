@@ -32,35 +32,34 @@
 </div>
 <div class="grid-2">
     <div class="card">
-        <div class="card-head"><h2>Lead ưu tiên liên hệ hôm nay</h2><a href="/Lead">Xem tất cả lead</a></div>
-        <div class="table-wrap"><table class="table">
-            <thead><tr><th>Lead</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>
+        <div class="card-head"><div><h2>Lead ưu tiên liên hệ hôm nay (@Model.UuTien.Count)</h2>
+            <div class="muted small">Toàn bộ lead chưa được chăm sóc hôm nay, chờ lâu nhất đứng trước; cùng số ngày thì xếp theo điểm dự đoán.</div></div>
+            <a href="/Lead">Xem tất cả lead</a></div>
+        <div class="table-wrap scroll-y"><table class="table">
+            <thead><tr><th>Lead</th><th>Chưa liên hệ</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>
             <tbody>
             @foreach (var l in Model.UuTien)
             {
+                var soNgay = DashboardService.SoNgayChuaLienHe(l, now);
                 <tr>
                     <td><a class="lead-name" href="/Lead?chon=@l.MaLead">@l.HoTen</a><div class="lead-sub">@Ui.SdtChe(l.MaLead, l.SDT) · @(l.KenhTiepCan ?? "Chưa rõ kênh")</div></td>
+                    <td class="nowrap @(soNgay >= 3 ? "warn-text strong" : "")">@(soNgay == 0 ? "Hôm nay" : $"{soNgay} ngày")</td>
                     <td><span class="badge badge-outline">@l.TrangThai</span></td>
                     <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
                     @if (l.LanTuongTacCuoi is null)
                     {
-                        <td class="nowrap"><div class="warn-text">Chưa liên hệ</div><div class="lead-sub">Tạo @Fmt.TuongDoi(l.NgayTao, now).ToLower()</div></td>
+                        <td class="nowrap"><div class="warn-text">Chưa liên hệ</div><div class="lead-sub">Tạo @Fmt.NgayNgan(l.NgayTao)</div></td>
                     }
                     else
                     {
-                        <td class="nowrap @(Fmt.SoNgay(l.LanTuongTacCuoi, now) >= 3 ? "warn-text" : "")">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)</td>
+                        <td class="nowrap">@Fmt.TuongDoi(l.LanTuongTacCuoi, now)<div class="lead-sub">@l.KetQuaCuoi</div></td>
                     }
                     <td><a class="btn-call" href="/Lead?chon=@l.MaLead&ghiNhan=1">Gọi</a></td>
                 </tr>
             }
-            @if (Model.UuTien.Count == 0) { <tr><td colspan="5" class="empty">Không còn lead cần liên hệ hôm nay.</td></tr> }
+            @if (Model.UuTien.Count == 0) { <tr><td colspan="6" class="empty">Không còn lead cần liên hệ hôm nay.</td></tr> }
             </tbody>
         </table></div>
-        @{ var conChuaLh = Model.ChuaLienHe - Model.UuTien.Count(l => l.LanTuongTacCuoi is null); }
-        @if (conChuaLh > 0)
-        {
-            <div class="card-foot muted small">Còn @conChuaLh lead mới chưa liên hệ khác · <a href="/Lead?TuongTac=chua">Xem tất cả lead chưa liên hệ</a></div>
-        }
     </div>
     <div class="stack">
         <div class="card">

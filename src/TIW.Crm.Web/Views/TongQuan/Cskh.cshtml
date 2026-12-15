@@ -3,20 +3,20 @@
     var cs = (ChiSoYeuCau)ViewBag.ChiSo;
     var ta = (ChiSoTriAn)ViewBag.ChiSoTriAn;
     var yc = (List<YeuCauItem>)ViewBag.YeuCau;
-    var cho = (PagedResult<HocVienItem>)ViewBag.ChoXepLop;
+    var moi = (PagedResult<HocVienItem>)ViewBag.HocVienMoi;
     var can = (List<CanTriAn>)ViewBag.CanTriAn;
     var now = Clock.Now;
 }
-<div class="page-head"><div><h1>Chào @Fmt.TenNgan(User.ToScope().HoTen)</h1><p>Việc cần xử lý hôm nay: yêu cầu hỗ trợ, xếp lớp học viên mới và tri ân khách hàng thân thiết.</p></div></div>
+<div class="page-head"><div><h1>Chào @Fmt.TenNgan(User.ToScope().HoTen)</h1><p>Việc cần xử lý hôm nay: yêu cầu hỗ trợ của bạn, học viên mới ghi danh và tri ân khách hàng thân thiết.</p></div></div>
 <div class="kpis">
-    <div class="kpi"><div class="lbl">Yêu cầu mới</div><div class="val">@cs.Moi</div><div class="sub">Chưa có người nhận xử lý</div></div>
+    <div class="kpi"><div class="lbl">Yêu cầu mới của bạn</div><div class="val">@cs.Moi</div><div class="sub">Đã ghi nhận, chưa bắt đầu xử lý</div></div>
     <div class="kpi hl"><div class="lbl">Quá hạn 3 ngày</div><div class="val">@cs.QuaHan</div><div class="sub">Cần ưu tiên xử lý hôm nay</div></div>
-    <div class="kpi"><div class="lbl">Học viên mới chờ xếp lớp</div><div class="val">@cho.Total</div><div class="sub">Từ các lead vừa chuyển đổi</div></div>
+    <div class="kpi"><div class="lbl">Học viên mới (7 ngày)</div><div class="val">@moi.Total</div><div class="sub">Đã ghi danh khi chuyển đổi từ lead</div></div>
     <div class="kpi"><div class="lbl">Sinh nhật trong 7 ngày tới</div><div class="val">@ta.SinhNhatSapToi</div><div class="sub">@ta.SinhNhatChuaCoQua học viên chưa có quà</div></div>
 </div>
 <div class="grid-2b">
     <div class="card">
-        <div class="card-head"><h2>Yêu cầu hỗ trợ đang mở</h2><a href="/YeuCau">Bảng theo dõi</a></div>
+        <div class="card-head"><h2>Yêu cầu hỗ trợ bạn đang phụ trách</h2><a href="/YeuCau">Bảng theo dõi</a></div>
         <div class="table-wrap"><table class="table">
             <thead><tr><th>Yêu cầu</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
             <tbody>
@@ -33,17 +33,17 @@
         </table></div>
     </div>
     <div class="card">
-        <div class="card-head"><h2>Học viên mới chờ xếp lớp</h2><a href="/HocVien?cho=true">Xem tất cả</a></div>
+        <div class="card-head"><h2>Học viên mới ghi danh</h2><a href="/HocVien?moi=true">Xem tất cả</a></div>
         <div class="table-wrap"><table class="table">
-            <thead><tr><th>Học viên</th><th>Khóa học dự kiến</th><th></th></tr></thead>
+            <thead><tr><th>Học viên</th><th>Lớp đã ghi danh</th><th>Thanh toán</th></tr></thead>
             <tbody>
-            @foreach (var h in cho.Items)
+            @foreach (var h in moi.Items)
             {
-                <tr><td><div class="lead-name">@h.HoTen</div><div class="lead-sub">@h.MaHocVien · KH: @h.TenKhachHang</div></td>
-                    <td>@h.TenKhoaHoc<div class="lead-sub">Lớp dự kiến @h.MaLopHoc · KG @Fmt.Ngay(h.NgayBatDau)</div></td>
-                    <td><a class="btn btn-sm btn-primary" href="/HocVien/ChiTiet/@h.MaHocVien">Xếp lớp</a></td></tr>
+                <tr class="clickable" onclick="location='/HocVien/ChiTiet/@h.MaHocVien'"><td><div class="lead-name">@h.HoTen</div><div class="lead-sub">@h.MaHocVien · Band @Fmt.Band(h.BandDiemHienTai)</div></td>
+                    <td>@h.TenKhoaHoc<div class="lead-sub">Lớp @h.MaLopHoc · KG @Fmt.Ngay(h.NgayBatDau)</div></td>
+                    <td><span class="@Fmt.BadgeTrangThai(h.TrangThaiThanhToan ?? "")">@h.TrangThaiThanhToan</span></td></tr>
             }
-            @if (cho.Total == 0) { <tr><td colspan="3" class="empty">Không có học viên chờ xếp lớp.</td></tr> }
+            @if (moi.Total == 0) { <tr><td colspan="3" class="empty">Không có học viên mới trong 7 ngày qua.</td></tr> }
             </tbody>
         </table></div>
     </div>

@@ -59,7 +59,14 @@ public sealed class MoiTruong : IDisposable
     public ScoringService Scoring { get; }
     public LeadService Leads { get; }
     public ConversionService Conversion { get; }
+    public DaoTaoService DaoTao { get; }
+    public ThongBaoService ThongBao { get; }
+    public YeuCauService YeuCau { get; }
     public UserScope TuVan { get; } = new("ND002", "Nguyễn Thu Hà", VaiTroMa.TuVanVien, "CS01");
+    public UserScope TuVan2 { get; } = new("ND003", "Trần Quang Vinh", VaiTroMa.TuVanVien, "CS01");
+    public UserScope QuanLy { get; } = new("ND001", "Lê Hồng Vân", VaiTroMa.QuanLyCoSo, "CS01");
+    public UserScope Cskh { get; } = new("ND007", "Phạm Minh Khoa", VaiTroMa.Cskh, "CS01");
+    public UserScope Cskh2 { get; } = new("ND008", "Đỗ Mai Linh", VaiTroMa.Cskh, "CS01");
 
     public MoiTruong(bool duDoanKhaDung = true)
     {
@@ -72,19 +79,30 @@ public sealed class MoiTruong : IDisposable
         var nv = Options.Create(new NghiepVuOptions());
         Scoring = new ScoringService(Db, DuDoan, Clock, du, NullLogger<ScoringService>.Instance);
         var ids = new IdGiaLap();
-        Leads = new LeadService(Db, ids, Clock, Scoring, nv, du);
-        Conversion = new ConversionService(Db, ids, Clock, Leads, Scoring);
+        ThongBao = new ThongBaoService(Db, ids, Clock);
+        DaoTao = new DaoTaoService(Db, ids, Clock, nv);
+        Leads = new LeadService(Db, ids, Clock, Scoring, ThongBao, nv, du);
+        Conversion = new ConversionService(Db, ids, Clock, Leads, Scoring, DaoTao, ThongBao);
+        YeuCau = new YeuCauService(Db, ids, Clock, DaoTao, ThongBao, nv);
         NapDuLieu();
     }
 
     private void NapDuLieu()
     {
         Db.CoSos.Add(new CoSo { MaCoSo = "CS01", TenCoSo = "Nguyễn Văn Cừ", DiaChi = "Hà Nội" });
-        Db.VaiTros.Add(new VaiTro { MaVaiTro = "TVV", TenVaiTro = "Tư vấn viên" });
-        Db.NguoiDungs.Add(new NguoiDung { MaNguoiDung = "ND002", HoTen = "Nguyễn Thu Hà", GioiTinh = "Nữ", TaiKhoan = "thuha", MatKhau = "x", CCCD = "001190000001",
-            SDT = "0900000001", DiaChi = "HN", MaVaiTro = "TVV", MaCoSo = "CS01", TrangThai = TrangThaiNguoiDung.HoatDong });
+        Db.VaiTros.AddRange(new VaiTro { MaVaiTro = "TVV", TenVaiTro = "Tư vấn viên" }, new VaiTro { MaVaiTro = "QLCS", TenVaiTro = "Quản lý cơ sở" },
+            new VaiTro { MaVaiTro = "CSKH", TenVaiTro = "Nhân viên CSKH" });
+        NguoiDung Nd(string ma, string ten, string tk, string vaiTro, int i) => new()
+        {
+            MaNguoiDung = ma, HoTen = ten, GioiTinh = "Nữ", TaiKhoan = tk, MatKhau = "x", CCCD = "00119000000" + i, SDT = "090000000" + i, DiaChi = "HN",
+            MaVaiTro = vaiTro, MaCoSo = "CS01", TrangThai = TrangThaiNguoiDung.HoatDong,
+        };
+        Db.NguoiDungs.AddRange(Nd("ND001", "Lê Hồng Vân", "hongvan", "QLCS", 0), Nd("ND002", "Nguyễn Thu Hà", "thuha", "TVV", 1),
+            Nd("ND003", "Trần Quang Vinh", "quangvinh", "TVV", 2), Nd("ND007", "Phạm Minh Khoa", "minhkhoa", "CSKH", 3), Nd("ND008", "Đỗ Mai Linh", "mailinh", "CSKH", 4));
         Db.KhoaHocs.Add(new KhoaHoc { MaKhoaHoc = "KHOA03", TenKhoaHoc = "IELTS Intermediate", DonGia = 8900000 });
         Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9001", MaKhoaHoc = "KHOA03", MaCoSo = "CS01", NgayBatDau = Now.Date.AddDays(10), SiSoToiDa = 20, CaHoc = "18:00-20:00", NgayTrongTuan = "T2-T4-T6" });
+        // lớp đã kín chỗ cùng khóa (gợi ý lớp khác, chặn ghi danh)
+        Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9002", MaKhoaHoc = "KHOA03", MaCoSo = "CS01", NgayBatDau = Now.Date.AddDays(12), SiSo = 2, SiSoToiDa = 2, CaHoc = "18:00-20:00", NgayTrongTuan = "T3-T5-T7" });
         Db.DanhMucNguonLeads.Add(new DanhMucNguonLead { TenNguon = "Fanpage", DangSuDung = true });
         Db.SaveChanges();
     }

@@ -12,7 +12,7 @@
     var req = Context.Request;
 }
 <div class="page-head">
-    <div><h1>@ViewData["Title"]</h1><p>Theo dõi pipeline của tất cả tư vấn viên, phân công hoặc chuyển người phụ trách lead.</p></div>
+    <div><h1>@ViewData["Title"]</h1><p>Theo dõi pipeline của tất cả tư vấn viên, phân công hoặc điều chuyển lead giữa các tư vấn viên.</p></div>
     <a class="btn btn-primary" href="/Lead/Tao">@Icon.Svg("plus", 16) Tạo lead & phân công</a>
 </div>
 @if (!khaDung) { <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@ViewBag.ThongBaoDiem</div></div> }
@@ -43,15 +43,15 @@
     </select>
     @if (!string.IsNullOrEmpty(f.Q)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("Q", null))">Bỏ tìm "@f.Q" ×</a> }
 </form>
-<form method="post" asp-antiforgery="true" action="/Lead/PhanCong" class="card">
+<form method="post" asp-antiforgery="true" action="/Lead/PhanCong" class="card" data-confirm="Điều chuyển các lead đã chọn sang tư vấn viên này?" data-confirm-note="Tư vấn viên cũ và tư vấn viên mới đều nhận được thông báo về việc điều chuyển.">
     <div class="card-head">
-        <div class="muted">Chọn lead đang xử lý rồi chọn tư vấn viên để phân công.</div>
+        <div class="muted">Chọn lead đang xử lý rồi chọn tư vấn viên để điều chuyển. Tư vấn viên cũ và mới đều được thông báo.</div>
         <div class="row">
             <select name="maTuVan" required style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
                 <option value="">Chọn tư vấn viên nhận lead</option>
                 @foreach (var t in tuVan) { <option value="@t.MaNguoiDung">@t.HoTen</option> }
             </select>
-            <button class="btn btn-primary btn-sm" type="submit">Phân công</button>
+            <button class="btn btn-primary btn-sm" type="submit">Điều chuyển</button>
         </div>
     </div>
     <div class="table-wrap">

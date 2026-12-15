@@ -3,10 +3,15 @@
     var nguon = (List<string>)ViewBag.Nguon;
     var tuVan = (List<NguoiDung>)ViewBag.TuVan;
     var u = User.ToScope();
-    var maLead = ViewData["MaLead"] as string;
+    var maLead = ViewData["MaLead"] as string ?? ""; // chuỗi rỗng để Razor vẫn giữ thuộc tính data-* trên trang tạo mới
     string? Err(string k) => ViewData.ModelState[k]?.Errors.FirstOrDefault()?.ErrorMessage;
     string Inv(string k) => Err(k) != null ? "field invalid" : "field";
     var bands = DanhMuc.Band;
+    var khoaHoc = (List<KhoaHoc>)ViewBag.KhoaHoc;
+    var lopDuKien = (List<LopHoc>)ViewBag.LopDuKien;
+    var leadHienTai = ViewBag.Lead as Lead;
+    // lớp đang gán cho lead nhưng đã khai giảng: vẫn hiện để không bị mất khi sửa
+    if (leadHienTai?.LopHoc is { } lopCu && lopDuKien.All(x => x.MaLopHoc != lopCu.MaLopHoc)) lopDuKien = lopDuKien.Prepend(lopCu).ToList();
 }
 <div class="form-section">
     <h3>1. Thông tin liên hệ</h3>
@@ -57,11 +62,28 @@
             <div class="hint" data-han-thi-hint>@(Err("ThoiHanThi") ?? "")</div></div>
         <div class="field" style="align-self:end"><label class="checkbox"><input type="checkbox" name="DaLamTestDauVao" value="true" checked="@Model.DaLamTestDauVao" /> Lead đã làm bài test đầu vào tại trung tâm</label>
             <input type="hidden" name="DaLamTestDauVao" value="false" /></div>
-        <div class="field full"><label>Lead đến từ khách hàng cũ (nếu có)</label>
-            <input type="text" list="dsKhachHang" data-goiy-kh="#MaKhachHang" placeholder="Gõ tên hoặc SĐT khách hàng cũ để liên kết" value="@Model.MaKhachHang" />
-            <datalist id="dsKhachHang"></datalist>
-            <input type="hidden" id="MaKhachHang" name="MaKhachHang" value="@Model.MaKhachHang" />
-            <div class="hint">Liên kết với khách hàng đã có giúp hệ thống ghi nhận đặc trưng "Từng là khách hàng".</div></div>
+        <div class="field full"><label class="checkbox"><input type="checkbox" disabled checked="@(Model.MaKhachHang != null)" data-dang-ky-lai="@maLead" /> Khách hàng đăng ký lại</label>
+            <input type="hidden" name="MaKhachHang" value="@Model.MaKhachHang" />
+            <div class="hint" data-dang-ky-lai-note>Hệ thống tự đánh dấu khi họ tên và số điện thoại trùng với khách hàng hoặc lead cũ (không đánh dấu tay được).</div></div>
+    </div>
+</div>
+<div class="form-section">
+    <h3>4. Khóa học và lớp học dự kiến</h3>
+    <p class="muted">Khóa học khách quan tâm và lớp dự kiến theo lịch khai giảng. Lớp đã kín chỗ không chọn được; khi chuyển đổi có thể đổi lớp khác.</p>
+    <div class="form-grid">
+        <div class="@Inv("MaKhoaHoc")"><label>Khóa học dự kiến <span class="req">*</span></label>
+            <select name="MaKhoaHoc" required data-loc-lop="#MaLopHocDuKien"><option value="">Chọn khóa học</option>
+                @foreach (var k in khoaHoc) { <option value="@k.MaKhoaHoc" selected="@(Model.MaKhoaHoc == k.MaKhoaHoc)">@k.TenKhoaHoc · @Fmt.Tien(k.DonGia)</option> }</select>
+            @if (Err("MaKhoaHoc") is string e7) { <div class="field-error">@e7</div> }</div>
+        <div class="@Inv("MaLopHoc")"><label>Lớp học dự kiến</label>
+            <select name="MaLopHoc" id="MaLopHocDuKien"><option value="">Chưa chọn lớp</option>
+                @foreach (var lop in lopDuKien)
+                {
+                    var kin = lop.SiSo >= lop.SiSoToiDa;
+                    <option value="@lop.MaLopHoc" data-khoa="@lop.MaKhoaHoc" disabled="@(kin && lop.MaLopHoc != Model.MaLopHoc)" selected="@(Model.MaLopHoc == lop.MaLopHoc)">@lop.MaLopHoc (sĩ số @lop.SiSo/@lop.SiSoToiDa@(kin ? " · kín chỗ" : "")) · @lop.NgayTrongTuan @lop.CaHoc · KG @Fmt.Ngay(lop.NgayBatDau)</option>
+                }</select>
+            @if (Err("MaLopHoc") is string e8) { <div class="field-error">@e8</div> }
+            else { <div class="hint">Chỉ hiện các lớp của khóa học đã chọn.</div> }</div>
         @if (!u.LaTVV)
         {
             <div class="@Inv("MaNguoiDung") full"><label>Tư vấn viên phụ trách <span class="req">*</span></label>

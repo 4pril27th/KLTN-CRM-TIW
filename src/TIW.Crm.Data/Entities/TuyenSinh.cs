@@ -21,10 +21,16 @@ public class Lead
     /// <summary>Lead phát sinh từ một khách hàng đã có (nguồn của đặc trưng DaTungLaKhachHang).</summary>
     public string? MaKhachHang { get; set; }
     public DateTime NgayTao { get; set; }
+    /// <summary>Khóa học dự kiến tư vấn viên ghi nhận khi tạo hồ sơ lead.</summary>
+    public string? MaKhoaHoc { get; set; }
+    /// <summary>Lớp học dự kiến (thuộc khóa học dự kiến); dùng để điền sẵn khi chuyển đổi.</summary>
+    public string? MaLopHoc { get; set; }
 
     public NguoiDung? NguoiDung { get; set; }
     public CoSo? CoSo { get; set; }
     public KhachHang? KhachHang { get; set; }
+    public KhoaHoc? KhoaHoc { get; set; }
+    public LopHoc? LopHoc { get; set; }
     public ChiTietLead? ChiTiet { get; set; }
     public ICollection<LichSuChamSoc> LichSuChamSocs { get; set; } = new List<LichSuChamSoc>();
 }

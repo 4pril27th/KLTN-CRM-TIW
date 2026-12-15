@@ -1,0 +1,12 @@
+# Script Windows cần CRLF để chạy đúng khi clone về máy có core.autocrlf=false
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
+*.ps1   text eol=crlf
+*.sh    text eol=lf
+
+# File nhị phân: không chuyển đổi xuống dòng
+*.png    binary
+*.jpg    binary
+*.xlsx   binary
+*.joblib binary
+*.pdf    binary

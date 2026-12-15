@@ -46,6 +46,8 @@ namespace TIW.Crm.Data.Migrations
 
             modelBuilder.HasSequence<int>("Seq_NguoiDung");
 
+            modelBuilder.HasSequence<int>("Seq_ThongBao");
+
             modelBuilder.HasSequence<int>("Seq_YeuCauHoTro");
 
             modelBuilder.Entity("TIW.Crm.Data.Entities.ChiTietLead", b =>
@@ -238,6 +240,10 @@ namespace TIW.Crm.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<decimal?>("BandDiemHienTai")
+                        .HasPrecision(2, 1)
+                        .HasColumnType("decimal(2,1)");
+
                     b.Property<string>("GioiTinh")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -296,6 +302,8 @@ namespace TIW.Crm.Data.Migrations
 
                     b.ToTable("HocVien", null, t =>
                         {
+                            t.HasCheckConstraint("CK_HocVien_Band", "[BandDiemHienTai] BETWEEN 0 AND 9");
+
                             t.HasCheckConstraint("CK_HocVien_TrangThai", "[TrangThai] IN (N'Đang học', N'Đã hoàn thành', N'Bảo lưu')");
                         });
                 });
@@ -429,6 +437,16 @@ namespace TIW.Crm.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<string>("MaKhoaHoc")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("MaLopHoc")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
                     b.Property<string>("MaNguoiDung")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -469,8 +487,13 @@ namespace TIW.Crm.Data.Migrations
 
                     b.HasIndex("MaKhachHang");
 
+                    b.HasIndex("MaKhoaHoc");
+
+                    b.HasIndex("MaLopHoc");
+
                     b.HasIndex("SDT")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[TrangThai] IN (N'Mới', N'Đang tư vấn', N'Đã hẹn test')");
 
                     b.HasIndex("MaCoSo", "NgayTao");
 
@@ -650,6 +673,12 @@ namespace TIW.Crm.Data.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<int>("SiSo")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<int>("SiSoToiDa")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -664,6 +693,8 @@ namespace TIW.Crm.Data.Migrations
                     b.ToTable("LopHoc", null, t =>
                         {
                             t.HasCheckConstraint("CK_LopHoc_SiSo", "[SiSoToiDa] > 0");
+
+                            t.HasCheckConstraint("CK_LopHoc_SiSoHienTai", "[SiSo] >= 0 AND [SiSo] <= [SiSoToiDa]");
                         });
                 });
 
@@ -757,6 +788,44 @@ namespace TIW.Crm.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TIW.Crm.Data.Entities.ThongBao", b =>
+                {
+                    b.Property<string>("MaThongBao")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<bool>("DaDoc")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LienKet")
+                        .HasMaxLength(255)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("MaNguoiDung")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<DateTime>("NgayTao")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<string>("NoiDung")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.HasKey("MaThongBao");
+
+                    b.HasIndex("MaNguoiDung", "DaDoc", "NgayTao");
+
+                    b.ToTable("ThongBao", (string)null);
+                });
+
             modelBuilder.Entity("TIW.Crm.Data.Entities.VaiTro", b =>
                 {
                     b.Property<string>("MaVaiTro")
@@ -788,6 +857,7 @@ namespace TIW.Crm.Data.Migrations
                         .HasColumnType("varchar(10)");
 
                     b.Property<string>("MaNguoiDung")
+                        .IsRequired()
                         .HasMaxLength(10)
                         .IsUnicode(false)
                         .HasColumnType("varchar(10)");
@@ -814,7 +884,7 @@ namespace TIW.Crm.Data.Migrations
 
                     b.HasIndex("MaKhachHang");
 
-                    b.HasIndex("MaNguoiDung");
+                    b.HasIndex("MaNguoiDung", "TrangThai");
 
                     b.HasIndex("TrangThai", "NgayTao");
 
@@ -913,6 +983,16 @@ namespace TIW.Crm.Data.Migrations
                         .HasForeignKey("MaKhachHang")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("TIW.Crm.Data.Entities.KhoaHoc", "KhoaHoc")
+                        .WithMany()
+                        .HasForeignKey("MaKhoaHoc")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("TIW.Crm.Data.Entities.LopHoc", "LopHoc")
+                        .WithMany()
+                        .HasForeignKey("MaLopHoc")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("TIW.Crm.Data.Entities.NguoiDung", "NguoiDung")
                         .WithMany()
                         .HasForeignKey("MaNguoiDung")
@@ -922,6 +1002,10 @@ namespace TIW.Crm.Data.Migrations
                     b.Navigation("CoSo");
 
                     b.Navigation("KhachHang");
+
+                    b.Navigation("KhoaHoc");
+
+                    b.Navigation("LopHoc");
 
                     b.Navigation("NguoiDung");
                 });
@@ -1029,6 +1113,17 @@ namespace TIW.Crm.Data.Migrations
                     b.Navigation("VaiTro");
                 });
 
+            modelBuilder.Entity("TIW.Crm.Data.Entities.ThongBao", b =>
+                {
+                    b.HasOne("TIW.Crm.Data.Entities.NguoiDung", "NguoiDung")
+                        .WithMany()
+                        .HasForeignKey("MaNguoiDung")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("NguoiDung");
+                });
+
             modelBuilder.Entity("TIW.Crm.Data.Entities.YeuCauHoTro", b =>
                 {
                     b.HasOne("TIW.Crm.Data.Entities.KhachHang", "KhachHang")
@@ -1040,7 +1135,8 @@ namespace TIW.Crm.Data.Migrations
                     b.HasOne("TIW.Crm.Data.Entities.NguoiDung", "NguoiDung")
                         .WithMany()
                         .HasForeignKey("MaNguoiDung")
-                        .OnDelete(DeleteBehavior.Restrict);
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("KhachHang");
 

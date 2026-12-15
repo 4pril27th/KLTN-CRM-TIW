@@ -25,7 +25,7 @@ public class TongQuanController(DashboardService dash, LeadService leads, YeuCau
             ViewBag.ChiSo = await yeuCau.ChiSoAsync(u, now.Month, now.Year);
             ViewBag.YeuCau = (await yeuCau.DanhSachAsync(u, null, null, now.Month, now.Year))
                 .Where(y => y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet).OrderByDescending(y => y.QuaHan).ThenBy(y => y.NgayTao).Take(6).ToList();
-            ViewBag.ChoXepLop = await daoTao.HocVienAsync(u, null, null, true, 1, 6);
+            ViewBag.HocVienMoi = await daoTao.HocVienAsync(u, null, null, true, 1, 6);
             ViewBag.CanTriAn = await triAn.CanTriAnSapToiAsync(u, 6);
             ViewBag.ChiSoTriAn = await triAn.ChiSoAsync(u);
             return View("Cskh");

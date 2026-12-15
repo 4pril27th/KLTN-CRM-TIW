@@ -3,14 +3,20 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TIW.Crm.Business;
 using TIW.Crm.Business.Services;
-using TIW.Crm.Data;
 
 namespace TIW.Crm.Web.Infrastructure;
 
 public sealed record MucThongBao(string NoiDung, string Url, int So);
 
-/// <summary>Chuông thông báo theo vai trò (lead quá hạn chăm sóc, học viên chờ xếp lớp, yêu cầu quá hạn...).</summary>
-public sealed class ThongBaoViewComponent(LeadService leads, DaoTaoService daoTao, CrmDbContext db, IClock clock, IOptions<NghiepVuOptions> nv) : ViewComponent
+/// <summary>Nội dung chuông thông báo: thông báo gửi riêng cho người dùng (bảng ThongBao) và các việc cần làm tính theo vai trò.</summary>
+public sealed record ChuongThongBao(List<ThongBaoItem> TinNhan, int ChuaDoc, List<MucThongBao> ViecCanLam);
+
+/// <summary>
+/// Chuông thông báo: điều chuyển lead/yêu cầu, học viên mới sau chuyển đổi (lưu trong bảng ThongBao), kèm nhắc việc theo vai trò
+/// (lead quá hạn chăm sóc, học viên mới, yêu cầu quá hạn...).
+/// </summary>
+public sealed class ThongBaoViewComponent(LeadService leads, DaoTaoService daoTao, YeuCauService yeuCau, ThongBaoService thongBao,
+    IClock clock, IOptions<NghiepVuOptions> nv) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
@@ -27,16 +33,14 @@ public sealed class ThongBaoViewComponent(LeadService leads, DaoTaoService daoTa
         }
         if (u.LaCSKH || u.LaQLCS)
         {
-            var cho = await daoTao.DemChoXepLopAsync(u);
-            if (cho > 0 && u.LaCSKH) ds.Add(new($"{cho} học viên mới chờ xếp lớp", "/HocVien?cho=true", cho));
-            var mocYc = clock.Now.AddDays(-nv.Value.SoNgayQuaHanYeuCau);
-            var kh = daoTao.KhachHangPhamVi(u).Select(k => k.MaKhachHang);
-            var yc = db.YeuCauHoTros.Where(y => kh.Contains(y.MaKhachHang) && y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet);
-            var moi = await yc.CountAsync(y => y.TrangThai == TrangThaiYeuCau.Moi);
-            var qh = await yc.CountAsync(y => y.NgayTao <= mocYc);
-            if (moi > 0 && u.LaCSKH) ds.Add(new($"{moi} yêu cầu hỗ trợ mới chưa có người nhận", "/YeuCau", moi));
-            if (qh > 0) ds.Add(new($"{qh} yêu cầu hỗ trợ quá {nv.Value.SoNgayQuaHanYeuCau} ngày chưa giải quyết", "/YeuCau", qh));
+            var moi = await daoTao.DemHocVienMoiAsync(u);
+            if (moi > 0 && u.LaCSKH) ds.Add(new($"{moi} học viên mới ghi danh trong {DaoTaoService.SoNgayHocVienMoi} ngày", "/HocVien?moi=true", moi));
+            var cs = await yeuCau.ChiSoAsync(u, clock.Now.Month, clock.Now.Year);
+            if (cs.Moi > 0 && u.LaCSKH) ds.Add(new($"{cs.Moi} yêu cầu hỗ trợ của bạn chưa bắt đầu xử lý", "/YeuCau", cs.Moi));
+            if (cs.QuaHan > 0) ds.Add(new($"{cs.QuaHan} yêu cầu hỗ trợ quá {nv.Value.SoNgayQuaHanYeuCau} ngày chưa giải quyết", "/YeuCau", cs.QuaHan));
         }
-        return View(ds);
+        var tin = await thongBao.MoiNhatAsync(u, 6);
+        var chuaDoc = await thongBao.DemChuaDocAsync(u);
+        return View(new ChuongThongBao(tin, chuaDoc, ds));
     }
 }

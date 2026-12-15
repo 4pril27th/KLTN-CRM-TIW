@@ -17,25 +17,43 @@ public class YeuCauController(YeuCauService yeuCau, IClock clock) : CrmControlle
         var n = nam ?? clock.Now.Year;
         ViewBag.Q = q; ViewBag.Nv = nv; ViewBag.Thang = t; ViewBag.Nam = n;
         ViewBag.ChiSo = await yeuCau.ChiSoAsync(U, t, n);
-        ViewBag.NhanVien = await yeuCau.NhanVienCskhAsync(U);
-        return View(await yeuCau.DanhSachAsync(U, q, nv, t, n));
+        // CSKH chỉ thấy yêu cầu của mình nên không lọc theo người xử lý; QLCS/BGD lọc được và QLCS điều chuyển được
+        ViewBag.NhanVien = U.LaCSKH ? new List<TIW.Crm.Data.Entities.NguoiDung>() : await yeuCau.NhanVienCskhAsync(U);
+        ViewBag.NhanVienNhan = U.LaQLCS ? await yeuCau.NhanVienCskhAsync(U, true) : [];
+        return View(await yeuCau.DanhSachAsync(U, q, U.LaCSKH ? null : nv, t, n));
     }
 
-    public async Task<IActionResult> ChiTiet(string id) => View(await yeuCau.LayAsync(U, id));
+    public async Task<IActionResult> ChiTiet(string id)
+    {
+        var y = await yeuCau.LayAsync(U, id);
+        ViewBag.NhanVienNhan = U.LaQLCS && y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet
+            ? (await yeuCau.NhanVienCskhAsync(U, true)).Where(n => n.MaNguoiDung != y.MaNguoiDung).ToList()
+            : [];
+        return View(y);
+    }
 
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
     public async Task<IActionResult> Tao(string? maKhachHang, string? noiDung)
     {
         var ma = await yeuCau.TaoAsync(U, maKhachHang?.Split(' ')[0], noiDung);
-        ThongBao($"Đã ghi nhận yêu cầu {ma} (trạng thái Mới).");
+        ThongBao($"Đã ghi nhận yêu cầu {ma} (trạng thái Mới), yêu cầu do bạn phụ trách xử lý.");
         return RedirectToAction(nameof(Index));
     }
 
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
-    public async Task<IActionResult> NhanXuLy(string id)
+    public async Task<IActionResult> BatDauXuLy(string id)
     {
         await yeuCau.XuLyAsync(U, id, TrangThaiYeuCau.DangXuLy, null);
-        ThongBao($"Bạn đã nhận xử lý yêu cầu {id}.");
+        ThongBao($"Đã chuyển yêu cầu {id} sang Đang xử lý.");
+        return QuayLai(Url.Action(nameof(Index))!);
+    }
+
+    /// <summary>UC_15 - Quản lý cơ sở điều chuyển việc xử lý yêu cầu sang nhân viên CSKH khác.</summary>
+    [HttpPost, Authorize(Roles = VaiTroMa.QuanLyCoSo)]
+    public async Task<IActionResult> DieuChuyen(List<string> maYeuCaus, string? maNhanVien)
+    {
+        var n = await yeuCau.DieuChuyenAsync(U, maYeuCaus, maNhanVien);
+        ThongBao($"Đã điều chuyển {n} yêu cầu. Nhân viên cũ và nhân viên mới đều đã nhận được thông báo.");
         return QuayLai(Url.Action(nameof(Index))!);
     }
 
@@ -113,7 +131,7 @@ public class BaoCaoController(ReportService reports, DanhMucService danhMuc, ICl
 
 /// <summary>UC_03 Quản lý người dùng (BGD toàn hệ thống, QLCS trong cơ sở).</summary>
 [Authorize(Roles = VaiTroMa.QuanLy)]
-public class NguoiDungController(NguoiDungService nguoiDung, DanhMucService danhMuc, LeadService leads) : CrmController
+public class NguoiDungController(NguoiDungService nguoiDung, DanhMucService danhMuc, LeadService leads, YeuCauService yeuCau) : CrmController
 {
     public async Task<IActionResult> Index(string? q, string? vaiTro)
     {
@@ -153,6 +171,8 @@ public class NguoiDungController(NguoiDungService nguoiDung, DanhMucService danh
         ViewBag.NguoiDung = nd;
         ViewBag.SoLead = await nguoiDung.DemLeadDangXuLyAsync(id);
         ViewBag.TuVanKhac = (await leads.TuVanVienAsync(nd.MaCoSo)).Where(t => t.MaNguoiDung != id).ToList();
+        ViewBag.SoYeuCau = await nguoiDung.DemYeuCauMoAsync(id);
+        ViewBag.CskhKhac = (await yeuCau.NhanVienCskhAsync(U, true)).Where(n => n.MaCoSo == nd.MaCoSo && n.MaNguoiDung != id).ToList();
         await NapDanhMuc();
         return View(new NguoiDungInput
         {
@@ -170,9 +190,9 @@ public class NguoiDungController(NguoiDungService nguoiDung, DanhMucService danh
     }
 
     [HttpPost]
-    public async Task<IActionResult> TrangThai(string id, string trangThai, string? chuyenLeadCho)
+    public async Task<IActionResult> TrangThai(string id, string trangThai, string? chuyenLeadCho, string? chuyenYeuCauCho)
     {
-        await nguoiDung.DoiTrangThaiAsync(U, id, trangThai, chuyenLeadCho);
+        await nguoiDung.DoiTrangThaiAsync(U, id, trangThai, chuyenLeadCho, default, chuyenYeuCauCho);
         ThongBao($"Đã chuyển tài khoản sang trạng thái \"{trangThai}\".");
         return RedirectToAction(nameof(Sua), new { id });
     }
