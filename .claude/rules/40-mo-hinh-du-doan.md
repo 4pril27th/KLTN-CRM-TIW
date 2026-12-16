@@ -5,8 +5,8 @@
 - Mỗi lead đã có kết quả (Đã chuyển đổi = 1, Rời bỏ = 0) là một mẫu dữ liệu.
 - Đặc trưng lấy từ `ChiTietLead` tại thời điểm chốt kết quả. Không dùng họ tên, SĐT, email, `DiemDuDoan`.
 - Nguồn dữ liệu: `D:\Du_lieu_mo_phong_lead_TIW (1).xlsx` (cơ sở Nguyễn Văn Cừ, bản sao `ml-service/data/Du_lieu_mo_phong_lead_TIW_CS01_goc.xlsx`), mở rộng bằng `tools/seed/mo_rong_du_lieu_huan_luyen.py` thành `ml-service/data/Du_lieu_mo_phong_lead_TIW.xlsx`:
-  - 7.350 lead của 3 cơ sở (CS01 2.500, CS02 3.300, CS03 1.550), 82.934 lần tương tác; 6.637 lead có nhãn (tỉ lệ chuyển đổi 26,2%);
-  - lịch sử chăm sóc của mọi lead không để quá 3 ngày chưa liên hệ (giữa ngày tạo, các tương tác và thời điểm chốt).
+  - 7.350 lead của 3 cơ sở (CS01 2.500, CS02 3.300, CS03 1.550), 31.752 lần tương tác; 6.637 lead có nhãn (tỉ lệ chuyển đổi 26,2%);
+  - `tools/seed/dieu_chinh_tuong_tac.py` giới hạn mỗi lead tối đa 8 lần tương tác (trung bình 4,3) và cân tỉ lệ chuyển đổi từng tư vấn viên theo tháng trong khoảng 10–30%.
 
 ## Pipeline (phải giữ đúng thứ tự, đóng gói bằng `imblearn.Pipeline` + `joblib`)
 1. Tạo cờ `ThieuBandDiemHienTai` (1 nếu `BandDiemHienTai` NULL).
@@ -18,7 +18,7 @@
 5. **SMOTE-NC chỉ trên tập huấn luyện** (không bao giờ trên tập kiểm định hoặc kiểm tra).
 6. Mô hình.
 
-- Loại đặc trưng trong mỗi cặp |r| > 0,8 (giữ đặc trưng có information gain cao hơn). Dữ liệu hiện tại loại `DoiTuong` (r = 0,84 với `Tuoi`) và `SoLanTuongTac` (r = 0,97 với `SoNgayTuKhiTaoLead`, hệ quả của quy định chăm sóc 3 ngày), còn 11 đặc trưng. API vẫn nhận đủ 12 đặc trưng trong request nhưng không đưa hai cột này vào mô hình.
+- Loại đặc trưng trong mỗi cặp |r| > 0,8 (giữ đặc trưng có information gain cao hơn). Dữ liệu hiện tại loại `DoiTuong` (r = 0,84 với `Tuoi`) và `SoLanTuongTac` (r = 0,86 với `SoNgayTuKhiTaoLead`: lead mở càng lâu càng được liên hệ nhiều lần), còn 11 đặc trưng. API vẫn nhận đủ 12 đặc trưng trong request nhưng không đưa hai cột này vào mô hình.
 - Chia dữ liệu **theo thời gian** 70% / 15% / 15% (huấn luyện / kiểm định / kiểm tra).
 - Các mô hình đã so sánh: Logistic Regression, Decision Tree, Random Forest, XGBoost.
 - Chọn mô hình trên tập kiểm định: ưu tiên Recall, rồi AUC-ROC, với sàn Precision 1,25 × tỉ lệ chuyển đổi nền.

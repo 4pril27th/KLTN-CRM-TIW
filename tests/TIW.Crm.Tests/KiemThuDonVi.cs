@@ -415,7 +415,7 @@ public class KiemThuDonVi
             MaNguoiDung = "ND018", HoTen = "Đào Ngọc Mai", GioiTinh = "Nữ", TaiKhoan = "ngocmai", MatKhau = "x", CCCD = "001190000099", SDT = "0900000099",
             DiaChi = "HN", MaVaiTro = "CSKH", MaCoSo = "CS02", TrangThai = TrangThaiNguoiDung.HoatDong,
         });
-        mt.Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9101", MaKhoaHoc = "KHOA03", MaCoSo = "CS02", NgayBatDau = MoiTruong.Now.Date.AddDays(-5), SiSo = 1, SiSoToiDa = 20, CaHoc = "18:00-20:00", NgayTrongTuan = "T2-T4-T6" });
+        mt.Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9101", MaKhoaHoc = "KHOA03", MaCoSo = "CS02", NgayBatDau = MoiTruong.Now.Date.AddDays(-5), NgayKetThucDuKien = MoiTruong.Now.Date.AddDays(-5).AddDays(84), SiSo = 1, SiSoToiDa = 20, CaHoc = "18:00-20:00", NgayTrongTuan = "T2-T4-T6" });
         KhachHang Kh(string ma, DateTime ngay) => new()
         {
             MaKhachHang = ma, HoTen = "Khách hàng " + ma, GioiTinh = "Nữ", SDT = "092" + ma[^5..].PadLeft(7, '0'), CCCD = "0011900" + ma[^5..],
@@ -530,6 +530,23 @@ public class KiemThuDonVi
         Assert.Equal(new DateTime(2026, 11, 5), NgayLoc.Doc("05/11/2026"));
         Assert.Null(NgayLoc.Doc("31/02/2026"));
         Assert.Equal((new DateTime(2026, 11, 1), new DateTime(2026, 11, 6)), NgayLoc.Khoang("2026-11-05", "2026-11-01"));
+    }
+
+    [Fact(DisplayName = "LOP_01 Mở lớp: bắt buộc ngày dự kiến kết thúc và phải sau ngày khai giảng; lớp lưu đúng ngày kết thúc")]
+    public async Task MoLop_NgayKetThucDuKien()
+    {
+        using var mt = new MoiTruong();
+        var kg = MoiTruong.Now.Date.AddDays(20);
+        LopHocInput Lop(DateTime? kt) => new() { MaKhoaHoc = "KHOA03", NgayBatDau = kg, NgayKetThucDuKien = kt, NgayTrongTuan = "T2-T4-T6", CaHoc = "18:00-20:00", SiSoToiDa = 15 };
+        var thieu = await Assert.ThrowsAsync<NghiepVuException>(() => mt.DaoTao.LuuLopAsync(mt.Cskh, null, Lop(null)));
+        Assert.Equal(nameof(LopHocInput.NgayKetThucDuKien), thieu.Truong);
+        var truoc = await Assert.ThrowsAsync<NghiepVuException>(() => mt.DaoTao.LuuLopAsync(mt.Cskh, null, Lop(kg)));
+        Assert.Equal(nameof(LopHocInput.NgayKetThucDuKien), truoc.Truong);
+        var ma = await mt.DaoTao.LuuLopAsync(mt.Cskh, null, Lop(kg.AddDays(84)));
+        var lop = await mt.DaoTao.LayLopAsync(mt.Cskh, ma);
+        Assert.Equal(kg.AddDays(84), lop.NgayKetThucDuKien);
+        var dangHoc = await mt.DaoTao.LopHocAsync(mt.Cskh, null, "sap");
+        Assert.Contains(dangHoc, l => l.MaLopHoc == ma && l.NgayKetThucDuKien == kg.AddDays(84));
     }
 
     [Fact(DisplayName = "LOC_01 Bộ lọc chung: Ban Giám đốc lọc theo cơ sở và tư vấn viên; quản lý cơ sở không xem được cơ sở khác dù truyền tham số")]

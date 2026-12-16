@@ -83,7 +83,7 @@
   - Ghi danh: kiểm tra sĩ số còn trống (`LopHoc.SiSo` < `SiSoToiDa`); ngày đăng ký là thời điểm tạo; trạng thái thanh toán ban đầu "Chưa thanh toán".
   - Cập nhật thanh toán: "Chưa thanh toán" hoặc "Đã thanh toán" (thanh toán toàn bộ).
   - Lớp đủ sĩ số: không cho ghi danh và **gợi ý lớp khác cùng khóa học**.
-- **UC_13 Quản lý lớp học** (CSKH): danh sách lớp của cơ sở; tạo và cập nhật lớp.
+- **UC_13 Quản lý lớp học** (CSKH): danh sách lớp của cơ sở; tạo và cập nhật lớp, bắt buộc ngày khai giảng và **ngày dự kiến kết thúc** (`LopHoc.NgayKetThucDuKien`, phải sau ngày khai giảng).
 - **UC_14 Quản lý yêu cầu hỗ trợ** (CSKH)
   - Trạng thái: Mới → Đang xử lý → Đã giải quyết.
   - CSKH tạo yêu cầu thì **tự là người phụ trách** (`MaNguoiDung` = người tạo, trạng thái "Mới"). Không còn danh sách chung để nhận.

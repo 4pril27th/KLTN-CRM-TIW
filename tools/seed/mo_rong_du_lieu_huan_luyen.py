@@ -17,6 +17,7 @@
 4. Tính lại các cột dẫn xuất của ChiTietLead (Bảng 3.21) từ Lead và LichSuChamSoc.
 
 Chạy:  ml-service\\.venv\\Scripts\\python.exe tools\\seed\\mo_rong_du_lieu_huan_luyen.py
+Sau đó chạy tools\\seed\\dieu_chinh_tuong_tac.py (mỗi lead tối đa 8 lần tương tác, cân tỉ lệ chuyển đổi theo tư vấn viên).
 """
 import argparse
 import math

@@ -83,7 +83,7 @@ public class KiemThuTichHop
         var that = new PredictionClient(http, new MemoryCache(new MemoryCacheOptions()), NullLogger<PredictionClient>.Instance);
         if (!await that.KiemTraAsync()) return;   // dịch vụ chưa chạy: không kiểm được, không tính là lỗi
         var kq = await that.DuDoanAsync([Mau()]);
-        Assert.Equal(57.52, kq.KetQua[0].XacSuatChuyenDoi, 1);   // khớp notebook (0,575)
+        Assert.Equal(78.78, kq.KetQua[0].XacSuatChuyenDoi, 1);   // khớp mô hình RF-v2.0 (predict_proba = 0,788)
         await Assert.ThrowsAsync<DuLieuDuDoanKhongHopLeException>(() => that.DuDoanAsync([new LeadFeatureDto { MaLead = "X" }]));
     }
 }

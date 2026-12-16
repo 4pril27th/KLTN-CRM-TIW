@@ -7,7 +7,10 @@
     <div class="field"><label>Khóa học <span class="req">*</span></label>
         <select name="MaKhoaHoc" required><option value="">Chọn khóa học</option>@foreach (var k in khoa) { <option value="@k.MaKhoaHoc" selected="@(Model.MaKhoaHoc == k.MaKhoaHoc)">@k.TenKhoaHoc</option> }</select>
         @if (Err("MaKhoaHoc") is string e) { <div class="field-error">@e</div> }</div>
-    <div class="field"><label>Ngày khai giảng <span class="req">*</span></label><input type="date" name="NgayBatDau" value="@Fmt.Iso(Model.NgayBatDau)" required /></div>
+    <div class="field"><label>Ngày khai giảng <span class="req">*</span></label><input type="date" name="NgayBatDau" value="@Fmt.Iso(Model.NgayBatDau)" required />
+        @if (Err("NgayBatDau") is string e0) { <div class="field-error">@e0</div> }</div>
+    <div class="field"><label>Ngày dự kiến kết thúc <span class="req">*</span></label><input type="date" name="NgayKetThucDuKien" value="@Fmt.Iso(Model.NgayKetThucDuKien)" required />
+        @if (Err("NgayKetThucDuKien") is string e1) { <div class="field-error">@e1</div> }</div>
     <div class="field"><label>Ngày học trong tuần <span class="req">*</span></label>
         <select name="NgayTrongTuan" required>@foreach (var d in DanhMuc.NgayTrongTuan) { <option selected="@(Model.NgayTrongTuan == d)">@d</option> }</select></div>
     <div class="field"><label>Ca học <span class="req">*</span></label>

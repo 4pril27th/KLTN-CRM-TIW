@@ -100,9 +100,9 @@ public sealed class MoiTruong : IDisposable
         Db.NguoiDungs.AddRange(Nd("ND001", "Lê Hồng Vân", "hongvan", "QLCS", 0), Nd("ND002", "Nguyễn Thu Hà", "thuha", "TVV", 1),
             Nd("ND003", "Trần Quang Vinh", "quangvinh", "TVV", 2), Nd("ND007", "Phạm Minh Khoa", "minhkhoa", "CSKH", 3), Nd("ND008", "Đỗ Mai Linh", "mailinh", "CSKH", 4));
         Db.KhoaHocs.Add(new KhoaHoc { MaKhoaHoc = "KHOA03", TenKhoaHoc = "IELTS Intermediate", DonGia = 8900000 });
-        Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9001", MaKhoaHoc = "KHOA03", MaCoSo = "CS01", NgayBatDau = Now.Date.AddDays(10), SiSoToiDa = 20, CaHoc = "18:00-20:00", NgayTrongTuan = "T2-T4-T6" });
+        Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9001", MaKhoaHoc = "KHOA03", MaCoSo = "CS01", NgayBatDau = Now.Date.AddDays(10), NgayKetThucDuKien = Now.Date.AddDays(10).AddDays(84), SiSoToiDa = 20, CaHoc = "18:00-20:00", NgayTrongTuan = "T2-T4-T6" });
         // lớp đã kín chỗ cùng khóa (gợi ý lớp khác, chặn ghi danh)
-        Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9002", MaKhoaHoc = "KHOA03", MaCoSo = "CS01", NgayBatDau = Now.Date.AddDays(12), SiSo = 2, SiSoToiDa = 2, CaHoc = "18:00-20:00", NgayTrongTuan = "T3-T5-T7" });
+        Db.LopHocs.Add(new LopHoc { MaLopHoc = "LH9002", MaKhoaHoc = "KHOA03", MaCoSo = "CS01", NgayBatDau = Now.Date.AddDays(12), NgayKetThucDuKien = Now.Date.AddDays(12).AddDays(84), SiSo = 2, SiSoToiDa = 2, CaHoc = "18:00-20:00", NgayTrongTuan = "T3-T5-T7" });
         Db.DanhMucNguonLeads.Add(new DanhMucNguonLead { TenNguon = "Fanpage", DangSuDung = true });
         Db.SaveChanges();
     }

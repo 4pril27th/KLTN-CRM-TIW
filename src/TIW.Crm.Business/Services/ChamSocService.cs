@@ -272,7 +272,7 @@ public sealed class TriAnService(CrmDbContext db, IIdGenerator ids, IClock clock
         var chuongTrinh = (await ChuongTrinhAsync(true, ct)).Select(h => (h, dk: DieuKienTriAn.Parse(h.DieuKienApDung))).Where(x => x.dk != null).ToList();
         if (chuongTrinh.Count == 0) return [];
         var khs = await daoTao.KhachHangPhamVi(u).AsNoTracking()
-            .Select(k => new { k.MaKhachHang, k.HoTen, k.HangThanhVien, HocVien = k.HocViens.Select(h => new { h.HoTen, h.NgaySinh, h.MaLopHoc, h.LopHoc!.NgayBatDau }).ToList() })
+            .Select(k => new { k.MaKhachHang, k.HoTen, k.HangThanhVien, HocVien = k.HocViens.Select(h => new { h.HoTen, h.NgaySinh, h.MaLopHoc, h.LopHoc!.NgayBatDau, h.LopHoc.NgayKetThucDuKien }).ToList() })
             .ToListAsync(ct);
         var maKh = khs.Select(k => k.MaKhachHang).ToList();
         var lichSu = await db.LichSuTriAns.AsNoTracking().Where(t => maKh.Contains(t.MaKhachHang))
@@ -301,10 +301,10 @@ public sealed class TriAnService(CrmDbContext db, IIdGenerator ids, IClock clock
                     case DipTriAn.HoanThanhKhoa:
                         foreach (var hv in k.HocVien.Where(x => x.NgayBatDau != null))
                         {
-                            var ketThuc = hv.NgayBatDau!.Value.AddDays(NV.ThoiLuongKhoaHocNgay);
+                            var ketThuc = hv.NgayKetThucDuKien ?? hv.NgayBatDau!.Value.AddDays(NV.ThoiLuongKhoaHocNgay);
                             if (ketThuc >= now.AddDays(-14) && ketThuc <= now.AddDays(NV.SoNgayCanhBaoTriAn) && (daTriAn == default || daTriAn < hv.NgayBatDau))
                                 kq.Add(new(k.MaKhachHang, k.HoTen, k.HangThanhVien, hv.HoTen, h.MaHoatDong, h.TenHoatDong,
-                                    $"Hoàn thành khóa ~{ketThuc:dd/MM/yyyy} ({hv.HoTen})", ketThuc));
+                                    $"Hoàn thành khóa {ketThuc:dd/MM/yyyy} ({hv.HoTen})", ketThuc));
                         }
                         break;
                     case DipTriAn.DinhKy:

@@ -426,14 +426,21 @@ if hv:
 html = cskh.get("/LopHoc/Tao")[1]
 khoa = re.search(r'<option value="(KHOA\d+)"[^>]*>([^<]+)</option>', html)
 ngay_kg = (HOM_NAY + dt.timedelta(days=40)).isoformat()
+ngay_kt = (HOM_NAY + dt.timedelta(days=40 + 84)).isoformat()
 lop_day = lop_cho = None
 if khoa:
-    st, _, loc = cskh.post("/LopHoc/Tao", {"MaKhoaHoc": khoa.group(1), "NgayBatDau": ngay_kg, "NgayTrongTuan": "T7-CN", "CaHoc": "08:30-11:30",
+    st, _, loc = cskh.post("/LopHoc/Tao", {"MaKhoaHoc": khoa.group(1), "NgayBatDau": ngay_kg, "NgayKetThucDuKien": ngay_kt, "NgayTrongTuan": "T7-CN", "CaHoc": "08:30-11:30",
                                            "SiSoToiDa": "1"}, token_from="/LopHoc/Tao")
     lop_day = re.search(r"(LH\d+)", loc or "")
-    st, _, loc = cskh.post("/LopHoc/Tao", {"MaKhoaHoc": khoa.group(1), "NgayBatDau": ngay_kg, "NgayTrongTuan": "T2-T4-T6", "CaHoc": "19:30-21:30",
+    st, _, loc = cskh.post("/LopHoc/Tao", {"MaKhoaHoc": khoa.group(1), "NgayBatDau": ngay_kg, "NgayKetThucDuKien": ngay_kt, "NgayTrongTuan": "T2-T4-T6", "CaHoc": "19:30-21:30",
                                            "SiSoToiDa": "20"}, token_from="/LopHoc/Tao")
     lop_cho = re.search(r"(LH\d+)", loc or "")
+    st_kt, html_kt, _ = cskh.post("/LopHoc/Tao", {"MaKhoaHoc": khoa.group(1), "NgayBatDau": ngay_kg, "NgayKetThucDuKien": ngay_kg, "NgayTrongTuan": "T7-CN",
+                                                 "CaHoc": "14:00-17:00", "SiSoToiDa": "20"}, token_from="/LopHoc/Tao")
+    kiem("UC_13 Mở lớp: ngày dự kiến kết thúc không sau ngày khai giảng -> báo lỗi, không tạo lớp",
+         st_kt == 200 and "Ngày dự kiến kết thúc phải sau ngày khai giảng" in html_kt, st_kt)
+    kiem("UC_13 Lớp mới hiển thị ngày dự kiến kết thúc",
+         lop_cho is not None and (HOM_NAY + dt.timedelta(days=124)).strftime("%d/%m/%Y") in cskh.get(f"/LopHoc/ChiTiet/{lop_cho.group(1)}")[1])
 ds_hv = re.findall(r"/HocVien/ChiTiet/(HV\d+)", cskh.get("/HocVien?page=3")[1])
 ds_hv = list(dict.fromkeys(ds_hv))
 if lop_day and len(ds_hv) >= 2:

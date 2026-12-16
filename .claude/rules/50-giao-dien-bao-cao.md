@@ -14,7 +14,7 @@
   - lọc theo nguồn và mức điểm; ô tìm kiếm (tên, một phần SĐT);
   - mặc định sắp theo điểm giảm dần;
   - phân trang dạng `« ‹ 1 2 3 … n-1 n › »`.
-- **Tạo lead mới** (3.24):
+- **Tạo lead mới** (3.24) — mở bằng nút "Tạo lead mới" trên trang "Lead của tôi" (thanh điều hướng không có mục riêng):
   - lựa chọn "Người liên hệ là phụ huynh";
   - họ tên và ngày sinh học viên;
   - nguồn, kênh, đối tượng, band hiện tại, band mục tiêu, thời hạn thi;

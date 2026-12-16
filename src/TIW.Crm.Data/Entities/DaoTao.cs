@@ -16,6 +16,8 @@ public class LopHoc
     public string? CaHoc { get; set; }
     public string? NgayTrongTuan { get; set; }
     public DateTime? NgayBatDau { get; set; }
+    /// <summary>Ngày dự kiến kết thúc khóa học của lớp (sau ngày khai giảng).</summary>
+    public DateTime? NgayKetThucDuKien { get; set; }
     /// <summary>Sĩ số hiện tại: số học viên đã ghi danh, tăng 1 mỗi lần ghi danh (UC_12).</summary>
     public int SiSo { get; set; }
     /// <summary>Sĩ số tối đa của lớp; SiSo = SiSoToiDa là lớp kín chỗ.</summary>

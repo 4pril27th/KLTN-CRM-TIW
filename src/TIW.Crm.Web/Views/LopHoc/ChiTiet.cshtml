@@ -5,7 +5,7 @@
 }
 <div class="crumb"><a href="/LopHoc">Lớp học</a> / @Model.MaLopHoc</div>
 <div class="page-head"><div><h1>Lớp @Model.MaLopHoc · @Model.KhoaHoc?.TenKhoaHoc</h1>
-    <p>@Model.NgayTrongTuan · @Model.CaHoc · khai giảng @Fmt.Ngay(Model.NgayBatDau) · sĩ số @Model.GhiDanhs.Count/@Model.SiSoToiDa</p></div></div>
+    <p>@Model.NgayTrongTuan · @Model.CaHoc · khai giảng @Fmt.Ngay(Model.NgayBatDau) · dự kiến kết thúc @Fmt.Ngay(Model.NgayKetThucDuKien) · sĩ số @Model.GhiDanhs.Count/@Model.SiSoToiDa</p></div></div>
 <div class="@(u.LaCSKH ? "grid-2b" : "")">
     <div class="card">
         <div class="card-head"><h3>Học viên đã ghi danh (@Model.GhiDanhs.Count)</h3></div>
@@ -22,7 +22,7 @@
     {
         <form method="post" asp-antiforgery="true" action="/LopHoc/Sua/@Model.MaLopHoc" class="card" data-confirm="Lưu thay đổi thông tin lớp @Model.MaLopHoc?" data-confirm-title="Cập nhật lớp học" data-confirm-ok="Lưu thay đổi">
             <div class="form-section"><h3 class="mb-16">Cập nhật thông tin lớp</h3>
-                <partial name="_LopForm" model="new LopHocInput { MaKhoaHoc = Model.MaKhoaHoc, NgayBatDau = Model.NgayBatDau, NgayTrongTuan = Model.NgayTrongTuan, CaHoc = Model.CaHoc, SiSoToiDa = Model.SiSoToiDa }" /></div>
+                <partial name="_LopForm" model="new LopHocInput { MaKhoaHoc = Model.MaKhoaHoc, NgayBatDau = Model.NgayBatDau, NgayKetThucDuKien = Model.NgayKetThucDuKien, NgayTrongTuan = Model.NgayTrongTuan, CaHoc = Model.CaHoc, SiSoToiDa = Model.SiSoToiDa }" /></div>
             <div class="form-actions"><button class="btn btn-primary" type="submit">Lưu</button></div>
         </form>
     }

@@ -2,13 +2,16 @@
 
 - 3 cơ sở kinh doanh: CS01 Nguyễn Văn Cừ, CS02 Trần Khát Chân (quy mô lớn hơn), CS03 Ngoại Giao Đoàn (quy mô nhỏ hơn) và
   văn phòng trung tâm CS00 (Ban Giám đốc). Mỗi cơ sở có quản lý, tư vấn viên, nhân viên CSKH, lớp học, khách hàng cũ riêng.
-- 3 sheet Lead / ChiTietLead / LichSuChamSoc của file Excel (tools/seed/mo_rong_du_lieu_huan_luyen.py tạo: 7.350 lead của
-  3 cơ sở, lịch sử chăm sóc không để lead quá 3 ngày chưa liên hệ) được GIỮ NGUYÊN (trạng thái, tư vấn viên, cơ sở, ngày tạo,
+- 3 sheet Lead / ChiTietLead / LichSuChamSoc của file Excel (tools/seed/mo_rong_du_lieu_huan_luyen.py tạo 7.350 lead của
+  3 cơ sở, sau đó tools/seed/dieu_chinh_tuong_tac.py giảm còn tối đa 8 lần tương tác/lead) được GIỮ NGUYÊN (trạng thái, tư vấn viên, cơ sở, ngày tạo,
   đặc trưng, tương tác): chỉ đổi mã số sang VARCHAR(10) và bổ sung họ tên, SĐT mà file Excel cố ý bỏ trống.
 - File Excel được trích xuất lúc 03/11/2026 06:00. Từ mốc đó đến ngày chạy (--den), script MÔ PHỎNG TIẾP hoạt động
   vận hành của từng cơ sở: lead mới mỗi ngày (CS01 ~4, CS02 ~5, CS03 ~2,5) chia cho tư vấn viên đang ít lead nhất của cơ sở,
-  mỗi lead đang xử lý được liên hệ ít nhất 2 ngày/lần, lead để lâu dễ chốt hơn, một phần lead chốt kết quả (xác suất đăng
-  ký theo điểm của mô hình), học viên mới chờ xếp lớp. Phần này KHÔNG thuộc dữ liệu huấn luyện.
+  lead đang xử lý được liên hệ vài ngày một lần, mỗi lead tối đa 8 lần tương tác (lần thứ 8 là lần chốt kết quả), lead để
+  lâu dễ chốt hơn, xác suất đăng ký theo điểm của mô hình; tỉ lệ chuyển đổi của từng tư vấn viên theo tháng giữ trong
+  khoảng 10-30%. Học viên mới được xếp vào lớp khai giảng gần nhất còn chỗ. Phần này KHÔNG thuộc dữ liệu huấn luyện.
+- Lớp học: lịch khai giảng mỗi 2-4 tuần theo khóa, các cơ sở lệch lịch nhau; mỗi lớp có ngày dự kiến kết thúc (12 tuần,
+  khóa chuyên sâu 8 tuần, khóa online 10 tuần), sĩ số tối đa 10-20; lớp sắp khai giảng có lớp kín chỗ, lớp còn chỗ.
 - Các bảng còn lại (NguoiDung, KhachHang, HocVien, KhoaHoc, LopHoc, GhiDanh, YeuCauHoTro, LichSuXuLyYeuCau,
   HoatDongTriAn, LichSuTriAn...) được sinh mới, nhất quán với lead (khách hàng cũ, lead đã chuyển đổi...).
 - Điểm dự đoán (DiemDuDoan) được chấm bằng chính mô hình đã huấn luyện (ml-service/models).
@@ -269,34 +272,55 @@ def khoa_tiep_theo(ma):
 lop_hoc, si_so = [], {}
 
 
-# Lịch khai giảng cố định theo khóa (ngày): khóa phổ biến mở lớp dày hơn
-CHU_KY = {"KHOA03": 28, "KHOA02": 42, "KHOA04": 42, "KHOA01": 56, "KHOA05": 56, "KHOA06": 56, "KHOA07": 56}
+# Lịch khai giảng theo khóa (ngày giữa hai đợt): khóa phổ biến mở lớp dày hơn; mỗi cơ sở lệch lịch nhau một tuần để ngày
+# khai giảng trải đều, lúc nào cũng có lớp sắp khai giảng gần ngày đăng ký.
+CHU_KY = {"KHOA03": 14, "KHOA02": 21, "KHOA04": 21, "KHOA01": 28, "KHOA05": 28, "KHOA06": 28, "KHOA07": 28}
+THOI_LUONG = {"KHOA06": 56, "KHOA07": 70}     # số ngày của một khóa (mặc định 84 ngày = 12 tuần)
+CUA_SO_XEP_LOP = 42                           # học viên chấp nhận chờ khai giảng tối đa ~6 tuần
 GOC_LICH = datetime(2023, 7, 3)   # thứ Hai
+rng_lop = random.Random(91226)                # luồng ngẫu nhiên riêng cho lớp học
 
 
-def ngay_khai_giang_sau(ma_khoa, ngay):
+def thoi_luong(ma_khoa):
+    return THOI_LUONG.get(ma_khoa, THOI_LUONG_KHOA)
+
+
+def ngay_khai_giang_sau(ma_khoa, ngay, cs="CS01"):
     ck = CHU_KY[ma_khoa]
-    lech = (list(CHU_KY).index(ma_khoa) * 7) % ck
+    lech = (list(CHU_KY).index(ma_khoa) * 7 + CO_SO_KD.index(cs) * 7) % ck
     n = math.floor(((ngay - GOC_LICH).days - lech) / ck) + 1
     return GOC_LICH + timedelta(days=lech + n * ck)
 
 
+def si_so_toi_da(ma_khoa):
+    return rng_lop.choice([10, 12, 14, 16] if ma_khoa in ("KHOA05", "KHOA06") else [12, 15, 16, 18, 20])
+
+
 def lop_cho(ma_khoa, ngay_dk, cs):
-    """Lớp của khóa học (tại cơ sở) khai giảng ở đợt kế tiếp sau ngày đăng ký, còn chỗ; đợt đó chưa có lớp hoặc đã đầy thì mở lớp."""
-    bd = ngay_khai_giang_sau(ma_khoa, ngay_dk)
-    if (bd - ngay_dk).days < 3:          # đăng ký sát ngày khai giảng -> xếp đợt sau
-        bd = ngay_khai_giang_sau(ma_khoa, bd)
-    for l in lop_hoc:
-        if l["MaKhoaHoc"] == ma_khoa and l["MaCoSo"] == cs and l["_bd"] == bd and si_so[l["MaLopHoc"]] < l["SiSoToiDa"]:
-            return l
-    return tao_lop(ma_khoa, bd, cs)
+    """Xếp lớp cho lượt đăng ký: các đợt khai giảng từ 3 ngày sau ngày đăng ký trong khoảng chờ cho phép; ưu tiên lớp đã có
+    học viên và còn chỗ (lớp đông hơn trước), chưa có thì mở lớp ở đợt gần nhất."""
+    bd = ngay_khai_giang_sau(ma_khoa, ngay_dk + timedelta(days=2), cs)
+    dot = []
+    while not dot or (bd - ngay_dk).days <= CUA_SO_XEP_LOP:
+        dot.append(bd)
+        bd = ngay_khai_giang_sau(ma_khoa, bd, cs)
+    ung = [l for l in lop_hoc if l["MaKhoaHoc"] == ma_khoa and l["MaCoSo"] == cs and l["_bd"] in dot
+           and 0 < si_so[l["MaLopHoc"]] < l["SiSoToiDa"]]
+    if ung:
+        return max(ung, key=lambda l: (si_so[l["MaLopHoc"]], -l["_bd"].toordinal()))
+    trong = [l for l in lop_hoc if l["MaKhoaHoc"] == ma_khoa and l["MaCoSo"] == cs and l["_bd"] == dot[0] and si_so[l["MaLopHoc"]] < l["SiSoToiDa"]]
+    return trong[0] if trong else tao_lop(ma_khoa, dot[0], cs)
 
 
-def tao_lop(ma_khoa, bd, cs):
-    ngay, ca = rng.choice(LICH)
+def tao_lop(ma_khoa, bd, cs, toi_da=None):
+    """Mở lớp cho một đợt khai giảng, tránh trùng lịch học với lớp cùng khóa, cùng đợt tại cơ sở."""
+    da_dung = {(l["NgayTrongTuan"], l["CaHoc"]) for l in lop_hoc if l["MaKhoaHoc"] == ma_khoa and l["_bd"] == bd and l["MaCoSo"] == cs}
+    ngay, ca = rng_lop.choice([x for x in LICH if x not in da_dung] or LICH)
     ma = f"LH{len(lop_hoc) + 1:04d}"
+    kt = bd + timedelta(days=thoi_luong(ma_khoa))
     l = {"MaLopHoc": ma, "CaHoc": ca, "NgayTrongTuan": ngay, "NgayBatDau": bd.strftime("%Y-%m-%dT00:00:00"),
-         "SiSoToiDa": 16 if ma_khoa in ("KHOA05", "KHOA06") else 20, "MaKhoaHoc": ma_khoa, "MaCoSo": cs, "_bd": bd}
+         "NgayKetThucDuKien": kt.strftime("%Y-%m-%dT00:00:00"), "SiSoToiDa": toi_da or si_so_toi_da(ma_khoa),
+         "MaKhoaHoc": ma_khoa, "MaCoSo": cs, "_bd": bd, "_kt": kt}
     lop_hoc.append(l)
     si_so[ma] = 0
     return l
@@ -371,7 +395,7 @@ def ghi_danh_vao_lop(ma_hv, l, ngay, tt, ma_khoa):
     si_so[l["MaLopHoc"]] += 1
     ma = f"GD{len(ghi_danh) + 1:05d}"
     ghi_danh.append({"MaGhiDanh": ma, "NgayDangKy": ngay.strftime("%Y-%m-%dT00:00:00"), "TrangThaiThanhToan": tt,
-                     "MaHocVien": ma_hv, "MaLopHoc": l["MaLopHoc"], "_bd": l["_bd"], "_khoa": ma_khoa})
+                     "MaHocVien": ma_hv, "MaLopHoc": l["MaLopHoc"], "_bd": l["_bd"], "_kt": l["_kt"], "_khoa": ma_khoa})
     hv = hoc_vien[ma_hv]
     hv["MaLopHoc"] = l["MaLopHoc"]
     hv["SoKhoaDaHoc"] += 1
@@ -426,7 +450,7 @@ for k in range(1, N_KH_CU + 1):
             if ngay >= datetime(2025, 12, 15):
                 break
             ghi_danh_moi(hv, khoa, ngay)
-            ngay = ngay + timedelta(days=THOI_LUONG_KHOA + rng.randint(7, 120))
+            ngay = ngay + timedelta(days=thoi_luong(khoa) + rng.randint(7, 120))
             khoa = khoa_tiep_theo(khoa)
 
 # ------------------------------------------------------------------ lead: bổ sung thông tin định danh
@@ -621,7 +645,21 @@ def tvv_nhan_lead(cs):
 
 # ------------------------------------------------------------------ mô phỏng từng ngày
 LEAD_MOI_MOI_NGAY = {"CS01": 4.0, "CS02": 5.3, "CS03": 2.5}
+SO_TT_TOI_DA = 8
 dang_xu_ly = [l["MaLead"] for l in leads if l["TrangThai"] in TT_DANG]
+# nhóm (tư vấn viên, tháng tạo lead): số lead và số lượt chuyển đổi, để giữ tỉ lệ chuyển đổi từng tư vấn viên trong 10-30%
+from collections import Counter  # noqa: E402
+so_nhom, cd_theo_nhom, _muc_tieu = Counter(), Counter(), {}
+for l in leads:
+    so_nhom[(l["MaNguoiDung"], l["NgayTao"][:7])] += 1
+    cd_theo_nhom[(l["MaNguoiDung"], l["NgayTao"][:7])] += l["TrangThai"] == "Đã chuyển đổi"
+rng_cd = random.Random(31226)
+
+
+def muc_tieu_nhom(nhom):
+    if nhom not in _muc_tieu:
+        _muc_tieu[nhom] = rng_cd.uniform(0.14, 0.27)
+    return _muc_tieu[nhom]
 ngay = SNAPSHOT.date()
 while ngay <= END.date():
     # 1) lead mới đổ về từng cơ sở (CS01 ~4, CS02 ~5,3, CS03 ~2,5 lead/ngày), chia cho tư vấn viên của cơ sở
@@ -630,6 +668,8 @@ while ngay <= END.date():
             tao = datetime.combine(ngay, datetime.min.time()) + timedelta(hours=8, minutes=rng.randint(0, 13 * 60))
             if SNAPSHOT < tao <= END:
                 dang_xu_ly.append(tao_lead_moi(tao, cs))
+                l_moi = idx_lead[dang_xu_ly[-1]][0]
+                so_nhom[(l_moi["MaNguoiDung"], l_moi["NgayTao"][:7])] += 1
     # 2) tư vấn viên chăm sóc lead mỗi ngày; một phần lead chốt kết quả
     rng.shuffle(dang_xu_ly)
     for ma in dang_xu_ly:
@@ -641,14 +681,15 @@ while ngay <= END.date():
         gio = datetime.combine(ngay, datetime.min.time()) + timedelta(hours=8, minutes=30 + rng.randint(0, 12 * 60))
         if gio <= SNAPSHOT or gio > END or gio <= l["_tao"] or (cuoi and gio <= cuoi):
             continue
-        # quy định chăm sóc: lead đang xử lý không để quá 2 ngày chưa liên hệ (từ ngày thứ 3 bị tính là quá hạn trên ứng dụng)
+        # nhịp chăm sóc: liên hệ lần đầu trong 1-2 ngày, sau đó cách nhau vài ngày; mỗi lead tối đa 8 lần tương tác
         k = None if cuoi is None else (ngay - cuoi.date()).days
         if k is None:
             p = 1.0 if l["_tao"].date() < ngay else 0.6
         else:
-            p = {0: 0.03, 1: 0.40}.get(k, 1.0)
+            p = {0: 0.0, 1: 0.05, 2: 0.15, 3: 0.30, 4: 0.45, 5: 0.60}.get(k, 0.80)
         if rng.random() > p:
             continue
+        nhom = (l["MaNguoiDung"], l["NgayTao"][:7])
         # lead càng để lâu càng dễ chốt (đa số rời bỏ); file Excel không có lead nào kéo dài quá 85 ngày
         tuoi_lead = (ngay - l["_tao"].date()).days
         if not tts or tuoi_lead < 3:
@@ -658,16 +699,34 @@ while ngay <= END.date():
         else:
             hazard = 0.05 + (0.04 if c["DaLamTestDauVao"] else 0) + (0.06 if tuoi_lead > 30 else 0) \
                 + (0.20 if tuoi_lead > 45 else 0) + (0.35 if tuoi_lead > 60 else 0)
+        if tts and len(tts) >= SO_TT_TOI_DA - 1:
+            hazard = 1.0                       # đến lần liên hệ thứ 8 thì lead chốt kết quả
         tu_choi_som = 1 <= len(tts) <= 3 and rng.random() < 0.06      # không có nhu cầu / chê học phí ngay sau vài lần liên hệ
-        if tu_choi_som or rng.random() < hazard:
+        # mỗi tư vấn viên có tỉ lệ chuyển đổi mục tiêu (10-30%) cho nhóm lead tạo trong cùng tháng: nhóm còn thiếu lượt chuyển đổi
+        # thì lead tiềm năng (điểm khá) được chốt đăng ký sớm hơn; nhóm đã đạt 30% thì không chốt thêm lượt chuyển đổi
+        n_nhom, cd_nhom = so_nhom[nhom], cd_theo_nhom[nhom]
+        thieu = cd_nhom < muc_tieu_nhom(nhom) * n_nhom - 0.5
+        chot_som = thieu and len(tts) >= 1 and (ngay - l["_tao"].date()).days >= 2 and rng.random() < (0.45 if cd_nhom == 0 else 0.25)
+        if tu_choi_som or chot_som or rng.random() < hazard:
             tinh_dac_trung(l, c, gio)
             s = float(cham_diem([c])[0])
             # lead điểm cao có xác suất đăng ký cao hơn; tỉ lệ chuyển đổi chung giữ quanh mức của file (~26%)
-            chuyen = not tu_choi_som and rng.random() < min(0.90, max(0.03, 0.42 + 2.2 * (s - 0.5) + (0.15 if s >= 0.70 else 0)))
-            them_tuong_tac(l, gio, *chon_cap("dangky" if chuyen else "roibo"))
-            l["TrangThai"] = "Đã chuyển đổi" if chuyen else "Rời bỏ"
-            tinh_dac_trung(l, c, gio)          # chốt đặc trưng tại thời điểm có kết quả
-            continue
+            p_cd = min(0.90, max(0.03, 0.42 + 2.2 * (s - 0.5) + (0.15 if s >= 0.70 else 0)))
+            if thieu:
+                p_cd = max(p_cd, 0.85 if chot_som else 0.55)
+            chuyen = not tu_choi_som and rng.random() < p_cd
+            if chuyen and cd_nhom + 1 > 0.30 * max(n_nhom, 4):
+                chuyen = False
+                if chot_som and hazard < 1.0:
+                    tts = None                 # không chốt: lần liên hệ này chỉ là tư vấn thường
+            if tts is None:
+                tts = tt_theo_lead.get(ma, [])
+            else:
+                cd_theo_nhom[nhom] += chuyen
+                them_tuong_tac(l, gio, *chon_cap("dangky" if chuyen else "roibo"))
+                l["TrangThai"] = "Đã chuyển đổi" if chuyen else "Rời bỏ"
+                tinh_dac_trung(l, c, gio)      # chốt đặc trưng tại thời điểm có kết quả
+                continue
         if cuoi is None:
             loai = "dau"
         elif not c["DaLamTestDauVao"] and l["TrangThai"] == "Đã hẹn test" and rng.random() < 0.45:
@@ -747,26 +806,14 @@ for l, ct in sorted(zip(leads, chi_tiet), key=lambda t: t[1]["NgayCapNhat"]):
         hoc_vien[ma_hv]["BandDiemHienTai"] = ct["BandDiemHienTai"]
 
 
-def tao_lop2(ma_khoa, bd, cs, si_so_toi_da=None):
-    """Mở thêm lớp tại cơ sở cs cho một đợt khai giảng (luồng ngẫu nhiên riêng), tránh trùng lịch học với lớp cùng đợt."""
-    da_dung = {(l["NgayTrongTuan"], l["CaHoc"]) for l in lop_hoc if l["MaKhoaHoc"] == ma_khoa and l["_bd"] == bd and l["MaCoSo"] == cs}
-    ngay_, ca = rng2.choice([x for x in LICH if x not in da_dung] or LICH)
-    ma = f"LH{len(lop_hoc) + 1:04d}"
-    l = {"MaLopHoc": ma, "CaHoc": ca, "NgayTrongTuan": ngay_, "NgayBatDau": bd.strftime("%Y-%m-%dT00:00:00"),
-         "SiSoToiDa": si_so_toi_da or (16 if ma_khoa in ("KHOA05", "KHOA06") else 20), "MaKhoaHoc": ma_khoa, "MaCoSo": cs, "_bd": bd}
-    lop_hoc.append(l)
-    si_so[ma] = 0
-    return l
-
-
 # ------------------------------------------------------------------ lớp sắp khai giảng: mỗi khóa nhiều lớp, có lớp kín chỗ, lớp còn chỗ, lớp chưa có học viên
-# Đợt 1 (gần nhất): lớp nhỏ 12 chỗ đã kín (học viên cũ đăng ký học tiếp khóa sau) + lớp còn chỗ; đợt 2: một lớp đang tuyển + một lớp trống;
-# đợt 3: lớp mới mở, chưa có học viên.
+# Các đợt khai giảng trong ~10 tuần tới của mỗi khóa tại mỗi cơ sở đều có lớp; học viên cũ đã học xong đăng ký học tiếp nên
+# sĩ số khác nhau: đợt gần nhất đông (có lớp kín chỗ), các đợt sau thưa dần, rất ít lớp chưa có học viên.
 gd_theo_hv = {}
 for g in ghi_danh:
     gd_theo_hv.setdefault(g["MaHocVien"], []).append(g)
 ranh = {m: max(gds, key=lambda g: g["_bd"])["_khoa"] for m, gds in gd_theo_hv.items()
-        if max(g["_bd"] for g in gds) + timedelta(days=THOI_LUONG_KHOA) < END}
+        if max(g["_kt"] for g in gds) < END}
 
 
 def hoc_vien_ranh(ma_khoa, cs):
@@ -778,37 +825,41 @@ def hoc_vien_ranh(ma_khoa, cs):
 
 da_hoc_tiep = set()
 for cs, ma_khoa in [(cs, k[0]) for cs in CO_SO_KD for k in KHOA_HOC]:
-    bd1 = ngay_khai_giang_sau(ma_khoa, END)
-    if (bd1 - END).days < 3:
-        bd1 = ngay_khai_giang_sau(ma_khoa, bd1)
-    bd2 = ngay_khai_giang_sau(ma_khoa, bd1)
-    bd3 = ngay_khai_giang_sau(ma_khoa, bd2)
-    cung = lambda l, bd: l["MaKhoaHoc"] == ma_khoa and l["MaCoSo"] == cs and l["_bd"] == bd   # noqa: E731
-    # đợt 1: một lớp nhỏ đã kín chỗ
-    kin = tao_lop2(ma_khoa, bd1, cs, 12)
+    dot, bd = [], ngay_khai_giang_sau(ma_khoa, END + timedelta(days=2), cs)
+    while (bd - END).days <= 75 or len(dot) < 3:
+        dot.append(bd)
+        bd = ngay_khai_giang_sau(ma_khoa, bd, cs)
     cho = [m for m in hoc_vien_ranh(ma_khoa, cs) if m not in da_hoc_tiep]
-    while si_so[kin["MaLopHoc"]] < kin["SiSoToiDa"] and cho:
-        m = cho.pop(0)
-        da_hoc_tiep.add(m)
-        ngay_dk = END - timedelta(days=rng2.randint(1, 20), hours=rng2.randint(0, 8))
-        tt = chon_trong_so([("Đã thanh toán", 93), ("Chưa thanh toán", 7)])
-        ghi_danh_vao_lop(m, kin, ngay_dk, tt, ma_khoa)
-    # đợt 1: bảo đảm có lớp còn chỗ (lớp của lượt chuyển đổi gần đây hoặc mở mới)
-    if not any(cung(l, bd1) and l is not kin and si_so[l["MaLopHoc"]] < l["SiSoToiDa"] for l in lop_hoc):
-        tao_lop2(ma_khoa, bd1, cs)
-    # đợt 2: lớp đang tuyển + lớp trống; đợt 3: lớp mới mở
-    if not any(cung(l, bd2) for l in lop_hoc):
-        tao_lop2(ma_khoa, bd2, cs)
-    tao_lop2(ma_khoa, bd2, cs)
-    tao_lop2(ma_khoa, bd3, cs)
+    for k, bd in enumerate(dot):
+        lop_dot = [l for l in lop_hoc if l["MaKhoaHoc"] == ma_khoa and l["MaCoSo"] == cs and l["_bd"] == bd]
+        if not lop_dot or (k == 0 and ma_khoa in ("KHOA03", "KHOA04") and len(lop_dot) < 2):
+            lop_dot.append(tao_lop(ma_khoa, bd, cs))
+        for l in lop_dot:
+            # tỉ lệ lấp đầy mục tiêu giảm dần theo khoảng cách tới ngày khai giảng; đợt đầu của khóa phổ biến có lớp kín chỗ
+            muc = (1.0 if k == 0 and l is lop_dot[0] and (ma_khoa == "KHOA03" or rng_lop.random() < 0.45)
+                   else rng_lop.uniform(*[(0.5, 0.95), (0.3, 0.75), (0.15, 0.5), (0.05, 0.35)][min(k, 3)]))
+            can = max(1 if rng_lop.random() < 0.85 else 0, round(muc * l["SiSoToiDa"]))
+            while si_so[l["MaLopHoc"]] < min(can, l["SiSoToiDa"]) and cho:
+                m = cho.pop(0)
+                da_hoc_tiep.add(m)
+                ngay_dk = END - timedelta(days=rng_lop.randint(1, 25), hours=rng_lop.randint(0, 8))
+                tt = "Đã thanh toán" if rng_lop.random() < 0.85 else "Chưa thanh toán"
+                ghi_danh_vao_lop(m, l, ngay_dk, tt, ma_khoa)
+    # bảo đảm mỗi khóa luôn có lớp còn chỗ ở đợt gần nhất (để tư vấn viên chọn lớp dự kiến, chuyển đổi)
+    if not any(l["MaKhoaHoc"] == ma_khoa and l["MaCoSo"] == cs and l["_bd"] == dot[0] and si_so[l["MaLopHoc"]] < l["SiSoToiDa"] for l in lop_hoc):
+        l = tao_lop(ma_khoa, dot[0], cs)
+        for _ in range(rng_lop.randint(2, 6)):
+            if cho:
+                m = cho.pop(0)
+                da_hoc_tiep.add(m)
+                ghi_danh_vao_lop(m, l, END - timedelta(days=rng_lop.randint(1, 20)), "Đã thanh toán", ma_khoa)
 
 # trạng thái học tập
 for hv in hoc_vien.values():
     gds = [g for g in ghi_danh if g["MaHocVien"] == hv["MaHocVien"]]
     if not gds:
         continue
-    bd = max(g["_bd"] for g in gds)
-    if END > bd + timedelta(days=THOI_LUONG_KHOA):
+    if END > max(g["_kt"] for g in gds):
         hv["TrangThai"] = "Đã hoàn thành"
     else:
         hv["TrangThai"] = "Bảo lưu" if rng.random() < 0.03 else "Đang học"
@@ -882,7 +933,7 @@ YC = [
 yeu_cau, xu_ly = [], []
 # yêu cầu hỗ trợ chỉ đến từ khách hàng có học viên đang học (từ 1 tuần trước khai giảng đến 2 tuần sau khi kết thúc khóa)
 # mỗi cơ sở tiếp nhận yêu cầu của khách hàng có học viên học tại cơ sở đó; số yêu cầu/ngày theo quy mô cơ sở
-dang_hoc = [(g["_bd"] - timedelta(days=7), g["_bd"] + timedelta(days=THOI_LUONG_KHOA + 14), hoc_vien[g["MaHocVien"]]["MaKhachHang"],
+dang_hoc = [(g["_bd"] - timedelta(days=7), g["_kt"] + timedelta(days=14), hoc_vien[g["MaHocVien"]]["MaKhachHang"],
              hoc_vien[g["MaHocVien"]]["MaCoSo"]) for g in ghi_danh]
 YC_MOI_NGAY = {"CS01": 1.3, "CS02": 1.7, "CS03": 0.8}
 ngay = datetime(2026, 1, 2, 8, 0)
@@ -955,14 +1006,14 @@ def ghi_tri_an(ma_kh, hd, ngay_th):
                    "NoiDung": rng.choice(TA_ND[hd])})
 
 
-hoc_2026 = {g["MaHocVien"] for g in ghi_danh if g["_bd"] + timedelta(days=THOI_LUONG_KHOA) >= datetime(2026, 1, 1)}
+hoc_2026 = {g["MaHocVien"] for g in ghi_danh if g["_kt"] >= datetime(2026, 1, 1)}
 for hv in hoc_vien.values():
     kh = khach_hang[hv["MaKhachHang"]]
     sn = hv["_ns"].replace(year=2026) if not (hv["_ns"].month == 2 and hv["_ns"].day == 29) else datetime(2026, 2, 28)
     if (CAP_HANG[kh["HangThanhVien"]] >= 2 or hv["MaHocVien"] in hoc_2026) and rng.random() < 0.6:
         ghi_tri_an(kh["MaKhachHang"], "HD01", sn - timedelta(days=rng.randint(0, 3)))
 for g in ghi_danh:
-    ket_thuc = g["_bd"] + timedelta(days=THOI_LUONG_KHOA)
+    ket_thuc = g["_kt"]
     kh = khach_hang[hoc_vien[g["MaHocVien"]]["MaKhachHang"]]
     if datetime(2026, 1, 1) <= ket_thuc < END:
         if rng.random() < 0.4:

@@ -167,12 +167,14 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             {
                 t.HasCheckConstraint("CK_LopHoc_SiSo", "[SiSoToiDa] > 0");
                 t.HasCheckConstraint("CK_LopHoc_SiSoHienTai", "[SiSo] >= 0 AND [SiSo] <= [SiSoToiDa]");
+                t.HasCheckConstraint("CK_LopHoc_NgayKetThuc", "[NgayKetThucDuKien] IS NULL OR [NgayKetThucDuKien] > [NgayBatDau]");
             });
             e.HasKey(x => x.MaLopHoc);
             Ma(e.Property(x => x.MaLopHoc));
             e.Property(x => x.CaHoc).HasMaxLength(50).IsUnicode(false);
             e.Property(x => x.NgayTrongTuan).HasMaxLength(50).IsUnicode(false);
             e.Property(x => x.NgayBatDau).HasColumnType("date");
+            e.Property(x => x.NgayKetThucDuKien).HasColumnType("date");
             e.Property(x => x.SiSo).HasDefaultValue(0).IsConcurrencyToken();   // hai lượt ghi danh cùng lúc vào chỗ cuối: lượt sau bị từ chối
             e.Property(x => x.SiSoToiDa).HasDefaultValue(20);
             Ma(e.Property(x => x.MaKhoaHoc));

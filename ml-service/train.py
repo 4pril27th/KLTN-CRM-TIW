@@ -38,7 +38,8 @@ warnings.filterwarnings("ignore")
 sys.stdout.reconfigure(encoding="utf-8")   # in được tiếng Việt trên console Windows
 BASE = Path(__file__).resolve().parent
 # phiên bản mô hình = tên viết tắt của mô hình được chọn + số phiên bản dữ liệu huấn luyện
-# (v1.0: 1 cơ sở; v2.0: 3 cơ sở, lịch sử chăm sóc theo quy định không quá 3 ngày chưa liên hệ)
+# (v1.0: 1 cơ sở; v2.0: 3 cơ sở, lịch sử chăm sóc theo quy định không quá 3 ngày chưa liên hệ;
+#  dữ liệu giảm còn tối đa 8 lần tương tác/lead vẫn cho đúng mô hình này vì SoLanTuongTac không đưa vào mô hình)
 VIET_TAT = {"Logistic Regression": "LogReg", "Decision Tree": "DTree", "Random Forest": "RF", "XGBoost": "XGB"}
 PHIEN_BAN_DU_LIEU = "v2.0"
 

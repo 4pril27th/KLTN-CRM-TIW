@@ -668,6 +668,9 @@ namespace TIW.Crm.Data.Migrations
                     b.Property<DateTime?>("NgayBatDau")
                         .HasColumnType("date");
 
+                    b.Property<DateTime?>("NgayKetThucDuKien")
+                        .HasColumnType("date");
+
                     b.Property<string>("NgayTrongTuan")
                         .HasMaxLength(50)
                         .IsUnicode(false)
@@ -692,6 +695,8 @@ namespace TIW.Crm.Data.Migrations
 
                     b.ToTable("LopHoc", null, t =>
                         {
+                            t.HasCheckConstraint("CK_LopHoc_NgayKetThuc", "[NgayKetThucDuKien] IS NULL OR [NgayKetThucDuKien] > [NgayBatDau]");
+
                             t.HasCheckConstraint("CK_LopHoc_SiSo", "[SiSoToiDa] > 0");
 
                             t.HasCheckConstraint("CK_LopHoc_SiSoHienTai", "[SiSo] >= 0 AND [SiSo] <= [SiSoToiDa]");

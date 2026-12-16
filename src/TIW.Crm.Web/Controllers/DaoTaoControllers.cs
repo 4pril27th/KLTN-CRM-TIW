@@ -136,7 +136,7 @@ public class LopHocController(DaoTaoService daoTao) : CrmController
     public async Task<IActionResult> Tao()
     {
         ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
-        return View(new LopHocInput { NgayBatDau = DateTime.Today.AddDays(14) });
+        return View(new LopHocInput { NgayBatDau = DateTime.Today.AddDays(14), NgayKetThucDuKien = DateTime.Today.AddDays(14 + 84) });
     }
 
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]

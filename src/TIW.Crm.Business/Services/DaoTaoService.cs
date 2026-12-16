@@ -12,7 +12,7 @@ public sealed record HocVienItem(string MaHocVien, string HoTen, DateTime NgaySi
     string MaKhachHang, string TenKhachHang, string MaLopHoc, string TenKhoaHoc, DateTime? NgayBatDau, decimal? BandDiemHienTai,
     bool HocVienMoi, string? TrangThaiThanhToan, string? TenCoSo = null);
 public sealed record LopHocItem(string MaLopHoc, string MaKhoaHoc, string TenKhoaHoc, string? NgayTrongTuan, string? CaHoc, DateTime? NgayBatDau,
-    int SiSo, int SiSoToiDa, string MaCoSo, string? TenCoSo = null);
+    DateTime? NgayKetThucDuKien, int SiSo, int SiSoToiDa, string MaCoSo, string? TenCoSo = null);
 public sealed record GhiDanhItem(string MaGhiDanh, DateTime NgayDangKy, string TrangThaiThanhToan, string MaHocVien, string TenHocVien,
     string MaLopHoc, string TenKhoaHoc, DateTime? NgayBatDau, decimal DonGia, string? TenCoSo = null, string? TenTuVan = null);
 
@@ -41,6 +41,7 @@ public sealed class LopHocInput
     public string? NgayTrongTuan { get; set; }
     public string? CaHoc { get; set; }
     public DateTime? NgayBatDau { get; set; }
+    public DateTime? NgayKetThucDuKien { get; set; }
     public int SiSoToiDa { get; set; } = 20;
     public string? MaCoSo { get; set; }
 }
@@ -186,16 +187,15 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
         if (loc?.CoSoLoc(u) is { } cs) x = x.Where(l => l.MaCoSo == cs);
         if (!string.IsNullOrEmpty(maKhoaHoc)) x = x.Where(l => l.MaKhoaHoc == maKhoaHoc);
         var homNay = clock.Now.Date;
-        var ketThucSom = homNay.AddDays(-NV.ThoiLuongKhoaHocNgay);
         x = thoiGian switch
         {
             "sap" => x.Where(l => l.NgayBatDau >= homNay),
-            "dang" => x.Where(l => l.NgayBatDau < homNay && l.NgayBatDau >= ketThucSom),
-            "da" => x.Where(l => l.NgayBatDau < ketThucSom),
+            "dang" => x.Where(l => l.NgayBatDau < homNay && l.NgayKetThucDuKien >= homNay),
+            "da" => x.Where(l => l.NgayKetThucDuKien < homNay),
             _ => x,
         };
         return await x.OrderByDescending(l => l.NgayBatDau).Take(300)
-            .Select(l => new LopHocItem(l.MaLopHoc, l.MaKhoaHoc, l.KhoaHoc!.TenKhoaHoc, l.NgayTrongTuan, l.CaHoc, l.NgayBatDau, l.SiSo, l.SiSoToiDa, l.MaCoSo, l.CoSo!.TenCoSo))
+            .Select(l => new LopHocItem(l.MaLopHoc, l.MaKhoaHoc, l.KhoaHoc!.TenKhoaHoc, l.NgayTrongTuan, l.CaHoc, l.NgayBatDau, l.NgayKetThucDuKien, l.SiSo, l.SiSoToiDa, l.MaCoSo, l.CoSo!.TenCoSo))
             .ToListAsync(ct);
     }
 
@@ -208,6 +208,8 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
         if (!u.LaCSKH) throw new KhongCoQuyenException("Chỉ nhân viên CSKH & quản lý lớp học được tạo/cập nhật lớp.");
         if (string.IsNullOrEmpty(i.MaKhoaHoc) || !await db.KhoaHocs.AnyAsync(k => k.MaKhoaHoc == i.MaKhoaHoc, ct)) throw new NghiepVuException("Vui lòng chọn khóa học.", nameof(i.MaKhoaHoc));
         if (i.NgayBatDau is null) throw new NghiepVuException("Vui lòng nhập ngày khai giảng.", nameof(i.NgayBatDau));
+        if (i.NgayKetThucDuKien is null) throw new NghiepVuException("Vui lòng nhập ngày dự kiến kết thúc.", nameof(i.NgayKetThucDuKien));
+        if (i.NgayKetThucDuKien.Value.Date <= i.NgayBatDau.Value.Date) throw new NghiepVuException("Ngày dự kiến kết thúc phải sau ngày khai giảng.", nameof(i.NgayKetThucDuKien));
         if (i.SiSoToiDa is < 1 or > 60) throw new NghiepVuException("Sĩ số tối đa từ 1 đến 60.", nameof(i.SiSoToiDa));
         if (string.IsNullOrEmpty(i.NgayTrongTuan) || string.IsNullOrEmpty(i.CaHoc)) throw new NghiepVuException("Vui lòng chọn lịch học và ca học.", nameof(i.NgayTrongTuan));
         LopHoc lop;
@@ -222,7 +224,7 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
             if (i.SiSoToiDa < lop.SiSo) throw new NghiepVuException($"Lớp đã có {lop.SiSo} học viên, sĩ số tối đa không được nhỏ hơn.", nameof(i.SiSoToiDa));
             if (lop.MaKhoaHoc != i.MaKhoaHoc && lop.SiSo > 0) throw new NghiepVuException("Lớp đã có học viên ghi danh nên không đổi được khóa học.", nameof(i.MaKhoaHoc));
         }
-        lop.MaKhoaHoc = i.MaKhoaHoc; lop.NgayTrongTuan = i.NgayTrongTuan; lop.CaHoc = i.CaHoc; lop.NgayBatDau = i.NgayBatDau.Value.Date; lop.SiSoToiDa = i.SiSoToiDa;
+        lop.MaKhoaHoc = i.MaKhoaHoc; lop.NgayTrongTuan = i.NgayTrongTuan; lop.CaHoc = i.CaHoc; lop.NgayBatDau = i.NgayBatDau.Value.Date; lop.NgayKetThucDuKien = i.NgayKetThucDuKien.Value.Date; lop.SiSoToiDa = i.SiSoToiDa;
         await db.SaveChangesAsync(ct);
         return lop.MaLopHoc;
     }

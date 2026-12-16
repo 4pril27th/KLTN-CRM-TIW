@@ -17,6 +17,7 @@ Khóa chính là `VARCHAR(10)`, sinh bằng SEQUENCE (ví dụ `LD00001`). Khóa
 - `Lead.SDT` là UNIQUE **trong các lead đang xử lý** (chỉ mục có lọc `TrangThai IN ('Mới','Đang tư vấn','Đã hẹn test')`), để khách hàng cũ đăng ký lại được tạo lead mới cùng SĐT.
 - `Lead.MaKhoaHoc` → `KhoaHoc`, `Lead.MaLopHoc` → `LopHoc` (khóa học, lớp dự kiến; lớp cho phép NULL).
 - `LopHoc.SiSo` ≥ 0 và ≤ `SiSoToiDa` (`CK_LopHoc_SiSoHienTai`); tăng khi ghi danh.
+- `LopHoc.NgayKetThucDuKien` (DATE) NULL hoặc sau `NgayBatDau` (`CK_LopHoc_NgayKetThuc`).
 - `HocVien.BandDiemHienTai` trong khoảng 0–9 (`CK_HocVien_Band`).
 - `YeuCauHoTro.MaNguoiDung` NOT NULL: người tạo yêu cầu là người phụ trách.
 - `LichSuChamSoc.HinhThuc IN ('Gọi điện','Nhắn tin','Gặp trực tiếp')`.
@@ -81,7 +82,7 @@ Danh sách nằm trong README mục "Ghi chú thiết kế CSDL":
 - `HoatDongTriAn.TrangThai`;
 - bảng `DanhMucNguonLead`;
 - `Lead.MaKhoaHoc`, `Lead.MaLopHoc`; chỉ mục UNIQUE có lọc trên `Lead.SDT`;
-- `LopHoc.SiSo`; `HocVien.BandDiemHienTai`; `YeuCauHoTro.MaNguoiDung` NOT NULL;
+- `LopHoc.SiSo`, `LopHoc.NgayKetThucDuKien`; `HocVien.BandDiemHienTai`; `YeuCauHoTro.MaNguoiDung` NOT NULL;
 - bảng `ThongBao`.
 
 Các cột/bảng thêm ở đợt chỉnh sửa khóa luận (khóa học, lớp dự kiến, sĩ số, band học viên, thông báo) đã được đưa vào bảng mô tả CSDL của bản khóa luận chỉnh sửa.
