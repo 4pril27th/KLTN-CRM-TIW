@@ -23,7 +23,7 @@
 - Chia dữ liệu **theo thời gian** 70% / 15% / 15% (huấn luyện / kiểm định / kiểm tra).
 - Các mô hình đã so sánh: Logistic Regression, Decision Tree, Random Forest, XGBoost.
 - Chọn mô hình trên tập kiểm định: ưu tiên Recall, rồi AUC-ROC, với sàn Precision 1,25 × tỉ lệ chuyển đổi nền.
-- **Mô hình triển khai: Decision Tree, `max_depth` = 6, `min_samples_split` = 50, `min_samples_leaf` = 20, ngưỡng phân loại 0,371** (kiểm định ở ngưỡng 0,5: Recall 0,652 / AUC 0,668; tập kiểm tra ở ngưỡng đã chọn: Recall 0,745, Precision 0,345, F1 0,472, AUC-ROC 0,626). Cây có 36 lá nên điểm chỉ có khoảng 30 mức khác nhau.
+- **Mô hình triển khai: Decision Tree, `max_depth` = 6, `min_samples_split` = 50, `min_samples_leaf` = 20, ngưỡng phân loại 0,371** (kiểm định ở ngưỡng 0,5: Recall 0,652 / AUC 0,668; tập kiểm tra ở ngưỡng đã chọn: Recall 0,745, Precision 0,345, F1 0,471, AUC-ROC 0,626). Cây có 36 lá nên điểm chỉ có khoảng 30 mức khác nhau.
 - Cấu hình ở `ml-service/models/cau_hinh_mo_hinh.json`. Phiên bản hiện tại: `DTree-v2.1` (v2.0 là Random Forest còn dùng `SoNgayTuKhiTaoLead`).
 
 ## API (Bảng 3.45)
