@@ -11,10 +11,12 @@ namespace TIW.Crm.Web.Controllers;
 [Authorize(Roles = VaiTroMa.TatCa)]
 public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCauService yeuCau) : CrmController
 {
-    public async Task<IActionResult> Index(string? q, string? hang, int page = 1)
+    /// <param name="chuaTriAn">Chỉ khách thân thiết / VIP chưa được tri ân trong số ngày này (mở từ thẻ chỉ số).</param>
+    public async Task<IActionResult> Index(string? q, string? hang, BoLoc loc, int? chuaTriAn, int page = 1)
     {
-        ViewBag.Q = q; ViewBag.Hang = hang;
-        return View(await daoTao.KhachHangAsync(U, q, hang, page));
+        ViewBag.Q = q; ViewBag.Hang = hang; ViewBag.ChuaTriAn = chuaTriAn;
+        await NapBoLocAsync(loc, VaiTroMa.TuVanVien);
+        return View(await daoTao.KhachHangAsync(U, q, hang, page, loc: loc, chuaTriAnNgay: chuaTriAn));
     }
 
     public async Task<IActionResult> ChiTiet(string id)
@@ -22,7 +24,7 @@ public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCa
         var kh = await daoTao.LayKhachHangAsync(U, id);
         ViewBag.TriAn = await triAn.LichSuAsync(U, null, id, 50);
         ViewBag.ChuongTrinh = await triAn.ChuongTrinhAsync(true);
-        ViewBag.YeuCau = (await yeuCau.DanhSachAsync(U, null, null, null, null)).Where(y => y.MaKhachHang == id).OrderByDescending(y => y.NgayTao).ToList();
+        ViewBag.YeuCau = (await yeuCau.DanhSachAsync(U, null, null, null)).Where(y => y.MaKhachHang == id).OrderByDescending(y => y.NgayTao).ToList();
         return View(kh);
     }
 
@@ -56,11 +58,12 @@ public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCa
 [Authorize(Roles = VaiTroMa.TatCa)]
 public class HocVienController(DaoTaoService daoTao, ConversionService conversion) : CrmController
 {
-    public async Task<IActionResult> Index(string? q, string? trangThai, bool moi = false, int page = 1)
+    public async Task<IActionResult> Index(string? q, string? trangThai, BoLoc loc, bool moi = false, int page = 1)
     {
         ViewBag.Q = q; ViewBag.TrangThai = trangThai; ViewBag.Moi = moi;
         ViewBag.SoMoi = await daoTao.DemHocVienMoiAsync(U);
-        return View(await daoTao.HocVienAsync(U, q, trangThai, moi, page));
+        await NapBoLocAsync(loc, VaiTroMa.TuVanVien);
+        return View(await daoTao.HocVienAsync(U, q, trangThai, moi, page, loc: loc));
     }
 
     public async Task<IActionResult> ChiTiet(string id)
@@ -115,11 +118,12 @@ public class KhoaHocController(DaoTaoService daoTao, Data.CrmDbContext db) : Crm
 [Authorize(Roles = VaiTroMa.TatCa)]
 public class LopHocController(DaoTaoService daoTao) : CrmController
 {
-    public async Task<IActionResult> Index(string? khoa, string? thoiGian = "sap")
+    public async Task<IActionResult> Index(string? khoa, BoLoc loc, string? thoiGian = "sap")
     {
         ViewBag.Khoa = khoa; ViewBag.ThoiGian = thoiGian;
         ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
-        return View(await daoTao.LopHocAsync(U, khoa, thoiGian));
+        await NapBoLocAsync(loc);
+        return View(await daoTao.LopHocAsync(U, khoa, thoiGian, loc));
     }
 
     public async Task<IActionResult> ChiTiet(string id)
@@ -165,11 +169,13 @@ public class LopHocController(DaoTaoService daoTao) : CrmController
 [Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
 public class GhiDanhController(DaoTaoService daoTao, ConversionService conversion) : CrmController
 {
-    public async Task<IActionResult> Index(string? q, string? thanhToan, string? lop, int page = 1)
+    public async Task<IActionResult> Index(string? q, string? thanhToan, string? lop, BoLoc loc, int page = 1)
     {
         ViewBag.Q = q; ViewBag.ThanhToan = thanhToan; ViewBag.Lop = lop;
         if (U.LaCSKH) ViewBag.LopConCho = await conversion.LopConChoAsync(U.MaCoSo, null);
-        return View(await daoTao.GhiDanhAsync(U, q, thanhToan, lop, page));
+        await NapBoLocAsync(loc, VaiTroMa.TuVanVien);
+        ViewBag.TongHocPhi = await daoTao.TongHocPhiAsync(U, q, thanhToan, lop, loc);
+        return View(await daoTao.GhiDanhAsync(U, q, thanhToan, lop, page, loc: loc));
     }
 
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]

@@ -5,9 +5,10 @@
 }
 <div class="page-head"><div><h1>Quản lý người dùng</h1><p>Hồ sơ và tài khoản nhân sự @(u.LaBGD ? "toàn hệ thống" : "của cơ sở"). Tài khoản không bị xóa vật lý để giữ lịch sử công việc.</p></div>
     <a class="btn btn-primary" href="/NguoiDung/Tao">@Icon.Svg("plus", 16) Tạo hồ sơ & tài khoản</a></div>
-<form method="get" class="filters">
+<form method="get" class="filters" data-autosubmit>
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Họ tên, tài khoản, SĐT" />
-    <select name="vaiTro" onchange="this.form.submit()"><option value="">Vai trò: Tất cả</option>
+    <partial name="_BoLocChung" model='new BoLocChungVm()' />
+    <select name="vaiTro"><option value="">Vai trò: Tất cả</option>
         @foreach (var v in new[] { VaiTroMa.BanGiamDoc, VaiTroMa.QuanLyCoSo, VaiTroMa.TuVanVien, VaiTroMa.Cskh }) { <option value="@v" selected="@((string?)ViewBag.VaiTro == v)">@Fmt.TenVaiTro(v)</option> }</select>
     <button class="btn btn-outline" type="submit">Tìm</button>
 </form>

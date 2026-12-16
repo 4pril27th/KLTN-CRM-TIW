@@ -1,0 +1,10 @@
+@model KhoangNgayVm
+@* Chọn kỳ theo dạng "từ ngày ... đến ngày ..." (cả hai ngày đều được tính). Đặt bên trong một form GET. *@
+<div class="khoang-ngay" role="group" aria-label="@(Model.Nhan ?? "Khoảng ngày")">
+    @if (Model.Nhan != null) { <span class="kn-nhan">@Model.Nhan</span> }
+    <span>Từ ngày</span>
+    <input type="date" name="tu" value="@Model.Tu?.ToString("yyyy-MM-dd")" aria-label="Từ ngày" />
+    <span>đến ngày</span>
+    <input type="date" name="den" value="@Model.Den?.ToString("yyyy-MM-dd")" aria-label="Đến ngày" />
+    <button type="submit" class="btn btn-outline btn-sm">Xem</button>
+</div>

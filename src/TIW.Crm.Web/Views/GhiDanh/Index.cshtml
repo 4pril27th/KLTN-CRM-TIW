@@ -6,21 +6,24 @@
 }
 <div class="page-head"><div><h1>Ghi danh</h1><p>Tình trạng đăng ký của học viên vào từng lớp và trạng thái thanh toán của mỗi lượt ghi danh.</p></div>
     @if (u.LaCSKH) { <button class="btn btn-primary" data-open="dlgGhiDanh">@Icon.Svg("plus", 16) Ghi danh mới</button> }</div>
-<form method="get" class="filters">
+<form method="get" class="filters" data-autosubmit>
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên/mã học viên, mã ghi danh" />
     <input type="text" name="lop" value="@ViewBag.Lop" placeholder="Mã lớp" style="min-width:110px" />
-    <select name="thanhToan" onchange="this.form.submit()"><option value="">Thanh toán: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiThanhToan) { <option selected="@((string?)ViewBag.ThanhToan == t)">@t</option> }</select>
+    @if (u.LaQuanLy) { <partial name="_BoLocChung" model='new BoLocChungVm("Tư vấn viên", "Ngày đăng ký")' /> }
+    <select name="thanhToan"><option value="">Thanh toán: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiThanhToan) { <option selected="@((string?)ViewBag.ThanhToan == t)">@t</option> }</select>
     <button class="btn btn-outline" type="submit">Tìm</button>
 </form>
+@if (u.LaQuanLy) { <p class="muted" style="margin:-4px 0 10px">@Model.Total lượt ghi danh phù hợp · tổng học phí <strong>@Fmt.Tien((decimal)ViewBag.TongHocPhi)</strong></p> }
 <div class="card">
     <div class="table-wrap"><table class="table">
-        <thead><tr><th>Mã</th><th>Học viên</th><th>Lớp / khóa học</th><th>Ngày đăng ký</th><th class="right">Học phí</th><th>Thanh toán</th></tr></thead>
+        <thead><tr><th>Mã</th>@if (u.LaBGD) { <th>Cơ sở</th> }<th>Học viên</th><th>Lớp / khóa học</th><th>Ngày đăng ký</th><th class="right">Học phí</th><th>Thanh toán</th></tr></thead>
         <tbody>
         @foreach (var g in Model.Items)
         {
             <tr>
                 <td class="muted">@g.MaGhiDanh</td>
-                <td><a class="lead-name" href="/HocVien/ChiTiet/@g.MaHocVien">@g.TenHocVien</a><div class="lead-sub">@g.MaHocVien</div></td>
+                @if (u.LaBGD) { <td class="nowrap">@Fmt.TenCoSoNgan(g.TenCoSo)</td> }
+                <td><a class="lead-name" href="/HocVien/ChiTiet/@g.MaHocVien">@g.TenHocVien</a><div class="lead-sub">@g.MaHocVien@(g.TenTuVan != null && u.LaQuanLy ? " · TVV " + g.TenTuVan : "")</div></td>
                 <td><a href="/LopHoc/ChiTiet/@g.MaLopHoc">@g.MaLopHoc</a><div class="lead-sub">@g.TenKhoaHoc · KG @Fmt.Ngay(g.NgayBatDau)</div></td>
                 <td>@Fmt.Ngay(g.NgayDangKy)</td><td class="right">@Fmt.Tien(g.DonGia)</td>
                 <td>
@@ -36,7 +39,7 @@
                 </td>
             </tr>
         }
-        @if (Model.Total == 0) { <tr><td colspan="6" class="empty">Không có lượt ghi danh phù hợp.</td></tr> }
+        @if (Model.Total == 0) { <tr><td colspan="@(u.LaBGD ? 7 : 6)" class="empty">Không có lượt ghi danh phù hợp.</td></tr> }
         </tbody>
     </table></div>
     @{ ViewData["PageKey"] = "page"; }

@@ -24,19 +24,23 @@ public static class Ui
     }
 
     /// <summary>Ô chỉ số (trang Phân tích): giá trị kỳ này, kèm mức thay đổi so với tháng trước (mũi tên + chữ, không chỉ dựa vào màu).</summary>
-    public static IHtmlContent Kpi(string nhan, string giaTri, TIW.Crm.Business.Services.ChiSo? ss = null, string? phu = null, bool tangLaTot = true, bool noiBat = false)
+    /// <summary>Thẻ chỉ số; có <paramref name="href"/> thì cả thẻ là liên kết mở danh sách tương ứng.</summary>
+    public static IHtmlContent Kpi(string nhan, string giaTri, TIW.Crm.Business.Services.ChiSo? ss = null, string? phu = null, bool tangLaTot = true, bool noiBat = false,
+        string? href = null)
     {
         static string E(string s) => System.Net.WebUtility.HtmlEncode(s);
         var dong = "";
         if (ss?.ThayDoi is { } d)
         {
             var lop = d == 0 ? "flat" : (d > 0) == tangLaTot ? "up" : "down";
-            dong = $"<div class='sub'><span class='delta {lop}'>{(d > 0 ? "▲ " : d < 0 ? "▼ " : "")}{Fmt.Pt(Math.Abs(d))}%</span> so với tháng trước</div>";
+            dong = $"<div class='sub'><span class='delta {lop}'>{(d > 0 ? "▲ " : d < 0 ? "▼ " : "")}{Fmt.Pt(Math.Abs(d))}%</span> so với kỳ trước</div>";
         }
         else if (ss != null)
-            dong = $"<div class='sub'>{(ss.KyNay > 0 ? "Tháng trước chưa phát sinh" : "Chưa phát sinh trong tháng")}</div>";
+            dong = $"<div class='sub'>{(ss.KyNay > 0 ? "Kỳ trước chưa phát sinh" : "Chưa phát sinh trong kỳ")}</div>";
         var phuHtml = phu != null ? $"<div class='sub'>{E(phu)}</div>" : "";
-        return new HtmlString($"<div class='kpi{(noiBat ? " hl" : "")}'><div class='lbl'>{E(nhan)}</div><div class='val'>{E(giaTri)}</div>{dong}{phuHtml}</div>");
+        var than = $"<div class='lbl'>{E(nhan)}</div><div class='val'>{E(giaTri)}</div>{dong}{phuHtml}";
+        var css = $"kpi{(noiBat ? " hl" : "")}";
+        return new HtmlString(href != null ? $"<a class='{css}' href='{E(href)}'>{than}</a>" : $"<div class='{css}'>{than}</div>");
     }
 
     public static IHtmlContent MucBadge(decimal? diem, DuDoanOptions o)
@@ -77,4 +81,19 @@ public static class Ui
                 foreach (var v in kv.Value) if (!string.IsNullOrEmpty(v)) qb.Add(kv.Key, v!);
         return qb;
     }
+}
+
+/// <summary>Cấu hình hiển thị của bộ lọc chung (_BoLocChung): nhãn ô nhân viên (null = không lọc theo nhân viên) và có lọc theo khoảng ngày hay không.</summary>
+public sealed record BoLocChungVm(string? NhanNv = null, string? NhanNgay = null);
+
+/// <summary>Ô chọn khoảng ngày "Từ ngày ... đến ngày ..." (tham số tu/den, gửi dạng yyyy-MM-dd).</summary>
+public sealed record KhoangNgayVm(DateTime? Tu, DateTime? Den, string? Nhan = null)
+{
+    public static KhoangNgayVm TuKy(TIW.Crm.Business.Services.KyBaoCao ky, string? nhan = null) => new(ky.Tu, ky.DenNgay, nhan);
+}
+
+public static class KyQs
+{
+    /// <summary>Tham số đường dẫn của một kỳ: "tu=yyyy-MM-dd&amp;den=yyyy-MM-dd" (đến ngày được tính).</summary>
+    public static string Of(TIW.Crm.Business.Services.KyBaoCao ky) => $"tu={ky.Tu:yyyy-MM-dd}&den={ky.DenNgay:yyyy-MM-dd}";
 }

@@ -39,8 +39,16 @@
 - **Tổng quan CSKH**: yêu cầu hỗ trợ của chính nhân viên đó và khung "Học viên mới ghi danh" (band, lớp, thanh toán). Danh sách học viên có thẻ "Học viên mới (7 ngày)" và cột band hiện tại.
 - **Thông báo**: chuông trên thanh trên cùng hiện số chưa đọc, danh sách thông báo mới nhất, "Đánh dấu đã đọc", "Xem tất cả" (`/ThongBao`), phần "Việc cần làm".
 - **Điều chuyển** (QLCS, 3.28): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu.
-- **Phân tích** (`/PhanTich`, UC_16): KPI có so sánh tháng trước (▲/▼ %), biểu đồ cột 6 tháng (SVG, một trục, chú giải khi ≥ 2 chuỗi, rê chuột xem số, "Xem bảng số liệu"), thanh ngang phân bổ. Màu chuỗi `#00897b` / `#d28e05` (đã kiểm tra mù màu).
+- **Phân tích** (`/PhanTich`, UC_16): KPI có so sánh kỳ trước (▲/▼ %), biểu đồ cột 6 tháng (SVG, một trục, chú giải khi ≥ 2 chuỗi, rê chuột xem số, "Xem bảng số liệu"), thanh ngang phân bổ. Màu chuỗi `#00897b` / `#d28e05` (đã kiểm tra mù màu).
 - Logo The IELTS Workshop (`wwwroot/img/logo-tiw.svg`, `logo-tiw-mark.svg`) ở thanh điều hướng, trang đăng nhập và favicon.
+
+## Danh sách tổng, bộ lọc chung, chọn kỳ, thẻ chỉ số
+- **Danh sách tổng** của Ban Giám đốc (lead toàn hệ thống, khách hàng, học viên, lớp học, ghi danh, yêu cầu hỗ trợ, tri ân, người dùng) có **cột "Cơ sở"**.
+- Các danh sách này dùng **một bộ lọc chung** `Views/Shared/_BoLocChung.cshtml` (tham số `coSo`, `nv`, `tu`, `den`; lớp `BoLoc`): cơ sở (chỉ BGD), nhân viên phụ trách (TVV cho lead/khách hàng/học viên/ghi danh, CSKH cho yêu cầu hỗ trợ/tri ân), khoảng ngày. Đổi cơ sở thì xóa lựa chọn nhân viên; BGD chưa chọn cơ sở thì nhân viên nhóm theo cơ sở.
+- **Phân tích giữa các cơ sở không tính Văn phòng Trung tâm** (`db.CoSoKinhDoanh()`): tổng quan "Theo cơ sở", phân tích công ty, BC_05, ô chọn cơ sở của báo cáo/phân tích/bộ lọc. Danh sách người dùng vẫn lọc được Văn phòng Trung tâm.
+- **Chọn kỳ theo dạng "Từ ngày … đến ngày …"** (`_KhoangNgay`, tham số `tu`/`den`, cả hai ngày đều tính; đường dẫn cũ `thang`/`nam` vẫn nhận). Mặc định tháng hiện tại. Kỳ so sánh là kỳ liền trước cùng số ngày, chọn trọn tháng thì so với tháng trước. Tiêu đề cột dùng `KyBaoCao.TenNgan` ("Tháng 11/2026" hoặc "01/11 - 15/11/2026").
+- **Mọi thẻ chỉ số (KPI) bấm được** và mở danh sách tương ứng đã lọc (`Ui.Kpi(..., href:)` hoặc `<a class="kpi">`), ví dụ lead đang xử lý → `/Lead?TrangThai=dangxuly`, cần liên hệ hôm nay → `TuongTac=chuahomnay`, chuyển đổi → `TrangThai=Đã chuyển đổi&TheoNgay=chot&tu&den`, doanh thu → `/GhiDanh?tu&den`, yêu cầu mở → `/YeuCau?tt=mo`.
+- Ban Giám đốc **không có mục "Điểm dự đoán"** (`/DuDoan` chỉ cho TVV, QLCS); điểm vẫn hiện trong danh sách lead và BC_03.
 
 ## Quy ước chung
 - Thanh điều hướng hiển thị họ tên và vai trò người dùng (UAT_01).
@@ -53,7 +61,9 @@
 ## Báo cáo (Hình 3.29–3.31)
 - Chỉ BGD và QLCS xem được. QLCS bị giới hạn trong cơ sở của mình; BGD chọn được cơ sở hoặc toàn hệ thống.
 - Ba báo cáo trong khóa luận (BC_01–BC_03) và ba báo cáo bổ sung cho Ban Giám đốc, chỉ có trong ứng dụng (BC_04–BC_06, không thêm vào khóa luận).
-- Kỳ báo cáo là tháng/năm.
+- Kỳ báo cáo chọn theo dạng "từ ngày … đến ngày …" (xem mục trên).
+- Báo cáo chừa khoảng trắng dưới mỗi chức danh để ký (`.report .sign > div` cao tối thiểu 120px, không ngắt trang giữa phần ký).
+- BC_05 (11 cột) dùng khổ rộng `.report-rong`, chữ nhỏ hơn và in khổ A4 ngang, không tràn khỏi trang.
 - Mỗi báo cáo có:
   - phần đầu: đơn vị, địa chỉ, "Mẫu số BC-0x – CRM", tiêu đề, kỳ, đơn vị tính;
   - phần ký tên: Người lập biểu, Trưởng bộ phận tuyển sinh (BC_04, BC_05: Kế toán trưởng; BC_06: Trưởng bộ phận CSKH), Ban giám đốc;

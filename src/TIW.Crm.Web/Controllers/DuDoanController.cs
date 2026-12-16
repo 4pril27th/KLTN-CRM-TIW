@@ -12,7 +12,8 @@ namespace TIW.Crm.Web.Controllers;
 [Authorize(Roles = VaiTroMa.XemLead)]
 public class DuDoanController(LeadService leads, ScoringService scoring, IPredictionClient client, IOptions<DuDoanOptions> opt) : CrmController
 {
-    /// <summary>Tổng quan mô hình + bảng xếp hạng lead đang xử lý theo điểm.</summary>
+    /// <summary>Tổng quan mô hình + bảng xếp hạng lead đang xử lý theo điểm (tư vấn viên, quản lý cơ sở; Ban Giám đốc không dùng màn hình này).</summary>
+    [Authorize(Roles = VaiTroMa.TuVanVien + "," + VaiTroMa.QuanLyCoSo)]
     public async Task<IActionResult> Index(int page = 1)
     {
         var u = U;

@@ -14,23 +14,24 @@
         <a class="@((tg is null or "tatca" ? "" : tg) == k ? "active" : "")" href="@Ui.Url(req, ("thoiGian", k == "" ? "tatca" : k))">@ten</a>
     }
 </nav>
-<form method="get" class="filters">
+<form method="get" class="filters" data-autosubmit>
     <input type="hidden" name="thoiGian" value="@tg" />
-    <select name="khoa" onchange="this.form.submit()"><option value="">Khóa học: Tất cả</option>@foreach (var k in khoa) { <option value="@k.MaKhoaHoc" selected="@((string?)ViewBag.Khoa == k.MaKhoaHoc)">@k.TenKhoaHoc</option> }</select>
+    @if (u.LaBGD) { <partial name="_BoLocChung" model='new BoLocChungVm()' /> }
+    <select name="khoa"><option value="">Khóa học: Tất cả</option>@foreach (var k in khoa) { <option value="@k.MaKhoaHoc" selected="@((string?)ViewBag.Khoa == k.MaKhoaHoc)">@k.TenKhoaHoc</option> }</select>
 </form>
 <div class="card">
     <div class="table-wrap"><table class="table">
-        <thead><tr><th>Lớp</th><th>Khóa học</th><th>Lịch học</th><th>Khai giảng</th><th>Sĩ số</th></tr></thead>
+        <thead><tr><th>Lớp</th>@if (u.LaBGD) { <th>Cơ sở</th> }<th>Khóa học</th><th>Lịch học</th><th>Khai giảng</th><th>Sĩ số</th></tr></thead>
         <tbody>
         @foreach (var l in Model)
         {
             var day = l.SiSo >= l.SiSoToiDa;
             <tr class="clickable" onclick="location='/LopHoc/ChiTiet/@l.MaLopHoc'">
-                <td class="strong">@l.MaLopHoc</td><td>@l.TenKhoaHoc</td><td>@l.NgayTrongTuan · @l.CaHoc</td><td>@Fmt.Ngay(l.NgayBatDau)</td>
+                <td class="strong">@l.MaLopHoc</td>@if (u.LaBGD) { <td class="nowrap">@Fmt.TenCoSoNgan(l.TenCoSo)</td> }<td>@l.TenKhoaHoc</td><td>@l.NgayTrongTuan · @l.CaHoc</td><td>@Fmt.Ngay(l.NgayBatDau)</td>
                 <td><div class="score"><span class="pct">@l.SiSo/@l.SiSoToiDa</span><span class="track"><span class="fill @(day ? "thap" : "")" style="width:@(100 * l.SiSo / Math.Max(1, l.SiSoToiDa))%"></span></span>@if (day) { <span class="badge badge-danger">Đủ sĩ số</span> }</div></td>
             </tr>
         }
-        @if (Model.Count == 0) { <tr><td colspan="5" class="empty">Không có lớp học.</td></tr> }
+        @if (Model.Count == 0) { <tr><td colspan="@(u.LaBGD ? 6 : 5)" class="empty">Không có lớp học.</td></tr> }
         </tbody>
     </table></div>
 </div>

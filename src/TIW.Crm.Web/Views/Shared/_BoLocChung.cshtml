@@ -1,0 +1,37 @@
+@model BoLocChungVm
+@* Bộ lọc chung của các danh sách tổng: cơ sở (chỉ Ban Giám đốc), nhân viên phụ trách và khoảng ngày. Đặt bên trong form GET có data-autosubmit. *@
+@{
+    var loc = (BoLoc?)ViewBag.BoLoc ?? new BoLoc();
+    var dsCoSo = (List<CoSo>?)ViewBag.LocCoSo ?? [];
+    var dsNv = (List<NguoiDung>?)ViewBag.LocNhanVien ?? [];
+    var ky = ViewBag.Ky as KyBaoCao;   // danh sách theo kỳ (yêu cầu hỗ trợ): hiển thị kỳ đang xem khi chưa chọn ngày
+    var (tu, den) = (NgayLoc.Doc(loc.Tu) ?? ky?.Tu, NgayLoc.Doc(loc.Den) ?? ky?.DenNgay);
+}
+@if (dsCoSo.Count > 0)
+{
+    <select name="coSo" aria-label="Cơ sở" onchange="var n=this.form.elements['nv'];if(n)n.value='';">
+        <option value="">Cơ sở: Tất cả</option>
+        @foreach (var c in dsCoSo) { <option value="@c.MaCoSo" selected="@(loc.CoSo == c.MaCoSo)">@c.TenCoSo</option> }
+    </select>
+}
+@if (Model.NhanNv != null && dsNv.Count > 0)
+{
+    <select name="nv" aria-label="@Model.NhanNv">
+        <option value="">@Model.NhanNv: Tất cả</option>
+        @if (dsCoSo.Count > 0 && string.IsNullOrEmpty(loc.CoSo))
+        {
+            foreach (var g in dsNv.GroupBy(n => n.CoSo?.TenCoSo ?? n.MaCoSo))
+            {
+                <optgroup label="@g.Key">@foreach (var n in g) { <option value="@n.MaNguoiDung" selected="@(loc.Nv == n.MaNguoiDung)">@n.HoTen</option> }</optgroup>
+            }
+        }
+        else
+        {
+            foreach (var n in dsNv) { <option value="@n.MaNguoiDung" selected="@(loc.Nv == n.MaNguoiDung)">@n.HoTen</option> }
+        }
+    </select>
+}
+@if (Model.NhanNgay != null)
+{
+    <partial name="_KhoangNgay" model="new KhoangNgayVm(tu, den, Model.NhanNgay)" />
+}

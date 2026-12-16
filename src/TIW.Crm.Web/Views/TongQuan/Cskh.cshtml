@@ -9,10 +9,10 @@
 }
 <div class="page-head"><div><h1>Chào @Fmt.TenNgan(User.ToScope().HoTen)</h1><p>Việc cần xử lý hôm nay: yêu cầu hỗ trợ của bạn, học viên mới ghi danh và tri ân khách hàng thân thiết.</p></div></div>
 <div class="kpis">
-    <div class="kpi"><div class="lbl">Yêu cầu mới của bạn</div><div class="val">@cs.Moi</div><div class="sub">Đã ghi nhận, chưa bắt đầu xử lý</div></div>
-    <div class="kpi hl"><div class="lbl">Quá hạn 3 ngày</div><div class="val">@cs.QuaHan</div><div class="sub">Cần ưu tiên xử lý hôm nay</div></div>
-    <div class="kpi"><div class="lbl">Học viên mới (7 ngày)</div><div class="val">@moi.Total</div><div class="sub">Đã ghi danh khi chuyển đổi từ lead</div></div>
-    <div class="kpi"><div class="lbl">Sinh nhật trong 7 ngày tới</div><div class="val">@ta.SinhNhatSapToi</div><div class="sub">@ta.SinhNhatChuaCoQua học viên chưa có quà</div></div>
+    <a class="kpi" href="/YeuCau?tt=@Uri.EscapeDataString(TrangThaiYeuCau.Moi)"><div class="lbl">Yêu cầu mới của bạn</div><div class="val">@cs.Moi</div><div class="sub">Đã ghi nhận, chưa bắt đầu xử lý</div></a>
+    <a class="kpi hl" href="/YeuCau?tt=quahan"><div class="lbl">Quá hạn 3 ngày</div><div class="val">@cs.QuaHan</div><div class="sub">Cần ưu tiên xử lý hôm nay</div></a>
+    <a class="kpi" href="/HocVien?moi=true"><div class="lbl">Học viên mới (7 ngày)</div><div class="val">@moi.Total</div><div class="sub">Đã ghi danh khi chuyển đổi từ lead</div></a>
+    <a class="kpi" href="/TriAn#can-tri-an"><div class="lbl">Sinh nhật trong 7 ngày tới</div><div class="val">@ta.SinhNhatSapToi</div><div class="sub">@ta.SinhNhatChuaCoQua học viên chưa có quà</div></a>
 </div>
 <div class="grid-2b">
     <div class="card">

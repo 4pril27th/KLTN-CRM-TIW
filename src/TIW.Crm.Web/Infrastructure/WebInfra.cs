@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using TIW.Crm.Business;
+using TIW.Crm.Business.Services;
 using TIW.Crm.Data;
 using TIW.Crm.Data.Entities;
 
@@ -82,6 +83,37 @@ public abstract class CrmController : Controller
         }
         ModelState.AddModelError(ex.Truong ?? "", ex.Message);
         if (ex.Truong != null) ModelState.AddModelError("", ex.Message);
+    }
+
+    /// <summary>
+    /// Kỳ theo khoảng ngày "từ ngày ... đến ngày ..." (tham số tu/den, cả hai ngày đều tính). Thiếu "từ ngày" thì lấy đầu tháng của ngày cuối,
+    /// thiếu "đến ngày" thì lấy hôm nay; không chọn gì thì là tháng hiện tại. Vẫn nhận thang/nam của đường dẫn cũ.
+    /// </summary>
+    protected KyBaoCao ChonKy(string? tu, string? den, int? thang = null, int? nam = null)
+    {
+        var now = HttpContext.RequestServices.GetRequiredService<IClock>().Now.Date;
+        var a = NgayLoc.Doc(tu);
+        var b = NgayLoc.Doc(den);
+        KyBaoCao ky;
+        if (a != null || b != null)
+        {
+            var cuoi = b ?? (a > now ? a.Value : now);
+            ky = KyBaoCao.TuNgay(a ?? new DateTime(cuoi.Year, cuoi.Month, 1), cuoi);
+        }
+        else ky = new KyBaoCao(thang ?? now.Month, nam ?? now.Year);
+        ViewBag.Ky = ky;
+        return ky;
+    }
+
+    /// <summary>Nạp dữ liệu cho bộ lọc chung (_BoLocChung): danh sách cơ sở (chỉ Ban Giám đốc) và nhân viên theo vai trò của danh sách.</summary>
+    protected async Task NapBoLocAsync(BoLoc loc, params string[] vaiTro)
+    {
+        var danhMuc = HttpContext.RequestServices.GetRequiredService<DanhMucService>();
+        var u = U;
+        ViewBag.BoLoc = loc;
+        ViewBag.LocCoSo = u.LaBGD ? await danhMuc.CoSoKinhDoanhAsync() : new List<TIW.Crm.Data.Entities.CoSo>();
+        ViewBag.LocNhanVien = vaiTro.Length > 0 && u.LaQuanLy
+            ? await danhMuc.NhanVienLocAsync(u, loc.CoSoLoc(u), vaiTro) : new List<TIW.Crm.Data.Entities.NguoiDung>();
     }
 
     protected IActionResult QuayLai(string fallback)

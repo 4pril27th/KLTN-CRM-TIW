@@ -4,30 +4,32 @@
     var ky = (KyBaoCao)ViewBag.Ky;
     var u = User.ToScope();
     var tenNguon = Model.Nguon.Count == 0 ? 1 : Model.Nguon.Max(n => n.SoLead);
+    var k = KyQs.Of(ky);
+    string? coSo = ViewBag.CoSo;
+    var qsCs = string.IsNullOrEmpty(coSo) ? "" : "&coSo=" + coSo;
 }
 <div class="page-head">
     <div><h1>@(u.LaBGD ? "Tổng quan toàn hệ thống" : "Tổng quan cơ sở")</h1><p>Tình hình tuyển sinh, chăm sóc và chỉ số kinh doanh @ky.Ten.ToLower().</p></div>
     <form method="get" class="filters" style="margin:0">
-        <select name="thang">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == ky.Thang)">Tháng @t</option> }</select>
-        <select name="nam">@for (var n = 2025; n <= Clock.Now.Year; n++) { <option value="@n" selected="@(n == ky.Nam)">@n</option> }</select>
-        <button class="btn btn-outline" type="submit">Xem</button>
+        @if (!string.IsNullOrEmpty(coSo)) { <input type="hidden" name="coSo" value="@coSo" /> }
+        <partial name="_KhoangNgay" model="KhoangNgayVm.TuKy(ky)" />
     </form>
 </div>
 <div class="kpis">
-    <div class="kpi"><div class="lbl">Lead tiếp nhận @ky.Ten.ToLower()</div><div class="val">@Model.LeadThang</div><div class="sub">Tháng trước: @Model.LeadThangTruoc</div></div>
-    <div class="kpi"><div class="lbl">Đã chuyển đổi (lead trong tháng)</div><div class="val">@Model.ChuyenDoiThang</div><div class="sub">Tỷ lệ chuyển đổi @Fmt.Pt(Model.TyLe)%</div></div>
-    <div class="kpi hl"><div class="lbl">Lead đang xử lý</div><div class="val">@Model.DangXuLy</div><div class="sub">@Model.QuaHan lead quá 3 ngày chưa tương tác</div></div>
-    <div class="kpi"><div class="lbl">Yêu cầu hỗ trợ đang mở</div><div class="val">@Model.YeuCauMo</div><div class="sub">@Model.YeuCauQuaHan yêu cầu quá hạn 3 ngày</div></div>
+    <a class="kpi" href="/Lead?@k@qsCs&SapXep=moi_nhat"><div class="lbl">Lead tiếp nhận · @ky.TenNgan</div><div class="val">@Model.LeadThang</div><div class="sub">Kỳ trước: @Model.LeadThangTruoc</div></a>
+    <a class="kpi" href="/Lead?TrangThai=@Uri.EscapeDataString(TrangThaiLead.DaChuyenDoi)&@k@qsCs"><div class="lbl">Đã chuyển đổi (lead trong kỳ)</div><div class="val">@Model.ChuyenDoiThang</div><div class="sub">Tỷ lệ chuyển đổi @Fmt.Pt(Model.TyLe)%</div></a>
+    <a class="kpi hl" href="/Lead?TrangThai=@LeadService.TrangThaiLocDangXuLy@qsCs"><div class="lbl">Lead đang xử lý</div><div class="val">@Model.DangXuLy</div><div class="sub">@Model.QuaHan lead quá 3 ngày chưa tương tác</div></a>
+    <a class="kpi" href="/YeuCau?tt=mo@qsCs"><div class="lbl">Yêu cầu hỗ trợ đang mở</div><div class="val">@Model.YeuCauMo</div><div class="sub">@Model.YeuCauQuaHan yêu cầu quá hạn 3 ngày</div></a>
 </div>
 <div class="grid-2b">
     <div class="card">
-        <div class="card-head"><h2>Kết quả làm việc của tư vấn viên</h2><a href="/BaoCao?loai=bc02&thang=@ky.Thang&nam=@ky.Nam">Báo cáo BC_02</a></div>
+        <div class="card-head"><h2>Kết quả làm việc của tư vấn viên</h2><a href="/BaoCao?loai=bc02&@k@qsCs">Báo cáo BC_02</a></div>
         <div class="table-wrap"><table class="table">
             <thead><tr><th>Tư vấn viên</th><th class="right">Lead</th><th class="right">Tương tác</th><th class="right">Chuyển đổi</th><th class="right">Tỷ lệ</th><th class="right">Quá hạn</th></tr></thead>
             <tbody>
             @foreach (var t in Model.TuVan)
             {
-                <tr><td class="strong"><a href="/Lead?MaTuVan=@t.MaNguoiDung">@t.HoTen</a></td><td class="right">@t.LeadDuocPhan</td><td class="right">@t.SoLanTuongTac</td>
+                <tr><td class="strong"><a href="/Lead?nv=@t.MaNguoiDung&@k">@t.HoTen</a></td><td class="right">@t.LeadDuocPhan</td><td class="right">@t.SoLanTuongTac</td>
                     <td class="right">@t.DaChuyenDoi</td><td class="right">@Fmt.Pt(t.TyLe)%</td><td class="right @(t.QuaHan > 0 ? "warn-text" : "")">@t.QuaHan</td></tr>
             }
             </tbody>
@@ -35,7 +37,7 @@
     </div>
     <div class="stack">
         <div class="card">
-            <div class="card-head"><h3>Phễu lead @ky.Ten.ToLower()</h3><a href="/BaoCao?loai=bc01&thang=@ky.Thang&nam=@ky.Nam">BC_01</a></div>
+            <div class="card-head"><h3>Phễu lead @ky.Ten.ToLower()</h3><a href="/BaoCao?loai=bc01&@k@qsCs">BC_01</a></div>
             <div class="card-body funnel">
                 @foreach (var (tt, n) in Model.Pheu.TheoTrangThai)
                 {
@@ -57,11 +59,11 @@
 </div>
 <div class="grid-2b mt-16">
     <div class="card card-pad">
-        <h3>Chỉ số kinh doanh @ky.Ten.ToLower()</h3>
+        <h3>Chỉ số kinh doanh · @ky.TenNgan</h3>
         <div class="kpis mt-12" style="grid-template-columns:1fr 1fr;margin-bottom:0">
-            <div class="kpi"><div class="lbl">Số khóa học bán được</div><div class="val">@Model.KinhDoanh.SoKhoaBan</div><div class="sub">Lượt ghi danh trong kỳ</div></div>
-            <div class="kpi"><div class="lbl">Doanh thu ghi danh (theo học phí niêm yết)</div><div class="val" style="font-size:20px">@Fmt.Tien(Model.KinhDoanh.DoanhThu)</div>
-                <div class="sub">@Model.KinhDoanh.DaThanhToanDu đã thanh toán đủ · @Model.KinhDoanh.ChuaThanhToan chưa thanh toán</div></div>
+            <a class="kpi" href="/GhiDanh?@k@qsCs"><div class="lbl">Số khóa học bán được</div><div class="val">@Model.KinhDoanh.SoKhoaBan</div><div class="sub">Lượt ghi danh trong kỳ</div></a>
+            <a class="kpi" href="/GhiDanh?@k@qsCs"><div class="lbl">Doanh thu ghi danh (theo học phí niêm yết)</div><div class="val" style="font-size:20px">@Fmt.Tien(Model.KinhDoanh.DoanhThu)</div>
+                <div class="sub">@Model.KinhDoanh.DaThanhToanDu đã thanh toán · @Model.KinhDoanh.ChuaThanhToan chưa thanh toán</div></a>
         </div>
     </div>
     @if (u.LaBGD)
@@ -73,7 +75,7 @@
                 <tbody>
                 @foreach (var c in Model.CoSo)
                 {
-                    <tr><td>@c.TenCoSo</td><td class="right">@c.Lead</td><td class="right">@c.ChuyenDoi</td><td class="right">@(c.Lead == 0 ? "—" : Fmt.Pt(100m * c.ChuyenDoi / c.Lead) + "%")</td></tr>
+                    <tr><td><a href="/Lead?coSo=@c.MaCoSo&@k">@c.TenCoSo</a></td><td class="right">@c.Lead</td><td class="right">@c.ChuyenDoi</td><td class="right">@(c.Lead == 0 ? "—" : Fmt.Pt(100m * c.ChuyenDoi / c.Lead) + "%")</td></tr>
                 }
                 </tbody>
             </table></div>

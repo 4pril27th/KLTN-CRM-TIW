@@ -7,7 +7,7 @@ using TIW.Crm.Data.Entities;
 namespace TIW.Crm.Business.Services;
 
 public sealed record YeuCauItem(string MaYeuCau, string MaKhachHang, string TenKhachHang, string? HocVien, string? NoiDung, string TrangThai,
-    DateTime NgayTao, DateTime? NgayGiaiQuyet, string MaNguoiDung, string TenNguoiXuLy, bool QuaHan, int SoNgay);
+    DateTime NgayTao, DateTime? NgayGiaiQuyet, string MaNguoiDung, string TenNguoiXuLy, bool QuaHan, int SoNgay, string? TenCoSo = null);
 public sealed record ChiSoYeuCau(int Moi, int DangXuLy, int QuaHan, int DaGiaiQuyetThang, double? ThoiGianXuLyTb);
 
 /// <summary>
@@ -33,9 +33,18 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
         return db.YeuCauHoTros.Where(_ => false);
     }
 
-    public async Task<List<YeuCauItem>> DanhSachAsync(UserScope u, string? q, string? maNguoiXuLy, int? thang, int? nam, CancellationToken ct = default)
+    /// <summary>Yêu cầu trong phạm vi, lọc theo cơ sở (cơ sở của nhân viên CSKH phụ trách) và người xử lý.</summary>
+    private IQueryable<YeuCauHoTro> Loc(UserScope u, BoLoc? loc)
     {
         var x = PhamVi(u);
+        if (loc?.CoSoLoc(u) is { } cs) x = x.Where(y => y.NguoiDung!.MaCoSo == cs);
+        if (!u.LaCSKH && loc?.NvLoc is { } nv) x = x.Where(y => y.MaNguoiDung == nv);
+        return x;
+    }
+
+    public async Task<List<YeuCauItem>> DanhSachAsync(UserScope u, string? q, string? maNguoiXuLy, KyBaoCao? ky, BoLoc? loc = null, CancellationToken ct = default)
+    {
+        var x = Loc(u, loc);
         if (!string.IsNullOrWhiteSpace(q))
         {
             var s = q.Trim();
@@ -44,33 +53,33 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
         }
         if (!string.IsNullOrEmpty(maNguoiXuLy)) x = x.Where(y => y.MaNguoiDung == maNguoiXuLy);
         var now = clock.Now;
-        // "Đã giải quyết" chỉ hiển thị theo tháng được chọn; yêu cầu đang mở luôn hiển thị
-        if (thang is { } t && nam is { } n)
+        // "Đã giải quyết" chỉ hiển thị theo kỳ được chọn; yêu cầu đang mở luôn hiển thị
+        if (ky != null)
         {
-            var tu = new DateTime(n, t, 1);
-            var den = tu.AddMonths(1);
+            var tu = ky.Tu;
+            var den = ky.Den;
             x = x.Where(y => y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet || (y.NgayGiaiQuyet >= tu && y.NgayGiaiQuyet < den));
         }
         var rows = await x.OrderBy(y => y.NgayTao).Select(y => new
         {
             y.MaYeuCau, y.MaKhachHang, Ten = y.KhachHang!.HoTen, Hv = y.KhachHang.HocViens.Select(h => h.HoTen).FirstOrDefault(), y.NoiDung, y.TrangThai,
-            y.NgayTao, y.NgayGiaiQuyet, y.MaNguoiDung, Nv = y.NguoiDung!.HoTen,
+            y.NgayTao, y.NgayGiaiQuyet, y.MaNguoiDung, Nv = y.NguoiDung!.HoTen, CoSo = y.NguoiDung.CoSo!.TenCoSo,
         }).ToListAsync(ct);
         return rows.Select(r =>
         {
             var ketThuc = r.NgayGiaiQuyet ?? now;
             var soNgay = (int)Math.Floor((ketThuc - r.NgayTao).TotalDays);
             return new YeuCauItem(r.MaYeuCau, r.MaKhachHang, r.Ten, r.Hv, r.NoiDung, r.TrangThai, r.NgayTao, r.NgayGiaiQuyet, r.MaNguoiDung, r.Nv,
-                r.TrangThai != TrangThaiYeuCau.DaGiaiQuyet && soNgay >= QuaHan, soNgay);
+                r.TrangThai != TrangThaiYeuCau.DaGiaiQuyet && soNgay >= QuaHan, soNgay, r.CoSo);
         }).ToList();
     }
 
-    public async Task<ChiSoYeuCau> ChiSoAsync(UserScope u, int thang, int nam, CancellationToken ct = default)
+    public async Task<ChiSoYeuCau> ChiSoAsync(UserScope u, KyBaoCao ky, BoLoc? loc = null, CancellationToken ct = default)
     {
-        var x = PhamVi(u);
+        var x = Loc(u, loc);
         var moc = clock.Now.AddDays(-QuaHan);
-        var tu = new DateTime(nam, thang, 1);
-        var den = tu.AddMonths(1);
+        var tu = ky.Tu;
+        var den = ky.Den;
         var moi = await x.CountAsync(y => y.TrangThai == TrangThaiYeuCau.Moi, ct);
         var dang = await x.CountAsync(y => y.TrangThai == TrangThaiYeuCau.DangXuLy, ct);
         var quaHan = await x.CountAsync(y => y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet && y.NgayTao <= moc, ct);
@@ -175,7 +184,7 @@ public sealed class YeuCauService(CrmDbContext db, IIdGenerator ids, IClock cloc
 }
 
 public sealed record TriAnItem(string MaLichSuTriAn, string MaKhachHang, string TenKhachHang, string HangThanhVien, string? HocVien,
-    string MaHoatDong, string TenHoatDong, string? NoiDung, DateTime NgayThucHien, string TenNguoiThucHien);
+    string MaHoatDong, string TenHoatDong, string? NoiDung, DateTime NgayThucHien, string TenNguoiThucHien, string? TenCoSo = null);
 public sealed record CanTriAn(string MaKhachHang, string TenKhachHang, string HangThanhVien, string? TenHocVien, string MaHoatDong,
     string TenHoatDong, string LyDo, DateTime NgayDenHan);
 public sealed record ChiSoTriAn(int HoatDongThang, int HoatDongThangTruoc, int SinhNhatSapToi, int SinhNhatChuaCoQua, int ThanThietVaVip,
@@ -216,15 +225,20 @@ public sealed class TriAnService(CrmDbContext db, IIdGenerator ids, IClock clock
         return h.MaHoatDong;
     }
 
-    public async Task<List<TriAnItem>> LichSuAsync(UserScope u, string? maHoatDong, string? maKhachHang, int top, CancellationToken ct = default)
+    public async Task<List<TriAnItem>> LichSuAsync(UserScope u, string? maHoatDong, string? maKhachHang, int top, BoLoc? loc = null, CancellationToken ct = default)
     {
         var kh = daoTao.KhachHangPhamVi(u).Select(k => k.MaKhachHang);
         var x = db.LichSuTriAns.Where(t => u.LaBGD || kh.Contains(t.MaKhachHang));
+        if (loc?.CoSoLoc(u) is { } cs) x = x.Where(t => t.NguoiDung!.MaCoSo == cs);
+        if (loc?.NvLoc is { } nv) x = x.Where(t => t.MaNguoiDung == nv);
+        var (tu, den) = loc?.Khoang ?? (null, null);
+        if (tu != null) x = x.Where(t => t.NgayThucHien >= tu);
+        if (den != null) x = x.Where(t => t.NgayThucHien < den);
         if (!string.IsNullOrEmpty(maHoatDong)) x = x.Where(t => t.MaHoatDong == maHoatDong);
         if (!string.IsNullOrEmpty(maKhachHang)) x = x.Where(t => t.MaKhachHang == maKhachHang);
         return await x.OrderByDescending(t => t.NgayThucHien).ThenByDescending(t => t.MaLichSuTriAn).Take(top)
             .Select(t => new TriAnItem(t.MaLichSuTriAn, t.MaKhachHang, t.KhachHang!.HoTen, t.KhachHang.HangThanhVien,
-                t.KhachHang.HocViens.Select(h => h.HoTen).FirstOrDefault(), t.MaHoatDong, t.HoatDong!.TenHoatDong, t.NoiDung, t.NgayThucHien, t.NguoiDung!.HoTen))
+                t.KhachHang.HocViens.Select(h => h.HoTen).FirstOrDefault(), t.MaHoatDong, t.HoatDong!.TenHoatDong, t.NoiDung, t.NgayThucHien, t.NguoiDung!.HoTen, t.NguoiDung.CoSo!.TenCoSo))
             .ToListAsync(ct);
     }
 

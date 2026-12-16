@@ -11,19 +11,12 @@ namespace TIW.Crm.Web.Controllers;
 /// Quản lý cơ sở xem cơ sở và từng nhân viên; Ban Giám đốc xem toàn công ty và đi sâu vào từng cơ sở.
 /// </summary>
 [Authorize(Roles = VaiTroMa.TatCa)]
-public class PhanTichController(PhanTichService phanTich, DanhMucService danhMuc, IClock clock) : CrmController
+public class PhanTichController(PhanTichService phanTich, DanhMucService danhMuc) : CrmController
 {
-    private KyBaoCao Ky(int? thang, int? nam)
-    {
-        var ky = new KyBaoCao(thang ?? clock.Now.Month, nam ?? clock.Now.Year);
-        ViewBag.Ky = ky;
-        return ky;
-    }
-
-    public async Task<IActionResult> Index(int? thang, int? nam)
+    public async Task<IActionResult> Index(string? tu, string? den, int? thang, int? nam)
     {
         var u = U;
-        var ky = Ky(thang, nam);
+        var ky = ChonKy(tu, den, thang, nam);
         if (u.LaTVV) return View("TuVan", await phanTich.TuVanAsync(u, ky));
         if (u.LaCSKH) return View("Cskh", await phanTich.CskhAsync(u, ky));
         if (u.LaQLCS) return View("CoSo", await phanTich.CoSoAsync(u, ky, u.MaCoSo));
@@ -32,10 +25,10 @@ public class PhanTichController(PhanTichService phanTich, DanhMucService danhMuc
 
     /// <summary>Phân tích một cơ sở: Quản lý cơ sở chỉ xem cơ sở của mình, Ban Giám đốc chọn cơ sở bất kỳ.</summary>
     [Authorize(Roles = VaiTroMa.QuanLy)]
-    public async Task<IActionResult> CoSo(string? id, int? thang, int? nam)
+    public async Task<IActionResult> CoSo(string? id, string? tu, string? den, int? thang, int? nam)
     {
-        var ky = Ky(thang, nam);
-        ViewBag.DsCoSo = U.LaBGD ? await danhMuc.CoSoAsync() : [];
+        var ky = ChonKy(tu, den, thang, nam);
+        ViewBag.DsCoSo = U.LaBGD ? await danhMuc.CoSoKinhDoanhAsync() : [];
         return View("CoSo", await phanTich.CoSoAsync(U, ky, U.LaBGD ? id : U.MaCoSo));
     }
 }

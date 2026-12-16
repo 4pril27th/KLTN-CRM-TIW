@@ -11,14 +11,16 @@
         Model.XuHuong.Select(x => new[] { x.GiaTri2 }).ToList(), "lead");
     string Ngay(double? d) => d is { } x ? Fmt.So((decimal)x) : "—";
     var url = u.LaBGD ? $"/PhanTich/CoSo/{Model.MaCoSo}" : "/PhanTich";
+    var qk = KyQs.Of(ky);
+    var cs = u.LaBGD ? "&coSo=" + Model.MaCoSo : "";
 }
-<div class="crumb">@if (u.LaBGD) { <a href="/PhanTich?thang=@ky.Thang&nam=@ky.Nam">Toàn công ty</a> <text>/ </text> }@Model.TenCoSo</div>
+<div class="crumb">@if (u.LaBGD) { <a href="/PhanTich?@qk">Toàn công ty</a> <text>/ </text> }@Model.TenCoSo</div>
 <div class="page-head">
     <div><h1>Phân tích cơ sở · @ky.Ten</h1><p>@Model.TenCoSo: tình hình tuyển sinh, doanh thu, khóa học và kết quả của từng nhân viên.</p></div>
     <div class="row">
         @if (dsCoSo.Count > 0)
         {
-            <form method="get" class="filters" style="margin:0" onchange="location='/PhanTich/CoSo/'+this.querySelector('select').value+'?thang=@ky.Thang&nam=@ky.Nam'">
+            <form method="get" class="filters" style="margin:0" onchange="location='/PhanTich/CoSo/'+this.querySelector('select').value+'?@qk'">
                 <select aria-label="Cơ sở">@foreach (var c in dsCoSo) { <option value="@c.MaCoSo" selected="@(c.MaCoSo == Model.MaCoSo)">@c.TenCoSo</option> }</select>
             </form>
         }
@@ -26,11 +28,11 @@
     </div>
 </div>
 <div class="kpis kpis-5">
-    @Ui.Kpi("Lead mới", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi, $"{Model.LeadDangXuLy} lead đang xử lý")
-    @Ui.Kpi("Chuyển đổi", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Tỷ lệ chốt thành công {Fmt.Pt(Model.TyLe.KyNay)}%")
-    @Ui.Kpi("Doanh thu", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu, $"{Model.SoKhoaBan} khóa học bán được", noiBat: true)
-    @Ui.Kpi("Học viên đang học", Model.HocVienDangHoc.ToString(), null, $"{Model.KhoaHoc.Sum(k => k.LopSap)} lớp sắp khai giảng")
-    @Ui.Kpi("Yêu cầu hỗ trợ đang mở", Model.YeuCauMo.ToString(), null, Model.YeuCauQuaHan > 0 ? $"{Model.YeuCauQuaHan} yêu cầu quá 3 ngày" : "Không có yêu cầu quá hạn")
+    @Ui.Kpi("Lead mới", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi, $"{Model.LeadDangXuLy} lead đang xử lý", href: $"/Lead?{qk}{cs}&SapXep=moi_nhat")
+    @Ui.Kpi("Chuyển đổi", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Tỷ lệ chốt thành công {Fmt.Pt(Model.TyLe.KyNay)}%", href: $"/Lead?TrangThai={Uri.EscapeDataString(TrangThaiLead.DaChuyenDoi)}&TheoNgay=chot&{qk}{cs}")
+    @Ui.Kpi("Doanh thu", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu, $"{Model.SoKhoaBan} khóa học bán được", noiBat: true, href: $"/GhiDanh?{qk}{cs}")
+    @Ui.Kpi("Học viên đang học", Model.HocVienDangHoc.ToString(), null, $"{Model.KhoaHoc.Sum(x => x.LopSap)} lớp sắp khai giảng", href: $"/HocVien?trangThai={Uri.EscapeDataString("Đang học")}{cs}")
+    @Ui.Kpi("Yêu cầu hỗ trợ đang mở", Model.YeuCauMo.ToString(), null, Model.YeuCauQuaHan > 0 ? $"{Model.YeuCauQuaHan} yêu cầu quá 3 ngày" : "Không có yêu cầu quá hạn", href: $"/YeuCau?tt=mo{cs}")
 </div>
 <div class="pt-grid">
     <div class="card card-pad"><partial name="_BieuDoCot" model="doanhThu" /></div>

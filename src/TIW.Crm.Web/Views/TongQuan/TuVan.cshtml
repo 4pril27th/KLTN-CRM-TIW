@@ -21,14 +21,14 @@
     <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@ViewBag.ThongBaoDiem Danh sách vẫn sử dụng được bình thường.</div></div>
 }
 <div class="kpis">
-    <div class="kpi"><div class="lbl">Lead đang phụ trách</div><div class="val">@Model.DangPhuTrach</div>
-        <div class="sub">@Model.Moi mới, @Model.DangTuVan đang tư vấn, @Model.DaHenTest đã hẹn test</div></div>
-    <div class="kpi hl"><div class="lbl">Cần liên hệ hôm nay</div><div class="val">@Model.CanLienHe</div>
-        <div class="sub">@Model.QuaHan lead đã quá 3 ngày chưa tương tác · @Model.ChuaLienHe chưa liên hệ</div></div>
-    <div class="kpi"><div class="lbl">Lead có điểm dự đoán cao</div><div class="val">@(khaDung ? Model.DiemCao.ToString() : "—")</div>
-        <div class="sub">Xác suất chuyển đổi từ @Fmt.PhanTram(o.NguongCao) trở lên</div></div>
-    <div class="kpi"><div class="lbl">Chuyển đổi tháng @now.Month</div><div class="val">@Model.ChuyenDoiThang <small>/ @Model.LeadThang lead đã chốt</small></div>
-        <div class="sub">Tỷ lệ chốt thành công @Fmt.Pt(Model.TyLeThang)%</div></div>
+    <a class="kpi" href="/Lead?TrangThai=@LeadService.TrangThaiLocDangXuLy"><div class="lbl">Lead đang phụ trách</div><div class="val">@Model.DangPhuTrach</div>
+        <div class="sub">@Model.Moi mới, @Model.DangTuVan đang tư vấn, @Model.DaHenTest đã hẹn test</div></a>
+    <a class="kpi hl" href="/Lead?TuongTac=chuahomnay&SapXep=tuong_tac"><div class="lbl">Cần liên hệ hôm nay</div><div class="val">@Model.CanLienHe</div>
+        <div class="sub">@Model.QuaHan lead đã quá 3 ngày chưa tương tác · @Model.ChuaLienHe chưa liên hệ</div></a>
+    <a class="kpi" href="/Lead?MucDiem=cao&TrangThai=@LeadService.TrangThaiLocDangXuLy"><div class="lbl">Lead có điểm dự đoán cao</div><div class="val">@(khaDung ? Model.DiemCao.ToString() : "—")</div>
+        <div class="sub">Xác suất chuyển đổi từ @Fmt.PhanTram(o.NguongCao) trở lên</div></a>
+    <a class="kpi" href="/Lead?TrangThai=@Uri.EscapeDataString(TrangThaiLead.DaChuyenDoi)&TheoNgay=chot&tu=@Fmt.Iso(new DateTime(now.Year, now.Month, 1))&den=@Fmt.Iso(now)"><div class="lbl">Chuyển đổi tháng @now.Month</div><div class="val">@Model.ChuyenDoiThang <small>/ @Model.LeadThang lead đã chốt</small></div>
+        <div class="sub">Tỷ lệ chốt thành công @Fmt.Pt(Model.TyLeThang)%</div></a>
 </div>
 <div class="grid-2">
     <div class="card">

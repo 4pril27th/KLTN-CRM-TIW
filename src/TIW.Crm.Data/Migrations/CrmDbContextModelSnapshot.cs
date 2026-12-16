@@ -193,7 +193,7 @@ namespace TIW.Crm.Data.Migrations
 
                     b.ToTable("GhiDanh", null, t =>
                         {
-                            t.HasCheckConstraint("CK_GhiDanh_TrangThaiThanhToan", "[TrangThaiThanhToan] IN (N'Chưa thanh toán', N'Thanh toán một phần', N'Đã thanh toán')");
+                            t.HasCheckConstraint("CK_GhiDanh_TrangThaiThanhToan", "[TrangThaiThanhToan] IN (N'Chưa thanh toán', N'Đã thanh toán')");
                         });
                 });
 

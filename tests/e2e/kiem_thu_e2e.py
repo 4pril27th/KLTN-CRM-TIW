@@ -377,7 +377,7 @@ if ma15:
                                                        "HoTenHocVien": "Phạm Minh Đức", "GioiTinhHocVien": "Nam", "NgaySinhHocVien": ns20.isoformat(),
                                                        "HoTenKhachHang": "Phạm Minh Đức", "GioiTinhKhachHang": "Nam", "QuanHe": "Bản thân",
                                                        "SdtKhachHang": sdt15, "CccdKhachHang": "001" + ngau_nhien(9), "DiaChi": "Cầu Giấy, Hà Nội",
-                                                       "TrangThaiThanhToan": "Thanh toán một phần"},
+                                                       "TrangThaiThanhToan": "Đã thanh toán"},
                            token_from=f"/Lead/ChuyenDoi/{ma15}")
     ct = p.get(f"/Lead/ChiTiet/{ma15}")[1]
     kh15 = re.search(r"/KhachHang/ChiTiet/(KH\d+)", cskh.get("/KhachHang?q=" + sdt15)[1])
@@ -388,7 +388,7 @@ if ma15:
          f"{st} {html[:200] if st == 200 else ''}")
     kiem("UAT_15 Khách hàng là chính học viên, quan hệ 'Bản thân'", "Bản thân" in kh_html and "Phạm Minh Đức" in kh_html)
     kiem("UAT_37 Thanh toán xong -> học viên được ghi danh vào lớp đã chọn, ngày đăng ký hôm nay, đúng tình trạng thanh toán",
-         lop15 in hv_html and "Thanh toán một phần" in hv_html and HOM_NAY.strftime("%d/%m/%Y") in hv_html)
+         lop15 in hv_html and "Đã thanh toán" in hv_html and HOM_NAY.strftime("%d/%m/%Y") in hv_html)
     moi = cskh.get("/HocVien?moi=true")[1]
     tb_cskh = thong_bao(cskh)
     kiem("UAT_15 Nhân viên CSKH nhận thông báo học viên mới và thấy học viên trong danh sách 'Học viên mới'",
@@ -457,7 +457,7 @@ def chi_so_yc(html):
     g = lambda lbl: int(re.search(r'<div class="lbl">' + lbl + r'[^<]*</div><div class="val">(\d+)</div>', html).group(1))
     cot = dict((t, int(n)) for t, n in re.findall(r'</span>(Mới|Đang xử lý|Đã giải quyết)</span><span class="badge badge-outline">(\d+)</span>', html))
     the = re.findall(r'<a class="yc" href="/YeuCau/ChiTiet/(YC\d+)">(.*?)</a>', html, re.S)
-    return {"moi": g("Yêu cầu mới"), "dang": g("Đang xử lý"), "qua_han": g("Quá hạn 3 ngày"), "gq": g("Đã giải quyết tháng"), "cot": cot, "the": the}
+    return {"moi": g("Yêu cầu mới"), "dang": g("Đang xử lý"), "qua_han": g("Quá hạn 3 ngày"), "gq": g("Đã giải quyết"), "cot": cot, "the": the}
 
 
 html = trang_ok(cskh, "/YeuCau", "Theo dõi thắc mắc")
@@ -533,7 +533,7 @@ trang_ok(ql, "/", "Kết quả làm việc của tư vấn viên")
 html = trang_ok(ql, "/Lead", "Lead toàn cơ sở")
 TT = ["Mới", "Đang tư vấn", "Đã hẹn test", "Đã chuyển đổi", "Rời bỏ"]
 tong_cs = {t: dem_tab(html, t) for t in TT}
-tv = re.findall(r'<option value="(ND\d+)"[^>]*>([^<]+)</option>', re.search(r'<select name="MaTuVan">(.*?)</select>', html, re.S).group(1))
+tv = re.findall(r'<option value="(ND\d+)"[^>]*>([^<]+)</option>', re.search(r'<select name="nv"[^>]*>(.*?)</select>', html, re.S).group(1))
 cong = {t: 0 for t in TT}
 for ma_tv, _ in tv:
     h = ql.get(f"/Lead?MaTuVan={ma_tv}")[1]
@@ -580,7 +580,7 @@ if yc40:
     st, _, loc = cskh.get(f"/YeuCau/ChiTiet/{yc40}")
     kiem("UAT_40 Nhân viên cũ không mở được yêu cầu đã chuyển đi", st in (403, 404) or "KhongCoQuyen" in (loc or ""), f"{st} {loc}")
 
-KY = "thang=10&nam=2026"
+KY = "tu=2026-10-01&den=2026-10-31"   # chọn kỳ theo khoảng ngày (trọn tháng 10 -> so với tháng 9)
 for loai in ("bc01", "bc02", "bc03"):
     trang_ok(ql, f"/BaoCao?loai={loai}&{KY}", "Mẫu số")
 # UAT_27 BC_01
@@ -599,7 +599,7 @@ html = ql.get(f"/BaoCao?loai=bc02&{KY}")[1]
 dong02 = re.findall(r'<tr><td class="c">(\d+)</td><td>([^<]+)</td>' + r'<td class="n">([\d.,]+)</td>' * 6 + r'</tr>', html)
 tong02 = re.search(r'<td colspan="2">TỔNG CỘNG</td>' + r'<td class="n">([\d.,]+)</td>' * 6, html)
 kiem("UAT_28 Mỗi tư vấn viên một dòng: lead được phân, số lần tương tác, đã chuyển đổi, tỷ lệ tháng này, tháng trước, quá 3 ngày",
-     len(dong02) >= 2 and "TỶ LỆ CHUYỂN ĐỔI T10" in html and "TỶ LỆ CHUYỂN ĐỔI T9" in html and "QUÁ 3 NGÀY CHƯA TƯƠNG TÁC" in html, len(dong02))
+     len(dong02) >= 2 and "TỶ LỆ CHUYỂN ĐỔI THÁNG 10/2026" in html and "TỶ LỆ CHUYỂN ĐỔI THÁNG 9/2026" in html and "QUÁ 3 NGÀY CHƯA TƯƠNG TÁC" in html, len(dong02))
 cot_tong = all(sum(so(d[2 + i]) for d in dong02) == so(tong02.group(1 + i)) for i in (0, 1, 2, 5)) if tong02 else False
 ty_le_dung = all(abs(so(d[5]) - (round(so(d[4]) / so(d[2]) * 100, 1) if so(d[2]) else 0)) < 0.06 for d in dong02)
 kiem("UAT_28 Dòng tổng cộng bằng tổng các dòng; tỷ lệ chuyển đổi = đã chuyển đổi / lead được phân", cot_tong and ty_le_dung,
@@ -631,8 +631,8 @@ for loai in ("bc04", "bc06"):
     trang_ok(ql, f"/BaoCao?loai={loai}&{KY}", "Mẫu số")
 d4 = dong_ma_so(ql.get(f"/BaoCao?loai=bc04&{KY}")[1])
 kh4 = [v[0] for m, v in d4.items() if m.startswith("1") and m != "100"]
-kiem("BC_04 Doanh thu: 100 = tổng theo khóa học; 200 = 210 + 220 + 230 = 100; 310 = 311 + 312",
-     "100" in d4 and d4["100"][0] == sum(kh4) == d4["200"][0] == d4["210"][0] + d4["220"][0] + d4["230"][0]
+kiem("BC_04 Doanh thu: 100 = tổng theo khóa học; 200 = 210 (đã thanh toán) + 220 (chưa thanh toán) = 100; 310 = 311 + 312",
+     "100" in d4 and "230" not in d4 and d4["100"][0] == sum(kh4) == d4["200"][0] == d4["210"][0] + d4["220"][0]
      and d4["310"][0] == d4["311"][0] + d4["312"][0] and d4["100"][0] > 0, {k: d4[k] for k in sorted(d4)[:12]})
 d6 = dong_ma_so(ql.get(f"/BaoCao?loai=bc06&{KY}")[1])
 kiem("BC_06 Chăm sóc khách hàng: 100 = 110 + 120 + 130; 300 = tổng các hoạt động tri ân",
@@ -661,6 +661,36 @@ kiem("BC_05 Mỗi cơ sở kinh doanh một dòng (3 cơ sở); dòng TỔNG C�
      len(dong05) == 3 and cot05 and abs(sum(so(d[9]) for d in dong05) - 100) < 0.5
      and all(abs(so(d[4]) - (round(so(d[3]) / so(d[2]) * 100, 1) if so(d[2]) else 0)) < 0.06 for d in dong05),
      [d[1] for d in dong05])
+kiem("BC_05 Phân tích giữa các cơ sở không gồm Văn phòng Trung tâm", "Văn phòng Trung tâm (HQ)</td>" not in html
+     and "Văn phòng Trung tâm" not in (re.search(r'<select name="coSo">(.*?)</select>', bgd.get(f"/BaoCao?loai=bc01&{KY}")[1], re.S) or [None, ""])[1])
+h = trang_ok(bgd, "/BaoCao?loai=bc05&tu=2026-10-01&den=2026-10-15", "Mẫu số BC-05")
+kiem("Báo cáo chọn kỳ theo dạng 'từ ngày - đến ngày'; cột so sánh là kỳ liền trước cùng số ngày; có ô ký và khổ rộng cho BC_05",
+     "Từ ngày 01/10/2026 đến ngày 15/10/2026" in h and "01/10 - 15/10/2026" in h and "16/09 - 30/09/2026" in h
+     and 'name="tu"' in h and 'name="den"' in h and "report-rong" in h and 'class="sign"' in h)
+# Danh sách tổng của Ban Giám đốc: cột cơ sở + bộ lọc chung (cơ sở, nhân viên phụ trách)
+ok_ds, chi_tiet_ds = True, []
+for path in ["/Lead", "/KhachHang", "/HocVien", "/LopHoc?thoiGian=tatca", "/GhiDanh", "/YeuCau", "/TriAn", "/NguoiDung"]:
+    h = bgd.get(path)[1]
+    co = ("<th>Cơ sở</th>" in h or "/YeuCau" == path) and 'name="coSo"' in h
+    ok_ds &= co
+    if not co: chi_tiet_ds.append(path)
+kiem("Danh sách tổng của Ban Giám đốc có cột cơ sở và bộ lọc theo cơ sở", ok_ds, chi_tiet_ds)
+h_lead = bgd.get("/Lead")[1]
+ds_cs = re.findall(r'<option value="(CS\d+)"', re.search(r'<select name="coSo"[^>]*>(.*?)</select>', h_lead, re.S).group(1))
+tong_lead = tong_hien_thi(h_lead)
+cong_lead = sum(tong_hien_thi(bgd.get(f"/Lead?coSo={c}")[1]) for c in ds_cs)
+kiem("Bộ lọc cơ sở ở danh sách lead: chỉ gồm cơ sở kinh doanh; tổng lead = tổng lead của từng cơ sở",
+     "CS00" not in ds_cs and len(ds_cs) == 3 and tong_lead == cong_lead and tong_lead > 0, f"{ds_cs} {tong_lead} vs {cong_lead}")
+h_nv = bgd.get(f"/Lead?coSo={ds_cs[0]}")[1]
+nv_cs = re.findall(r'<option value="(ND\d+)"', (re.search(r'<select name="nv"[^>]*>(.*?)</select>', h_nv, re.S) or [None, ""])[1]) if ds_cs else []
+tong_nv = sum(tong_hien_thi(bgd.get(f"/Lead?coSo={ds_cs[0]}&nv={n}")[1]) for n in nv_cs)
+kiem("Bộ lọc chung: chọn cơ sở thì danh sách tư vấn viên chỉ còn của cơ sở đó; tổng theo tư vấn viên = tổng của cơ sở",
+     len(nv_cs) >= 1 and tong_nv == tong_hien_thi(h_nv), f"{len(nv_cs)} TVV, {tong_nv} vs {tong_hien_thi(h_nv)}")
+h_tq = bgd.get("/")[1]
+kiem("Thẻ chỉ số bấm được và mở danh sách tương ứng", '<a class="kpi" href="/Lead?tu=' in h_tq and 'href="/YeuCau?tt=mo' in h_tq
+     and trang_ok(bgd, "/Lead?TrangThai=dangxuly") and "Lead đang xử lý ×" in bgd.get("/Lead?TrangThai=dangxuly")[1])
+st_dd, h_dd, loc_dd = bgd.get("/DuDoan")
+kiem("Ban Giám đốc không có mục 'Điểm dự đoán'", 'href="/DuDoan"' not in h_tq and (st_dd == 403 or "KhongCoQuyen" in (loc_dd or "")), st_dd)
 # UAT_31
 t31 = tao_tai_khoan(bgd, "Trần Kiểm Thử", "TVV")
 dong31 = re.search(r"<tr>(?:(?!</tr>).)*?Trần Kiểm Thử.*?</tr>", t31["ds"], re.S)
@@ -782,7 +812,9 @@ for _ in range(5):
 tb = sum(thoi_gian) / len(thoi_gian)
 kiem(f"UAT_35 Mở 'Lead của tôi' (kèm điểm) 5 lần: trung bình {tb:.2f} giây (ngưỡng 3 giây)", tb <= 3 and "<span class='pct'>" in html, thoi_gian)
 form = p.get("/Lead/Tao")[1]
-ct = p.get(f"/Lead?chon={ma_dau[0]}")[1]
+# lead đầu danh sách hiện tại (lead đầu lúc bắt đầu có thể đã được điều chuyển cho tư vấn viên khác ở UAT_25)
+ma_ht = (re.findall(r"chon=(LD\d+)", p.get("/Lead")[1]) or ma_dau)[0]
+ct = p.get(f"/Lead?chon={ma_ht}")[1]
 kiem("UAT_36 (thay thế tự động) Ba tác vụ đi được bằng giao diện với nhãn tiếng Việt: tạo lead, ghi nhận chăm sóc, xem điểm",
      all(x in form for x in ("Tạo lead mới", "Lưu lead", "Người liên hệ là phụ huynh")) and "Ghi nhận tương tác mới" in ct and "Xem chi tiết điểm" in ct)
 print("     Ghi chú UAT_36: đánh giá thật cần một người dùng chưa từng dùng hệ thống tự làm 3 tác vụ (khóa luận Bảng 3.54).")

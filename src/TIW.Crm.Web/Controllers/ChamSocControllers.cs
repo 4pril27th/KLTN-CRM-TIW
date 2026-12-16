@@ -9,18 +9,26 @@ namespace TIW.Crm.Web.Controllers;
 
 /// <summary>UC_14 Quản lý yêu cầu hỗ trợ (Hình 3.28).</summary>
 [Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
-public class YeuCauController(YeuCauService yeuCau, IClock clock) : CrmController
+public class YeuCauController(YeuCauService yeuCau) : CrmController
 {
-    public async Task<IActionResult> Index(string? q, string? nv, int? thang, int? nam)
+    /// <param name="tt">Lọc theo trạng thái: mo (chưa giải quyết) | quahan | một trạng thái cụ thể.</param>
+    public async Task<IActionResult> Index(string? q, BoLoc loc, string? tt, int? thang, int? nam)
     {
-        var t = thang ?? clock.Now.Month;
-        var n = nam ?? clock.Now.Year;
-        ViewBag.Q = q; ViewBag.Nv = nv; ViewBag.Thang = t; ViewBag.Nam = n;
-        ViewBag.ChiSo = await yeuCau.ChiSoAsync(U, t, n);
+        var ky = ChonKy(loc.Tu, loc.Den, thang, nam);
+        ViewBag.Q = q; ViewBag.Tt = tt;
         // CSKH chỉ thấy yêu cầu của mình nên không lọc theo người xử lý; QLCS/BGD lọc được và QLCS điều chuyển được
-        ViewBag.NhanVien = U.LaCSKH ? new List<TIW.Crm.Data.Entities.NguoiDung>() : await yeuCau.NhanVienCskhAsync(U);
+        await NapBoLocAsync(loc, VaiTroMa.Cskh);
+        ViewBag.ChiSo = await yeuCau.ChiSoAsync(U, ky, loc);
         ViewBag.NhanVienNhan = U.LaQLCS ? await yeuCau.NhanVienCskhAsync(U, true) : [];
-        return View(await yeuCau.DanhSachAsync(U, q, U.LaCSKH ? null : nv, t, n));
+        var ds = await yeuCau.DanhSachAsync(U, q, null, ky, loc);
+        ds = tt switch
+        {
+            null or "" => ds,
+            "mo" => ds.Where(y => y.TrangThai != TrangThaiYeuCau.DaGiaiQuyet).ToList(),
+            "quahan" => ds.Where(y => y.QuaHan).ToList(),
+            _ => ds.Where(y => y.TrangThai == tt).ToList(),
+        };
+        return View(ds);
     }
 
     public async Task<IActionResult> ChiTiet(string id)
@@ -78,13 +86,14 @@ public class YeuCauController(YeuCauService yeuCau, IClock clock) : CrmControlle
 [Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
 public class TriAnController(TriAnService triAn) : CrmController
 {
-    public async Task<IActionResult> Index(string? hd)
+    public async Task<IActionResult> Index(string? hd, BoLoc loc)
     {
         ViewBag.Hd = hd;
+        await NapBoLocAsync(loc, VaiTroMa.Cskh);
         ViewBag.ChiSo = await triAn.ChiSoAsync(U);
         ViewBag.ChuongTrinh = await triAn.ChuongTrinhAsync();
         ViewBag.CanTriAn = await triAn.CanTriAnSapToiAsync(U, 12);
-        return View(await triAn.LichSuAsync(U, hd, null, 60));
+        return View(await triAn.LichSuAsync(U, hd, null, 100, loc));
     }
 
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
@@ -112,13 +121,13 @@ public class TriAnController(TriAnService triAn) : CrmController
 
 /// <summary>Báo cáo - thống kê (BC_01 - BC_06). BC_05 so sánh các cơ sở chỉ dành cho Ban Giám đốc.</summary>
 [Authorize(Roles = VaiTroMa.QuanLy)]
-public class BaoCaoController(ReportService reports, DanhMucService danhMuc, IClock clock) : CrmController
+public class BaoCaoController(ReportService reports, DanhMucService danhMuc) : CrmController
 {
-    public async Task<IActionResult> Index(string loai = "bc01", int? thang = null, int? nam = null, string? coSo = null)
+    public async Task<IActionResult> Index(string loai = "bc01", string? tu = null, string? den = null, int? thang = null, int? nam = null, string? coSo = null)
     {
-        var ky = new KyBaoCao(thang ?? clock.Now.Month, nam ?? clock.Now.Year);
-        ViewBag.Loai = loai; ViewBag.Ky = ky; ViewBag.CoSo = coSo;
-        ViewBag.DsCoSo = U.LaBGD ? await danhMuc.CoSoAsync() : [];
+        var ky = ChonKy(tu, den, thang, nam);
+        ViewBag.Loai = loai; ViewBag.CoSo = coSo;
+        ViewBag.DsCoSo = U.LaBGD ? await danhMuc.CoSoKinhDoanhAsync() : [];
         object model = loai switch
         {
             "bc02" => await reports.BaoCao02Async(U, ky, coSo),
@@ -136,10 +145,12 @@ public class BaoCaoController(ReportService reports, DanhMucService danhMuc, ICl
 [Authorize(Roles = VaiTroMa.QuanLy)]
 public class NguoiDungController(NguoiDungService nguoiDung, DanhMucService danhMuc, LeadService leads, YeuCauService yeuCau) : CrmController
 {
-    public async Task<IActionResult> Index(string? q, string? vaiTro)
+    public async Task<IActionResult> Index(string? q, string? vaiTro, BoLoc loc)
     {
         ViewBag.Q = q; ViewBag.VaiTro = vaiTro;
-        return View(await nguoiDung.DanhSachAsync(U, q, vaiTro));
+        await NapBoLocAsync(loc);
+        if (U.LaBGD) ViewBag.LocCoSo = await danhMuc.CoSoAsync();   // nhân sự gồm cả Văn phòng Trung tâm
+        return View(await nguoiDung.DanhSachAsync(U, q, vaiTro, loc.CoSoLoc(U)));
     }
 
     [HttpGet]

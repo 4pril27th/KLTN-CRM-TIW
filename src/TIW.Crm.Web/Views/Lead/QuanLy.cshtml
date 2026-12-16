@@ -26,7 +26,7 @@
 <form method="get" class="filters" data-autosubmit>
     <input type="hidden" name="TrangThai" value="@f.TrangThai" />
     <input type="hidden" name="Q" value="@f.Q" />
-    <select name="MaTuVan"><option value="">Tư vấn viên: Tất cả</option>@foreach (var t in tuVan) { <option value="@t.MaNguoiDung" selected="@(f.MaTuVan == t.MaNguoiDung)">@t.HoTen</option> }</select>
+    <partial name="_BoLocChung" model='new BoLocChungVm("Tư vấn viên")' />
     <select name="NguonLead"><option value="">Nguồn lead: Tất cả</option>@foreach (var n in nguon) { <option selected="@(f.NguonLead == n)">@n</option> }</select>
     <select name="MucDiem">
         <option value="">Điểm dự đoán: Tất cả</option>
@@ -36,12 +36,20 @@
     <select name="TuongTac">
         <option value="">Tương tác: Tất cả</option><option value="chua" selected="@(f.TuongTac == "chua")">Chưa liên hệ</option>
         <option value="quahan" selected="@(f.TuongTac == "quahan")">Quá 3 ngày chưa tương tác</option><option value="ganday" selected="@(f.TuongTac == "ganday")">Tương tác trong 3 ngày</option>
+        <option value="chuahomnay" selected="@(f.TuongTac == "chuahomnay")">Chưa tương tác hôm nay</option>
     </select>
     <select name="SapXep">
         <option value="">Sắp xếp: Điểm giảm dần</option><option value="diem_tang" selected="@(f.SapXep == "diem_tang")">Điểm tăng dần</option>
         <option value="moi_nhat" selected="@(f.SapXep == "moi_nhat")">Mới nhất</option><option value="tuong_tac" selected="@(f.SapXep == "tuong_tac")">Lâu chưa tương tác</option>
     </select>
+    <select name="TheoNgay" aria-label="Lọc ngày theo">
+        <option value="">Lọc theo ngày tạo</option><option value="chot" selected="@(f.TheoNgay == "chot")">Lọc theo ngày chốt kết quả</option>
+        <option value="tuongtac" selected="@(f.TheoNgay == "tuongtac")">Lọc theo ngày tương tác</option>
+    </select>
+    <partial name="_KhoangNgay" model="new KhoangNgayVm(NgayLoc.Doc(f.Tu), NgayLoc.Doc(f.Den))" />
+    @if (f.TrangThai == LeadService.TrangThaiLocDangXuLy) { <a class="btn btn-ghost" href="@Ui.Url(req, ("TrangThai", null))">Lead đang xử lý ×</a> }
     @if (!string.IsNullOrEmpty(f.Q)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("Q", null))">Bỏ tìm "@f.Q" ×</a> }
+    @if (!string.IsNullOrEmpty(f.Tu) || !string.IsNullOrEmpty(f.Den)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("Tu", null), ("Den", null), ("tu", null), ("den", null), ("TheoNgay", null))">Bỏ lọc ngày ×</a> }
 </form>
 <form method="post" asp-antiforgery="true" action="/Lead/PhanCong" class="card" data-confirm="Điều chuyển các lead đã chọn sang tư vấn viên này?" data-confirm-note="Tư vấn viên cũ và tư vấn viên mới đều nhận được thông báo về việc điều chuyển.">
     <div class="card-head">
@@ -56,7 +64,7 @@
     </div>
     <div class="table-wrap">
     <table class="table">
-        <thead><tr><th style="width:36px"><input type="checkbox" data-check-all="maLeads" /></th><th>Lead</th><th>Tư vấn viên</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th>Ngày tạo</th></tr></thead>
+        <thead><tr><th style="width:36px"><input type="checkbox" data-check-all="maLeads" /></th><th>Lead</th>@if (u.LaBGD) { <th>Cơ sở</th> }<th>Tư vấn viên</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th>Ngày tạo</th></tr></thead>
         <tbody>
         @foreach (var l in Model.Items)
         {
@@ -64,6 +72,7 @@
             <tr>
                 <td><input type="checkbox" name="maLeads" value="@l.MaLead" disabled="@ketThuc" /></td>
                 <td><a class="lead-name" href="/Lead/ChiTiet/@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.MaLead · @Ui.SdtChe(l.MaLead, l.SDT) · @l.NguonLead</div></td>
+                @if (u.LaBGD) { <td class="nowrap">@Fmt.TenCoSoNgan(l.TenCoSo)</td> }
                 <td>@l.TenTuVan</td>
                 <td><span class="@Fmt.BadgeTrangThai(l.TrangThai)">@l.TrangThai</span></td>
                 <td>@Ui.Diem(l.DiemDuDoan, o, khaDung)</td>
@@ -71,7 +80,7 @@
                 <td class="muted">@Fmt.Ngay(l.NgayTao)</td>
             </tr>
         }
-        @if (Model.Total == 0) { <tr><td colspan="7" class="empty">Không có lead phù hợp.</td></tr> }
+        @if (Model.Total == 0) { <tr><td colspan="@(u.LaBGD ? 8 : 7)" class="empty">Không có lead phù hợp.</td></tr> }
         </tbody>
     </table>
     </div>

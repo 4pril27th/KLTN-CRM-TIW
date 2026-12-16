@@ -8,6 +8,10 @@ public static class Fmt
 {
     private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
 
+    /// <summary>Tên cơ sở rút gọn cho cột "Cơ sở" của danh sách tổng (bỏ tiền tố tên thương hiệu).</summary>
+    public static string TenCoSoNgan(string? ten) =>
+        string.IsNullOrEmpty(ten) ? "—" : ten.StartsWith("The IELTS Workshop ", StringComparison.Ordinal) ? ten["The IELTS Workshop ".Length..] : ten;
+
     public static string MaskSdt(string? s) => string.IsNullOrEmpty(s) || s.Length < 7 ? s ?? "" : $"{s[..4]} ••• {s[^3..]}";
     public static string Sdt(string? s) => string.IsNullOrEmpty(s) || s.Length != 10 ? s ?? "" : $"{s[..4]} {s[4..7]} {s[7..]}";
     public static string Ngay(DateTime? d) => d?.ToString("dd/MM/yyyy") ?? "—";
@@ -48,7 +52,7 @@ public static class Fmt
     {
         TrangThaiLead.DaChuyenDoi or "Đã thanh toán" or "Đã giải quyết" or "Đang hoạt động" or "Đang áp dụng" or "Đã hoàn thành" => "badge badge-ok",
         TrangThaiLead.RoiBo or "Chưa thanh toán" or "Đã khóa" or "Ngừng hoạt động" => "badge badge-danger",
-        "Thanh toán một phần" or "Đang xử lý" or "Bảo lưu" or "Tạm dừng" => "badge badge-warn",
+        "Đang xử lý" or "Bảo lưu" or "Tạm dừng" => "badge badge-warn",
         "VIP" => "badge badge-vip",
         "Thân thiết" => "badge badge-ok",
         _ => "badge badge-outline",

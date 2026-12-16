@@ -18,13 +18,13 @@
 <div class="page-head"><div><h1>Điểm dự đoán khả năng chuyển đổi</h1><p>Xếp hạng lead đang xử lý theo xác suất đăng ký học do mô hình học máy dự đoán.</p></div></div>
 @if (!khaDung) { <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@ViewBag.ThongBaoDiem</div></div> }
 <div class="kpis">
-    <div class="kpi"><div class="lbl">Lead đang xử lý</div><div class="val">@tatCa.Count</div><div class="sub">@chua lead chưa có điểm</div></div>
-    <div class="kpi"><div class="lbl">Mức cao (từ @Fmt.PhanTram(o.NguongCao))</div><div class="val">@cao</div><div class="sub">Trung bình @tb · Thấp @thap</div></div>
-    <div class="kpi hl"><div class="lbl">Trên ngưỡng ưu tiên của mô hình</div><div class="val">@(uuTien?.ToString() ?? "—")</div><div class="sub">Ngưỡng @(moHinh == null ? "—" : Fmt.PhanTram((decimal)moHinh.NguongPhanLoai)) (Recall mục tiêu 80%)</div></div>
-    <div class="kpi"><div class="lbl">Mô hình đang dùng</div><div class="val" style="font-size:18px">@(moHinh?.MoHinh ?? "—")</div><div class="sub">@(moHinh?.PhienBan) · cập nhật điểm @o.GioCapNhatHangNgay hằng ngày</div></div>
+    <a class="kpi" href="/Lead?TrangThai=@LeadService.TrangThaiLocDangXuLy"><div class="lbl">Lead đang xử lý</div><div class="val">@tatCa.Count</div><div class="sub">@chua lead chưa có điểm</div></a>
+    <a class="kpi" href="/Lead?MucDiem=cao&TrangThai=@LeadService.TrangThaiLocDangXuLy"><div class="lbl">Mức cao (từ @Fmt.PhanTram(o.NguongCao))</div><div class="val">@cao</div><div class="sub">Trung bình @tb · Thấp @thap</div></a>
+    <a class="kpi hl" href="#xep-hang"><div class="lbl">Trên ngưỡng ưu tiên của mô hình</div><div class="val">@(uuTien?.ToString() ?? "—")</div><div class="sub">Ngưỡng @(moHinh == null ? "—" : Fmt.PhanTram((decimal)moHinh.NguongPhanLoai)) (Recall mục tiêu 80%)</div></a>
+    <a class="kpi" href="/BaoCao?loai=bc03"><div class="lbl">Mô hình đang dùng</div><div class="val" style="font-size:18px">@(moHinh?.MoHinh ?? "—")</div><div class="sub">@(moHinh?.PhienBan) · cập nhật điểm @o.GioCapNhatHangNgay hằng ngày</div></a>
 </div>
 <div class="grid-2">
-    <div class="card">
+    <div class="card" id="xep-hang">
         <div class="card-head"><h2>Xếp hạng lead theo điểm</h2></div>
         <div class="table-wrap"><table class="table">
             <thead><tr><th>#</th><th>Lead</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th></th></tr></thead>

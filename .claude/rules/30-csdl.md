@@ -26,7 +26,7 @@ Khóa chính là `VARCHAR(10)`, sinh bằng SEQUENCE (ví dụ `LD00001`). Khóa
 - `ChiTietLead.KenhTiepCan` thuộc danh sách: Trực tiếp, Hotline, Zalo, Messenger, Form website.
 - `YeuCauHoTro.TrangThai IN ('Mới','Đang xử lý','Đã giải quyết')`, mặc định 'Mới'; `NgayGiaiQuyet >= NgayTao`.
 - `LichSuXuLyYeuCau.TrangThaiMoi IN ('Đang xử lý','Đã giải quyết')`.
-- `GhiDanh.TrangThaiThanhToan` thuộc: Chưa thanh toán, Thanh toán một phần, Đã thanh toán.
+- `GhiDanh.TrangThaiThanhToan` thuộc: Chưa thanh toán, Đã thanh toán (đã bỏ "Thanh toán một phần"; migration `BoThanhToanMotPhan` chuyển dữ liệu cũ sang "Đã thanh toán").
 - `KhachHang.QuanHeVoiHocVien` thuộc: Bản thân, Cha, Mẹ, Người giám hộ.
 - `HocVien.TrangThai` thuộc: Đang học, Đã hoàn thành, Bảo lưu.
 - Hạng thành viên: Thường, Thân thiết, VIP.

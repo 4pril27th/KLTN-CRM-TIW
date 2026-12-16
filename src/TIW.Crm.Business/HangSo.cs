@@ -51,7 +51,7 @@ public static class DanhMuc
     public const string KetQuaHenTest = "Đã hẹn test";
     public const string KetQuaDaLamTest = "Đã làm test đầu vào";
     public static readonly decimal[] Band = [.. Enumerable.Range(0, 19).Select(i => i * 0.5m)];
-    public static readonly string[] TrangThaiThanhToan = ["Chưa thanh toán", "Thanh toán một phần", "Đã thanh toán"];
+    public static readonly string[] TrangThaiThanhToan = ["Chưa thanh toán", "Đã thanh toán"];
     public static readonly string[] TrangThaiHocVien = ["Đang học", "Đã hoàn thành", "Bảo lưu"];
     public static readonly string[] HangThanhVien = ["Thường", "Thân thiết", "VIP"];
     public static readonly string[] QuanHeGiamHo = ["Cha", "Mẹ", "Người giám hộ"];
@@ -64,10 +64,9 @@ public static class DanhMuc
 public static class TrangThaiThanhToan
 {
     public const string ChuaThanhToan = "Chưa thanh toán";
-    public const string MotPhan = "Thanh toán một phần";
     public const string DaThanhToan = "Đã thanh toán";
-    /// <summary>Chuyển đổi lead chỉ được thực hiện khi học viên đã thanh toán (toàn bộ hoặc một phần) học phí.</summary>
-    public static readonly string[] ChoPhepChuyenDoi = [MotPhan, DaThanhToan];
+    /// <summary>Không còn hình thức thanh toán một phần: chuyển đổi lead chỉ được thực hiện khi học viên đã thanh toán toàn bộ học phí.</summary>
+    public static readonly string[] ChoPhepChuyenDoi = [DaThanhToan];
 }
 
 public static class TrangThaiYeuCau

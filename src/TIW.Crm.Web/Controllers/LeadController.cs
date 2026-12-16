@@ -11,9 +11,17 @@ namespace TIW.Crm.Web.Controllers;
 [Authorize(Roles = VaiTroMa.XemLead)]
 public class LeadController(LeadService leads, ConversionService conversion, DaoTaoService daoTao) : CrmController
 {
-    public async Task<IActionResult> Index(LeadFilter f, string? chon)
+    public async Task<IActionResult> Index(LeadFilter f, BoLoc loc, string? chon)
     {
         var u = U;
+        if (!u.LaTVV)
+        {
+            // bộ lọc chung: cơ sở (Ban Giám đốc) + tư vấn viên; vẫn nhận tham số MaTuVan / MaCoSo cũ
+            f.MaCoSo = loc.CoSoLoc(u) ?? (u.LaBGD ? f.MaCoSo : null);
+            f.MaTuVan = loc.NvLoc ?? f.MaTuVan;
+            loc.CoSo ??= f.MaCoSo; loc.Nv ??= f.MaTuVan;
+            await NapBoLocAsync(loc, VaiTroMa.TuVanVien);
+        }
         var kq = await leads.LamMoiDiemAsync(u);
         ViewBag.DiemKhaDung = kq.DichVuKhaDung;
         ViewBag.ThongBaoDiem = kq.ThongBao;

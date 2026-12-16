@@ -35,7 +35,7 @@ public sealed class ThongBaoViewComponent(LeadService leads, DaoTaoService daoTa
         {
             var moi = await daoTao.DemHocVienMoiAsync(u);
             if (moi > 0 && u.LaCSKH) ds.Add(new($"{moi} học viên mới ghi danh trong {DaoTaoService.SoNgayHocVienMoi} ngày", "/HocVien?moi=true", moi));
-            var cs = await yeuCau.ChiSoAsync(u, clock.Now.Month, clock.Now.Year);
+            var cs = await yeuCau.ChiSoAsync(u, new KyBaoCao(clock.Now.Month, clock.Now.Year));
             if (cs.Moi > 0 && u.LaCSKH) ds.Add(new($"{cs.Moi} yêu cầu hỗ trợ của bạn chưa bắt đầu xử lý", "/YeuCau", cs.Moi));
             if (cs.QuaHan > 0) ds.Add(new($"{cs.QuaHan} yêu cầu hỗ trợ quá {nv.Value.SoNgayQuaHanYeuCau} ngày chưa giải quyết", "/YeuCau", cs.QuaHan));
         }

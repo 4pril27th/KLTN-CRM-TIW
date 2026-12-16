@@ -118,9 +118,10 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
     public IQueryable<NguoiDung> PhamVi(UserScope u) =>
         u.LaBGD ? db.NguoiDungs : u.LaQLCS ? db.NguoiDungs.Where(n => n.MaCoSo == u.MaCoSo) : db.NguoiDungs.Where(_ => false);
 
-    public Task<List<NguoiDung>> DanhSachAsync(UserScope u, string? q, string? vaiTro, CancellationToken ct = default)
+    public Task<List<NguoiDung>> DanhSachAsync(UserScope u, string? q, string? vaiTro, string? maCoSo = null, CancellationToken ct = default)
     {
         var x = PhamVi(u).Include(n => n.VaiTro).Include(n => n.CoSo).AsNoTracking();
+        if (u.LaBGD && !string.IsNullOrEmpty(maCoSo)) x = x.Where(n => n.MaCoSo == maCoSo);
         if (!string.IsNullOrWhiteSpace(q)) x = x.Where(n => n.HoTen.Contains(q) || n.TaiKhoan.Contains(q) || n.SDT.Contains(q));
         if (!string.IsNullOrEmpty(vaiTro)) x = x.Where(n => n.MaVaiTro == vaiTro);
         return x.OrderBy(n => n.MaVaiTro).ThenBy(n => n.HoTen).ToListAsync(ct);
@@ -293,6 +294,18 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
 public sealed class DanhMucService(CrmDbContext db, IIdGenerator ids)
 {
     public Task<List<CoSo>> CoSoAsync(CancellationToken ct = default) => db.CoSos.AsNoTracking().OrderBy(c => c.MaCoSo).ToListAsync(ct);
+
+    /// <summary>Cơ sở kinh doanh (không gồm văn phòng trung tâm): dùng cho bộ lọc theo cơ sở, báo cáo và phân tích.</summary>
+    public Task<List<CoSo>> CoSoKinhDoanhAsync(CancellationToken ct = default) => db.CoSoKinhDoanh().AsNoTracking().OrderBy(c => c.MaCoSo).ToListAsync(ct);
+
+    /// <summary>Nhân viên cho bộ lọc chung của danh sách tổng: theo vai trò, trong phạm vi người xem (Ban Giám đốc lọc thêm theo cơ sở đã chọn).</summary>
+    public Task<List<NguoiDung>> NhanVienLocAsync(UserScope u, string? maCoSo, IReadOnlyCollection<string> vaiTro, CancellationToken ct = default)
+    {
+        var cs = u.LaBGD ? (string.IsNullOrEmpty(maCoSo) ? null : maCoSo) : u.MaCoSo;
+        return db.NguoiDungs.AsNoTracking().Include(n => n.CoSo)
+            .Where(n => vaiTro.Contains(n.MaVaiTro) && (cs == null || n.MaCoSo == cs))
+            .OrderBy(n => n.MaCoSo).ThenBy(n => n.HoTen).ToListAsync(ct);
+    }
 
     public async Task<string> LuuCoSoAsync(UserScope u, string? ma, string? ten, string? diaChi, CancellationToken ct = default)
     {

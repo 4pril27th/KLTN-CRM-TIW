@@ -42,6 +42,7 @@
         <option value="chua" selected="@(f.TuongTac == "chua")">Chưa liên hệ</option>
         <option value="quahan" selected="@(f.TuongTac == "quahan")">Quá 3 ngày chưa tương tác</option>
         <option value="ganday" selected="@(f.TuongTac == "ganday")">Tương tác trong 3 ngày</option>
+        <option value="chuahomnay" selected="@(f.TuongTac == "chuahomnay")">Chưa tương tác hôm nay</option>
     </select>
     <select name="SapXep">
         <option value="">Sắp xếp: Điểm dự đoán giảm dần</option>
@@ -49,7 +50,16 @@
         <option value="moi_nhat" selected="@(f.SapXep == "moi_nhat")">Lead mới nhất</option>
         <option value="tuong_tac" selected="@(f.SapXep == "tuong_tac")">Lâu chưa tương tác nhất</option>
     </select>
+    @if (!string.IsNullOrEmpty(f.Tu)) { <input type="hidden" name="Tu" value="@f.Tu" /> }
+    @if (!string.IsNullOrEmpty(f.Den)) { <input type="hidden" name="Den" value="@f.Den" /> }
+    @if (!string.IsNullOrEmpty(f.TheoNgay)) { <input type="hidden" name="TheoNgay" value="@f.TheoNgay" /> }
+    @if (f.TrangThai == LeadService.TrangThaiLocDangXuLy) { <a class="btn btn-ghost" href="@Ui.Url(req, ("TrangThai", null))">Lead đang xử lý ×</a> }
     @if (!string.IsNullOrEmpty(f.Q)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("Q", null))">Bỏ tìm "@f.Q" ×</a> }
+    @if (!string.IsNullOrEmpty(f.Tu) || !string.IsNullOrEmpty(f.Den))
+    {
+        var nhanNgay = f.TheoNgay == "chot" ? "Chốt" : f.TheoNgay == "tuongtac" ? "Tương tác" : "Tạo";
+        <a class="btn btn-ghost" href="@Ui.Url(req, ("Tu", null), ("Den", null), ("TheoNgay", null))">@nhanNgay từ @Fmt.Ngay(NgayLoc.Doc(f.Tu)) đến @Fmt.Ngay(NgayLoc.Doc(f.Den)) ×</a>
+    }
 </form>
 <div class="split">
     <div class="card">

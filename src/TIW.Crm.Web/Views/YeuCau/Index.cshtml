@@ -3,25 +3,27 @@
     ViewData["Title"] = "Yêu cầu hỗ trợ";
     var u = User.ToScope();
     var cs = (ChiSoYeuCau)ViewBag.ChiSo;
-    var nv = (List<NguoiDung>)ViewBag.NhanVien;
     var nvNhan = (List<NguoiDung>)ViewBag.NhanVienNhan;
-    int thang = ViewBag.Thang, nam = ViewBag.Nam;
+    var ky = (KyBaoCao)ViewBag.Ky;
+    string? locTt = ViewBag.Tt;
+    var req = Context.Request;
     var cot = new[] { (TrangThaiYeuCau.Moi, "#8f9aa4"), (TrangThaiYeuCau.DangXuLy, "#f2b544"), (TrangThaiYeuCau.DaGiaiQuyet, "#0e6b63") };
 }
 <div class="page-head"><div><h1>Theo dõi thắc mắc và khiếu nại của học viên</h1><p>@(u.LaCSKH ? "Yêu cầu do bạn ghi nhận và phụ trách xử lý." : "Yêu cầu của các nhân viên CSKH trong cơ sở.") Mục tiêu xử lý trong vòng 3 ngày kể từ lúc ghi nhận.</p></div>
     @if (u.LaCSKH) { <button class="btn btn-primary" data-open="dlgYeuCau">@Icon.Svg("plus", 16) Ghi nhận yêu cầu mới</button> }</div>
 <div class="kpis">
-    <div class="kpi"><div class="lbl">Yêu cầu mới</div><div class="val">@cs.Moi</div><div class="sub">Đã ghi nhận, chưa bắt đầu xử lý</div></div>
-    <div class="kpi"><div class="lbl">Đang xử lý</div><div class="val">@cs.DangXuLy</div><div class="sub">@(u.LaCSKH ? "Bạn đang theo dõi" : "Đang được CSKH theo dõi")</div></div>
-    <div class="kpi hl"><div class="lbl">Quá hạn 3 ngày</div><div class="val">@cs.QuaHan</div><div class="sub">Cần ưu tiên xử lý hôm nay</div></div>
-    <div class="kpi"><div class="lbl">Đã giải quyết tháng @thang</div><div class="val">@cs.DaGiaiQuyetThang</div><div class="sub">Thời gian xử lý trung bình @(cs.ThoiGianXuLyTb is { } tb ? tb.ToString("0.0") + " ngày" : "—")</div></div>
+    <a class="kpi @(locTt == TrangThaiYeuCau.Moi ? "chon" : "")" href="@Ui.Url(req, ("tt", TrangThaiYeuCau.Moi))"><div class="lbl">Yêu cầu mới</div><div class="val">@cs.Moi</div><div class="sub">Đã ghi nhận, chưa bắt đầu xử lý</div></a>
+    <a class="kpi @(locTt == TrangThaiYeuCau.DangXuLy ? "chon" : "")" href="@Ui.Url(req, ("tt", TrangThaiYeuCau.DangXuLy))"><div class="lbl">Đang xử lý</div><div class="val">@cs.DangXuLy</div><div class="sub">@(u.LaCSKH ? "Bạn đang theo dõi" : "Đang được CSKH theo dõi")</div></a>
+    <a class="kpi hl @(locTt == "quahan" ? "chon" : "")" href="@Ui.Url(req, ("tt", "quahan"))"><div class="lbl">Quá hạn 3 ngày</div><div class="val">@cs.QuaHan</div><div class="sub">Cần ưu tiên xử lý hôm nay</div></a>
+    <a class="kpi @(locTt == TrangThaiYeuCau.DaGiaiQuyet ? "chon" : "")" href="@Ui.Url(req, ("tt", TrangThaiYeuCau.DaGiaiQuyet))"><div class="lbl">Đã giải quyết · @ky.TenNgan</div><div class="val">@cs.DaGiaiQuyetThang</div><div class="sub">Thời gian xử lý trung bình @(cs.ThoiGianXuLyTb is { } tb ? tb.ToString("0.0") + " ngày" : "—")</div></a>
 </div>
-<form method="get" class="filters">
+<form method="get" class="filters" data-autosubmit>
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Tìm theo học viên hoặc nội dung" class="wide" />
-    @if (!u.LaCSKH) { <select name="nv" onchange="this.form.submit()"><option value="">Người xử lý: Tất cả</option>@foreach (var n in nv) { <option value="@n.MaNguoiDung" selected="@((string?)ViewBag.Nv == n.MaNguoiDung)">@n.HoTen</option> }</select> }
-    <select name="thang" onchange="this.form.submit()">@for (var t = 1; t <= 12; t++) { <option value="@t" selected="@(t == thang)">Thời gian: Tháng @t/@nam</option> }</select>
-    <input type="hidden" name="nam" value="@nam" />
+    @if (!string.IsNullOrEmpty(locTt)) { <input type="hidden" name="tt" value="@locTt" /> }
+    <partial name="_BoLocChung" model='new BoLocChungVm("Người xử lý", "Giải quyết")' />
+    @if (!string.IsNullOrEmpty(locTt)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("tt", null))">@(locTt == "mo" ? "Chưa giải quyết" : locTt == "quahan" ? "Quá hạn" : locTt) ×</a> }
 </form>
+<p class="muted small" style="margin:-6px 0 12px">Yêu cầu chưa giải quyết luôn được hiển thị; cột "Đã giải quyết" chỉ gồm yêu cầu giải quyết trong kỳ đã chọn.</p>
 <div class="kanban">
     @foreach (var (tt, mau) in cot)
     {
@@ -35,6 +37,7 @@
                 <a class="yc" href="/YeuCau/ChiTiet/@y.MaYeuCau">
                     <div class="top"><span>@y.MaYeuCau</span><span>@Fmt.NgayNgan(y.NgayTao)</span></div>
                     <div class="who">@(y.HocVien ?? y.TenKhachHang)</div>
+                    @if (u.LaBGD) { <div class="lead-sub">@Fmt.TenCoSoNgan(y.TenCoSo)</div> }
                     <div class="desc">@y.NoiDung</div>
                     <div class="foot">
                         <span class="chip"><span class="ini">@Fmt.Initials(y.TenNguoiXuLy)</span>@y.TenNguoiXuLy</span>

@@ -58,7 +58,7 @@
     2. Xác nhận khóa học và lớp (điền sẵn từ khóa học, lớp dự kiến), bổ sung thông tin.
     3. Học viên **từ đủ 18 tuổi**: chính học viên là khách hàng, quan hệ "Bản thân".
     4. Học viên **dưới 18 tuổi**: bắt buộc có người bảo hộ (Cha, Mẹ hoặc Người giám hộ) từ đủ 18 tuổi làm khách hàng.
-    5. **Thanh toán học phí:** chọn "Đã thanh toán" hoặc "Thanh toán một phần". "Chưa thanh toán" thì **không cho chuyển đổi**, báo lỗi tại ô thanh toán, không phát sinh dữ liệu.
+    5. **Thanh toán học phí:** chỉ chuyển đổi khi "Đã thanh toán" (thu toàn bộ học phí; không có hình thức thanh toán một phần). "Chưa thanh toán" thì **không cho chuyển đổi**, báo lỗi tại ô thanh toán, không phát sinh dữ liệu.
     6. Lớp đã kín chỗ: không cho chuyển đổi, gợi ý lớp khác cùng khóa còn chỗ.
     7. Trong một giao dịch: tạo hoặc liên kết `KhachHang`, tạo `HocVien` liên kết lead gốc (band hiện tại lấy từ lead), tạo `GhiDanh` vào lớp đã chọn với trạng thái thanh toán đã chọn, tăng `LopHoc.SiSo`, rồi đặt lead "Đã chuyển đổi".
     8. Chốt đặc trưng (giữ `NgayCapNhat`).
@@ -81,7 +81,7 @@
 - **UC_12 Quản lý ghi danh** (CSKH)
   - Lần ghi danh đầu tiên diễn ra ngay khi chuyển đổi (UC_07). CSKH ghi danh thêm khi học viên học tiếp khóa sau hoặc chuyển lớp.
   - Ghi danh: kiểm tra sĩ số còn trống (`LopHoc.SiSo` < `SiSoToiDa`); ngày đăng ký là thời điểm tạo; trạng thái thanh toán ban đầu "Chưa thanh toán".
-  - Cập nhật thanh toán: "Thanh toán một phần" hoặc "Đã thanh toán".
+  - Cập nhật thanh toán: "Chưa thanh toán" hoặc "Đã thanh toán" (thanh toán toàn bộ).
   - Lớp đủ sĩ số: không cho ghi danh và **gợi ý lớp khác cùng khóa học**.
 - **UC_13 Quản lý lớp học** (CSKH): danh sách lớp của cơ sở; tạo và cập nhật lớp.
 - **UC_14 Quản lý yêu cầu hỗ trợ** (CSKH)
@@ -97,7 +97,7 @@
   - Điều chuyển yêu cầu hỗ trợ chưa giải quyết từ CSKH này sang CSKH khác.
   - Mỗi lần điều chuyển gửi thông báo (`ThongBao`) cho **cả người cũ và người mới**; chuông thông báo hiện số chưa đọc.
   - Khóa tài khoản còn lead/yêu cầu đang mở thì chọn người nhận thay.
-- **UC_16 Phân tích, báo cáo** (mọi vai trò, mục "Phân tích" trên thanh điều hướng, chọn tháng/năm)
+- **UC_16 Phân tích, báo cáo** (mọi vai trò, mục "Phân tích" trên thanh điều hướng, chọn kỳ "từ ngày … đến ngày …")
   - TVV: số liệu cá nhân (lead mới, tương tác, chuyển đổi, tỷ lệ, doanh thu, xu hướng 6 tháng) và hồ sơ khách hàng đang phụ trách.
   - CSKH: yêu cầu tiếp nhận/giải quyết, thời gian xử lý, tri ân; tình hình khách hàng, học viên, lớp sắp khai giảng của cơ sở.
   - QLCS: số liệu cơ sở, bảng từng TVV và CSKH, khóa học và lớp (sĩ số, kín chỗ), hiệu quả nguồn lead.

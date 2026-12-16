@@ -6,7 +6,7 @@
   - UT_01: học viên 20 tuổi chính là khách hàng ("Bản thân");
   - UT_02: học viên 15 tuổi thì người liên hệ (phụ huynh) là khách hàng;
   - UT_03: chuyển "Đang tư vấn" → "Đã chuyển đổi" (đã chọn lớp, đã thanh toán) sinh `HocVien`, `KhachHang`, `GhiDanh`; CSKH nhận thông báo;
-  - UT_04: "Chưa thanh toán" hoặc để trống bị từ chối tại ô thanh toán, không sinh dữ liệu; "Thanh toán một phần" thì chuyển đổi được;
+  - UT_04: "Chưa thanh toán" hoặc để trống bị từ chối tại ô thanh toán, không sinh dữ liệu; "Thanh toán một phần" (đã bỏ) bị từ chối; "Đã thanh toán" thì chuyển đổi được;
   - UT_05: lớp kín chỗ bị từ chối khi chuyển đổi (gợi ý lớp cùng khóa còn chỗ); tạo lead thiếu khóa học hoặc chọn lớp kín chỗ báo lỗi tại ô;
   - UT_06: danh sách ưu tiên liên hệ gồm toàn bộ lead chưa liên hệ hôm nay, theo số ngày chưa liên hệ giảm dần rồi theo điểm;
   - UT_07: trùng họ tên + SĐT với lead cũ thì đánh dấu đăng ký lại; khác họ tên thì không; mã khách hàng do trình duyệt gửi bị bỏ qua;

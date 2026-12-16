@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TIW.Crm.Data.Entities;
 
@@ -184,7 +184,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
         b.Entity<GhiDanh>(e =>
         {
             e.ToTable("GhiDanh", t => t.HasCheckConstraint("CK_GhiDanh_TrangThaiThanhToan",
-                "[TrangThaiThanhToan] IN (N'Chưa thanh toán', N'Thanh toán một phần', N'Đã thanh toán')"));
+                "[TrangThaiThanhToan] IN (N'Chưa thanh toán', N'Đã thanh toán')"));
             e.HasKey(x => x.MaGhiDanh);
             Ma(e.Property(x => x.MaGhiDanh));
             e.Property(x => x.NgayDangKy).HasColumnType("date");

@@ -6,19 +6,21 @@
         [new ChuoiCot("Chuyển đổi", "s1"), new ChuoiCot("Rời bỏ", "s2")], Model.XuHuong.Select(x => new[] { x.GiaTri, x.GiaTri2 }).ToList(), "lead",
         "Lead chốt = lead có kết quả cuối (chuyển đổi hoặc rời bỏ) trong tháng.");
     var chenhCoSo = Model.TyLe.KyNay - Model.TyLeCoSo;
+    var k = KyQs.Of(ky);
+    var daCd = "/Lead?TrangThai=" + Uri.EscapeDataString(TrangThaiLead.DaChuyenDoi) + "&TheoNgay=chot&" + k;
 }
 <div class="page-head">
     <div><h1>Phân tích cá nhân · @ky.Ten</h1><p>Kết quả tư vấn của @Model.HoTen và hồ sơ các khách hàng tiềm năng đang phụ trách.</p></div>
     <partial name="_ChonKy" model="@("/PhanTich")" />
 </div>
 <div class="kpis kpis-5">
-    @Ui.Kpi("Lead mới nhận", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi)
-    @Ui.Kpi("Lượt tương tác", Fmt.So(Model.TuongTac.KyNay, 0), Model.TuongTac, $"Đang phụ trách {Model.DangXuLy} lead")
-    @Ui.Kpi("Chuyển đổi thành công", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Trên {Model.Chot} lead chốt trong tháng", noiBat: true)
+    @Ui.Kpi("Lead mới nhận", Fmt.So(Model.LeadMoi.KyNay, 0), Model.LeadMoi, href: $"/Lead?{k}&SapXep=moi_nhat")
+    @Ui.Kpi("Lượt tương tác", Fmt.So(Model.TuongTac.KyNay, 0), Model.TuongTac, $"Đang phụ trách {Model.DangXuLy} lead", href: $"/Lead?TheoNgay=tuongtac&{k}")
+    @Ui.Kpi("Chuyển đổi thành công", Fmt.So(Model.ChuyenDoi.KyNay, 0), Model.ChuyenDoi, $"Trên {Model.Chot} lead chốt trong kỳ", noiBat: true, href: daCd)
     @Ui.Kpi("Tỷ lệ chốt thành công", Fmt.Pt(Model.TyLe.KyNay) + "%", Model.TyLe,
-        $"Trung bình cơ sở {Fmt.Pt(Model.TyLeCoSo)}% ({(chenhCoSo >= 0 ? "cao hơn" : "thấp hơn")} {Fmt.So(Math.Abs(chenhCoSo))} điểm)")
+        $"Trung bình cơ sở {Fmt.Pt(Model.TyLeCoSo)}% ({(chenhCoSo >= 0 ? "cao hơn" : "thấp hơn")} {Fmt.So(Math.Abs(chenhCoSo))} điểm)", href: $"/Lead?TheoNgay=chot&{k}")
     @Ui.Kpi("Doanh thu mang về", Fmt.Tien(Model.DoanhThu.KyNay), Model.DoanhThu,
-        Model.SoNgayChuyenDoiTb is { } d ? $"Trung bình {Fmt.So((decimal)d)} ngày từ lúc tạo lead đến khi chuyển đổi" : null)
+        Model.SoNgayChuyenDoiTb is { } d ? $"Trung bình {Fmt.So((decimal)d)} ngày từ lúc tạo lead đến khi chuyển đổi" : null, href: daCd)
 </div>
 <div class="pt-grid">
     <div class="card card-pad">

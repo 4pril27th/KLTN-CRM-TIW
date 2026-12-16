@@ -2,33 +2,36 @@
 @{
     ViewData["Title"] = "Học viên";
     bool moi = ViewBag.Moi;
+    var u = User.ToScope();
 }
 <div class="page-head"><div><h1>Học viên</h1><p>Học viên của cơ sở, lớp đang theo học, mức điểm hiện tại và trạng thái học tập.</p></div></div>
 <nav class="tabs">
     <a class="@(!moi ? "active" : "")" href="/HocVien">Tất cả</a>
     <a class="@(moi ? "active" : "")" href="/HocVien?moi=true">Học viên mới (@DaoTaoService.SoNgayHocVienMoi ngày) <span class="count">@ViewBag.SoMoi</span></a>
 </nav>
-<form method="get" class="filters">
+<form method="get" class="filters" data-autosubmit>
     <input type="hidden" name="moi" value="@moi.ToString().ToLower()" />
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên học viên, mã HV, tên/SĐT khách hàng" class="wide" />
-    <select name="trangThai" onchange="this.form.submit()"><option value="">Trạng thái: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiHocVien) { <option selected="@((string?)ViewBag.TrangThai == t)">@t</option> }</select>
+    @if (u.LaQuanLy) { <partial name="_BoLocChung" model='new BoLocChungVm("Tư vấn viên")' /> }
+    <select name="trangThai"><option value="">Trạng thái: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiHocVien) { <option selected="@((string?)ViewBag.TrangThai == t)">@t</option> }</select>
     <button class="btn btn-outline" type="submit">Tìm</button>
 </form>
 <div class="card">
     <div class="table-wrap"><table class="table">
-        <thead><tr><th>Học viên</th><th>Ngày sinh</th><th>Khách hàng</th><th>Lớp / khóa học</th><th class="center">Band hiện tại</th><th>Trạng thái</th><th class="right">Số khóa</th></tr></thead>
+        <thead><tr><th>Học viên</th>@if (u.LaBGD) { <th>Cơ sở</th> }<th>Ngày sinh</th><th>Khách hàng</th><th>Lớp / khóa học</th><th class="center">Band hiện tại</th><th>Trạng thái</th><th class="right">Số khóa</th></tr></thead>
         <tbody>
         @foreach (var h in Model.Items)
         {
             <tr class="clickable" onclick="location='/HocVien/ChiTiet/@h.MaHocVien'">
                 <td><div class="lead-name">@h.HoTen @if (h.HocVienMoi) { <span class="badge badge-info">Mới</span> }</div><div class="lead-sub">@h.MaHocVien · @h.GioiTinh</div></td>
+                @if (u.LaBGD) { <td class="nowrap">@Fmt.TenCoSoNgan(h.TenCoSo)</td> }
                 <td>@Fmt.Ngay(h.NgaySinh)</td><td>@h.TenKhachHang<div class="lead-sub">@h.MaKhachHang</div></td>
                 <td>@h.MaLopHoc<div class="lead-sub">@h.TenKhoaHoc · KG @Fmt.Ngay(h.NgayBatDau)@(h.HocVienMoi && h.TrangThaiThanhToan != null ? " · " + h.TrangThaiThanhToan : "")</div></td>
                 <td class="center strong">@(h.BandDiemHienTai is null ? "—" : Fmt.Band(h.BandDiemHienTai))</td>
                 <td><span class="@Fmt.BadgeTrangThai(h.TrangThai)">@h.TrangThai</span></td><td class="right">@h.SoKhoaDaHoc</td>
             </tr>
         }
-        @if (Model.Total == 0) { <tr><td colspan="7" class="empty">@(moi ? "Không có học viên mới trong " + DaoTaoService.SoNgayHocVienMoi + " ngày qua." : "Không tìm thấy kết quả phù hợp.")</td></tr> }
+        @if (Model.Total == 0) { <tr><td colspan="@(u.LaBGD ? 8 : 7)" class="empty">@(moi ? "Không có học viên mới trong " + DaoTaoService.SoNgayHocVienMoi + " ngày qua." : "Không tìm thấy kết quả phù hợp.")</td></tr> }
         </tbody>
     </table></div>
     @{ ViewData["PageKey"] = "page"; }

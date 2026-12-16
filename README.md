@@ -24,11 +24,12 @@ Chụp từ bản chạy local trên dữ liệu mô phỏng (rộng 1440 px). �
 | <img src="docs/anh-giao-dien/27-qlcs-dieu-chuyen-lead.png" width="420"><br>Điều chuyển lead sang tư vấn viên khác | <img src="docs/anh-giao-dien/28-qlcs-dieu-chuyen-yeu-cau.png" width="420"><br>Điều chuyển xử lý yêu cầu hỗ trợ |
 | <img src="docs/anh-giao-dien/26-qlcs-phan-tich.png" width="420"><br>Phân tích cơ sở: từng tư vấn viên, CSKH, khóa học và lớp | <img src="docs/anh-giao-dien/15-qlcs-bao-cao.png" width="420"><br>Báo cáo BC_01 |
 | <img src="docs/anh-giao-dien/16-bgd-tong-quan.png" width="420"><br>Ban giám đốc: tổng quan hệ thống | <img src="docs/anh-giao-dien/29-bgd-phan-tich.png" width="420"><br>Phân tích toàn công ty và từng cơ sở |
-| <img src="docs/anh-giao-dien/30-bgd-phan-tich-co-so.png" width="420"><br>Ban giám đốc xem chi tiết một cơ sở | <img src="docs/anh-giao-dien/17-bgd-bao-cao-bc03.png" width="420"><br>BC_03 dự đoán theo mức điểm (tháng 11/2026) |
+| <img src="docs/anh-giao-dien/30-bgd-phan-tich-co-so.png" width="420"><br>Ban giám đốc xem chi tiết một cơ sở | <img src="docs/anh-giao-dien/17-bgd-bao-cao-bc03.png" width="420"><br>BC_03 dự đoán theo mức điểm (từ ngày 01/11 đến ngày 30/11/2026) |
 | <img src="docs/anh-giao-dien/18-hop-xac-nhan.png" width="420"><br>Hộp xác nhận riêng thay cho `confirm()` của trình duyệt (thao tác nguy hiểm: biểu tượng và nút đỏ) | <img src="docs/anh-giao-dien/19-loi-nhap-lieu.png" width="420"><br>Báo lỗi tiếng Việt ngay dưới từng ô, kèm khung tổng hợp |
 | <img src="docs/anh-giao-dien/31-qlcs-khoa-tai-khoan-chon-nguoi-nhan.png" width="420"><br>Khóa tài khoản còn lead đang xử lý: bắt buộc chọn tư vấn viên nhận lại trước khi khóa | <img src="docs/anh-giao-dien/32-qlcs-xac-nhan-them-khoa-hoc.png" width="420"><br>Xác nhận trước khi thêm/sửa bản ghi (áp dụng cho mọi form thêm, sửa, đổi trạng thái) |
 | <img src="docs/anh-giao-dien/33-bgd-bao-cao-bc04-doanh-thu.png" width="420"><br>BC_04 doanh thu theo khóa học và tình trạng thanh toán | <img src="docs/anh-giao-dien/34-bgd-bao-cao-bc05-co-so.png" width="420"><br>BC_05 kết quả kinh doanh so sánh giữa các cơ sở (chỉ Ban Giám đốc) |
-| <img src="docs/anh-giao-dien/35-bgd-bao-cao-bc06-cham-soc.png" width="420"><br>BC_06 tình hình chăm sóc khách hàng (yêu cầu hỗ trợ, tri ân) | |
+| <img src="docs/anh-giao-dien/35-bgd-bao-cao-bc06-cham-soc.png" width="420"><br>BC_06 tình hình chăm sóc khách hàng (yêu cầu hỗ trợ, tri ân) | <img src="docs/anh-giao-dien/36-bgd-lead-toan-he-thong.png" width="420"><br>Danh sách tổng của Ban Giám đốc: cột cơ sở, bộ lọc chung (cơ sở, tư vấn viên) và khoảng ngày |
+| <img src="docs/anh-giao-dien/37-bgd-hoc-vien-loc-co-so.png" width="420"><br>Học viên lọc theo một cơ sở | |
 
 ## Kiến trúc
 
@@ -116,7 +117,7 @@ Ban Giám đốc (toàn hệ thống, văn phòng trung tâm CS00): `quocbao` (N
 | Điều chuyển lead giữa tư vấn viên, điều chuyển yêu cầu hỗ trợ giữa CSKH (UC_15, UAT_25, UAT_40) | | | ✔ cơ sở | |
 | Phân tích, báo cáo theo vai trò `/PhanTich` (UC_16) | ✔ cá nhân + khách hàng phụ trách | ✔ cá nhân + khách hàng, học viên cơ sở | ✔ cơ sở + từng nhân viên | ✔ toàn công ty + từng cơ sở |
 | Thông báo (chuông): điều chuyển, học viên mới | ✔ | ✔ | ✔ | ✔ |
-| Điểm dự đoán | ✔ | | ✔ | ✔ |
+| Màn hình điểm dự đoán `/DuDoan` (Ban Giám đốc xem điểm trong danh sách lead và BC_03) | ✔ | | ✔ | |
 | Tra cứu khách hàng, học viên, khóa học (UC_09) | ✔ | ✔ | ✔ | ✔ |
 | Quản lý khách hàng, học viên, ghi danh, lớp học (UC_10–13) | | ✔ | xem | xem |
 | Yêu cầu hỗ trợ (UC_14): người tạo tự phụ trách, mỗi CSKH chỉ thấy yêu cầu của mình; thực hiện tri ân | | ✔ | xem toàn cơ sở | xem |
@@ -126,6 +127,8 @@ Ban Giám đốc (toàn hệ thống, văn phòng trung tâm CS00): `quocbao` (N
 | Báo cáo BC_01 / BC_02 / BC_03, BC_04 doanh thu, BC_06 chăm sóc khách hàng | | | ✔ cơ sở | ✔ toàn bộ / theo cơ sở |
 | Báo cáo BC_05 so sánh kết quả kinh doanh giữa các cơ sở | | | | ✔ |
 | Số điện thoại đầy đủ (danh sách hiện dạng che `0901 ••• 567`, bấm biểu tượng mắt để hiện) | lead mình phụ trách | khách hàng trong cơ sở | lead, khách hàng trong cơ sở | toàn bộ |
+
+**Danh sách tổng của Ban Giám đốc** (lead toàn hệ thống, khách hàng, học viên, lớp học, ghi danh, yêu cầu hỗ trợ, tri ân, người dùng) có cột *Cơ sở* và một bộ lọc chung (`_BoLocChung`, tham số `coSo`, `nv`, `tu`, `den`): cơ sở (chỉ Ban Giám đốc), nhân viên phụ trách (tư vấn viên hoặc nhân viên CSKH tùy danh sách, chọn cơ sở thì chỉ còn nhân viên của cơ sở đó) và khoảng ngày. Phân tích, so sánh giữa các cơ sở (Tổng quan, Phân tích công ty, BC_05, các ô chọn cơ sở) chỉ gồm cơ sở kinh doanh, không tính Văn phòng Trung tâm. Kỳ của tổng quan, phân tích, báo cáo và yêu cầu hỗ trợ chọn theo dạng **từ ngày … đến ngày …** (cả hai ngày đều tính, mặc định tháng hiện tại); cột so sánh là kỳ liền trước cùng số ngày (chọn trọn tháng thì so với tháng trước). Mọi thẻ chỉ số đều bấm được và mở danh sách tương ứng (ví dụ *Lead đang xử lý* → danh sách lead đã lọc). Thanh toán học phí chỉ có hai trạng thái *Chưa thanh toán* / *Đã thanh toán* (không còn thanh toán một phần; chỉ chuyển đổi khi đã thu toàn bộ học phí).
 
 Phạm vi dữ liệu được kiểm tra ở tầng nghiệp vụ (không chỉ ẩn menu). Phiên đăng nhập được kiểm tra lại mỗi request: khóa tài khoản hay đổi vai trò có hiệu lực ngay. Tài khoản còn lead đang xử lý hoặc yêu cầu hỗ trợ chưa giải quyết thì phải chọn người nhận lại (đang hoạt động, cùng cơ sở, đúng vai trò) mới khóa/vô hiệu hóa được; việc được chuyển, người nhận được thông báo và tài khoản đổi trạng thái trong cùng một giao dịch (UC_03, sơ đồ tuần tự Hình 3.7).
 
@@ -147,7 +150,7 @@ cd ml-service; .venv\Scripts\python train.py
 ## Kiểm thử
 
 ```powershell
-dotnet test                                                                  # 45 ca: UT_01–08, IT_01–03, quy tắc nghiệp vụ và BC_04–06
+dotnet test                                                                  # 47 ca: UT_01–08, IT_01–03, quy tắc nghiệp vụ, BC_04–06, kỳ theo khoảng ngày, bộ lọc chung
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py                     # UAT_01–UAT_41 (trừ UAT_14) trên app đang chạy
 ml-service\.venv\Scripts\python tests\e2e\kiem_thu_e2e.py --khong-ml          # UAT_14: chạy khi đã TẮT dịch vụ dự đoán
 ml-service\.venv\Scripts\python ml-service\smoke_test.py                      # kiểm tra nhanh dịch vụ dự đoán

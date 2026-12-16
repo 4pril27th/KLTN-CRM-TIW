@@ -78,7 +78,7 @@ public sealed class DashboardService(CrmDbContext db, IClock clock, LeadService 
         {
             var theoCs = await db.Leads.Where(l => l.NgayTao >= ky.Tu && l.NgayTao < ky.Den).GroupBy(l => l.MaCoSo)
                 .Select(g => new { g.Key, N = g.Count(), CD = g.Count(l => l.TrangThai == TrangThaiLead.DaChuyenDoi) }).ToListAsync(ct);
-            foreach (var c in await db.CoSos.AsNoTracking().OrderBy(c => c.MaCoSo).ToListAsync(ct))
+            foreach (var c in await db.CoSoKinhDoanh().AsNoTracking().OrderBy(c => c.MaCoSo).ToListAsync(ct))   // không gồm Văn phòng Trung tâm
             {
                 var x = theoCs.FirstOrDefault(t => t.Key == c.MaCoSo);
                 coSo.Add((c.MaCoSo, c.TenCoSo, x?.N ?? 0, x?.CD ?? 0));

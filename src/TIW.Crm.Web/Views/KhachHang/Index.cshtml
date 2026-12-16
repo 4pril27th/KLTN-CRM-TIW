@@ -5,25 +5,31 @@
     var xemSdt = u.LaCSKH || u.LaQuanLy;   // tư vấn viên chỉ tra cứu, không xem số đầy đủ của khách hàng
 }
 <div class="page-head"><div><h1>Khách hàng</h1><p>Người ra quyết định và chi trả học phí (học viên từ 18 tuổi hoặc người giám hộ).@(u.LaCSKH ? "" : " Chế độ tra cứu.")</p></div></div>
-<form method="get" class="filters">
+<form method="get" class="filters" data-autosubmit>
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên, SĐT, CCCD, mã KH, tên học viên" class="wide" />
-    <select name="hang" onchange="this.form.submit()"><option value="">Hạng thành viên: Tất cả</option>@foreach (var h in DanhMuc.HangThanhVien) { <option selected="@((string?)ViewBag.Hang == h)">@h</option> }</select>
+    <select name="hang"><option value="">Hạng thành viên: Tất cả</option>
+        <option value="@DaoTaoService.HangThanThietVip" selected="@((string?)ViewBag.Hang == DaoTaoService.HangThanThietVip)">Thân thiết và VIP</option>
+        @foreach (var h in DanhMuc.HangThanhVien) { <option selected="@((string?)ViewBag.Hang == h)">@h</option> }</select>
+    @if (ViewBag.ChuaTriAn is int ct) { <input type="hidden" name="chuaTriAn" value="@ct" /> }
+    @if (u.LaQuanLy) { <partial name="_BoLocChung" model='new BoLocChungVm("Tư vấn viên", "Đăng ký lần đầu")' /> }
     <button class="btn btn-outline" type="submit">Tìm</button>
+    @if (ViewBag.ChuaTriAn is int ct2) { <a class="btn btn-ghost" href="@Ui.Url(Context.Request, ("chuaTriAn", null))">Chưa tri ân quá @ct2 ngày ×</a> }
 </form>
 <div class="card">
     <div class="table-wrap"><table class="table">
-        <thead><tr><th>Khách hàng</th><th>Quan hệ</th><th>Học viên</th><th>Hạng</th><th class="right">Khóa đã ĐK</th><th>Đăng ký lần đầu</th></tr></thead>
+        <thead><tr><th>Khách hàng</th>@if (u.LaBGD) { <th>Cơ sở</th> }<th>Quan hệ</th><th>Học viên</th><th>Hạng</th><th class="right">Khóa đã ĐK</th><th>Đăng ký lần đầu</th></tr></thead>
         <tbody>
         @foreach (var k in Model.Items)
         {
             <tr class="clickable" onclick="location='/KhachHang/ChiTiet/@k.MaKhachHang'">
                 <td><div class="lead-name">@k.HoTen</div><div class="lead-sub">@k.MaKhachHang · @if (xemSdt) { @Ui.SdtCheKhachHang(k.MaKhachHang, k.SDT) } else { @Fmt.MaskSdt(k.SDT) }</div></td>
+                @if (u.LaBGD) { <td class="nowrap">@Fmt.TenCoSoNgan(k.TenCoSo)</td> }
                 <td>@(k.QuanHe ?? "—")</td><td>@k.HocVien</td>
                 <td><span class="@Fmt.BadgeTrangThai(k.HangThanhVien)">@k.HangThanhVien</span></td>
                 <td class="right">@k.SoKhoaHocDaDK</td><td class="muted">@Fmt.Ngay(k.NgayDangKyLanDau)</td>
             </tr>
         }
-        @if (Model.Total == 0) { <tr><td colspan="6" class="empty">Không tìm thấy kết quả phù hợp.</td></tr> }
+        @if (Model.Total == 0) { <tr><td colspan="@(u.LaBGD ? 7 : 6)" class="empty">Không tìm thấy kết quả phù hợp.</td></tr> }
         </tbody>
     </table></div>
     @{ ViewData["PageKey"] = "page"; }

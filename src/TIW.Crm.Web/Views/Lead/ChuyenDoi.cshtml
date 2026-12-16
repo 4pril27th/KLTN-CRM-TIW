@@ -8,7 +8,7 @@
 }
 <div class="crumb"><a href="/Lead">Lead của tôi</a> / <a href="/Lead/ChiTiet/@l.MaLead">@l.MaLead</a> / Chuyển đổi</div>
 <div class="page-head"><div><h1>Chuyển đổi lead @l.HoTen thành học viên</h1>
-    <p>Chỉ chuyển đổi khi khách hàng đã thanh toán học phí (toàn bộ hoặc một phần). Học viên dưới 18 tuổi bắt buộc kèm thông tin người giám hộ (từ đủ 18 tuổi) làm khách hàng.</p></div></div>
+    <p>Chỉ chuyển đổi khi khách hàng đã thanh toán toàn bộ học phí. Học viên dưới 18 tuổi bắt buộc kèm thông tin người giám hộ (từ đủ 18 tuổi) làm khách hàng.</p></div></div>
 <form method="post" class="card" style="max-width:920px" novalidate data-confirm="Xác nhận học viên đã thanh toán và chuyển đổi lead @l.MaLead - @l.HoTen thành học viên?" data-confirm-title="Chuyển đổi lead" data-confirm-ok="Chuyển đổi" data-confirm-note="Hệ thống tạo khách hàng, học viên, ghi danh vào lớp đã chọn và chuyển lead sang “Đã chuyển đổi”; thao tác này không hoàn tác được.">
     <div class="form-section">
         <h3>1. Khóa học và lớp đăng ký</h3>
@@ -74,12 +74,12 @@
     </div>
     <div class="form-section">
         <h3>4. Thanh toán học phí</h3>
-        <p class="muted">Học viên chỉ được chuyển đổi khi đã thanh toán học phí. Trạng thái thanh toán được ghi vào phiếu ghi danh; CSKH cập nhật tiếp nếu mới thanh toán một phần.</p>
+        <p class="muted">Học viên chỉ được chuyển đổi khi đã thanh toán toàn bộ học phí (không có hình thức thanh toán một phần). Trạng thái thanh toán được ghi vào phiếu ghi danh.</p>
         <div class="form-grid">
             <div class="field"><label>Học phí khóa học</label><input type="text" readonly data-hoc-phi-out value="" placeholder="Chọn khóa học ở mục 1" /></div>
             <div class="field @(Err("TrangThaiThanhToan") != null ? "invalid" : "")"><label>Tình trạng thanh toán <span class="req">*</span></label>
                 <select name="TrangThaiThanhToan" required><option value="">Chọn tình trạng</option>
-                    @foreach (var t in new[] { TrangThaiThanhToan.ChuaThanhToan, TrangThaiThanhToan.MotPhan, TrangThaiThanhToan.DaThanhToan })
+                    @foreach (var t in new[] { TrangThaiThanhToan.ChuaThanhToan, TrangThaiThanhToan.DaThanhToan })
                     { <option selected="@(Model.TrangThaiThanhToan == t)">@t</option> }</select>
                 @if (Err("TrangThaiThanhToan") is string e3) { <div class="field-error">@e3</div> }
                 else { <div class="hint">"Chưa thanh toán" sẽ không chuyển đổi được.</div> }</div>

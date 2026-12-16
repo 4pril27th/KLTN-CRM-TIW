@@ -22,7 +22,7 @@ public sealed class ChuyenDoiInput
     public string? CccdKhachHang { get; set; }
     public string? QuanHe { get; set; }
     public string? DiaChi { get; set; }
-    /// <summary>Thanh toán học phí khi chuyển đổi: "Thanh toán một phần" hoặc "Đã thanh toán". Chưa thanh toán thì không được chuyển đổi.</summary>
+    /// <summary>Thanh toán học phí khi chuyển đổi: phải "Đã thanh toán" (toàn bộ học phí). Chưa thanh toán thì không được chuyển đổi.</summary>
     public string? TrangThaiThanhToan { get; set; }
 }
 
@@ -86,7 +86,7 @@ public sealed class ConversionService(CrmDbContext db, IIdGenerator ids, IClock 
         // Bước 3: thanh toán học phí - chưa thanh toán thì không được chuyển đổi
         if (string.IsNullOrEmpty(i.TrangThaiThanhToan) || !TrangThaiThanhToan.ChoPhepChuyenDoi.Contains(i.TrangThaiThanhToan))
             throw new NghiepVuException($"Học viên chưa thanh toán học phí khóa {khoa.TenKhoaHoc} ({khoa.DonGia.ToString("#,0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))}đ) nên chưa thể chuyển đổi. " +
-                                        "Chỉ chuyển đổi khi đã thu toàn bộ hoặc một phần học phí.", nameof(i.TrangThaiThanhToan));
+                                        "Chỉ chuyển đổi khi đã thu toàn bộ học phí.", nameof(i.TrangThaiThanhToan));
 
         var now = clock.Now;
         HocVien? hvCu = null;

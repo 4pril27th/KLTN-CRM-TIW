@@ -61,10 +61,13 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
     private static bool KetThuc(string tt) => TrangThaiLead.DaKetThuc(tt);
     private static bool Trong(DateTime d, KyBaoCao k) => d >= k.Tu && d < k.Den;
 
+    /// <summary>Biểu đồ xu hướng: 6 tháng, kết thúc ở tháng chứa ngày cuối của kỳ đang xem.</summary>
+    private static DateTime DauXuHuong(KyBaoCao ky) => new DateTime(ky.DenNgay.Year, ky.DenNgay.Month, 1).AddMonths(-(SoThangXuHuong - 1));
+
     private static List<KyBaoCao> CacThang(KyBaoCao ky)
     {
         var ds = new List<KyBaoCao>();
-        var d = ky.Tu.AddMonths(-(SoThangXuHuong - 1));
+        var d = DauXuHuong(ky);
         for (var i = 0; i < SoThangXuHuong; i++, d = d.AddMonths(1)) ds.Add(new KyBaoCao(d.Month, d.Year));
         return ds;
     }
@@ -141,7 +144,7 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
             var c = Chot(cua, k);
             return new DiemThang(NhanThang(k), Cd(c), c.Count - Cd(c));
         }).ToList();
-        var sauThang = ky.Tu.AddMonths(-(SoThangXuHuong - 1));
+        var sauThang = DauXuHuong(ky);
         var chot6 = cua.Where(l => KetThuc(l.TrangThai) && l.NgayChot >= sauThang && l.NgayChot < ky.Den);
         return new PhanTichTuVan(ky, u.HoTen,
             new ChiSo(cua.Count(l => Trong(l.NgayTao, ky)), cua.Count(l => Trong(l.NgayTao, truoc))),
@@ -219,7 +222,7 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
         if (string.IsNullOrEmpty(cs)) throw new NghiepVuException("Vui lòng chọn cơ sở cần phân tích.");
         var coSo = await db.CoSos.AsNoTracking().FirstOrDefaultAsync(c => c.MaCoSo == cs, ct) ?? throw new KhongTimThayException("Không tìm thấy cơ sở.");
         var truoc = ky.Truoc;
-        var sauThang = ky.Tu.AddMonths(-(SoThangXuHuong - 1));
+        var sauThang = DauXuHuong(ky);
         var leads = await LeadAsync(cs, null, ct);
         var gd = await GhiDanhAsync(cs, sauThang < truoc.Tu ? sauThang : truoc.Tu, ct);
         List<LeadDong> Chot(KyBaoCao k, string? tvv = null) =>
@@ -293,7 +296,7 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
     {
         if (!u.LaBGD) throw new KhongCoQuyenException();
         var truoc = ky.Truoc;
-        var sauThang = ky.Tu.AddMonths(-(SoThangXuHuong - 1));
+        var sauThang = DauXuHuong(ky);
         var leads = await LeadAsync(null, null, ct);
         var gd = await GhiDanhAsync(null, sauThang < truoc.Tu ? sauThang : truoc.Tu, ct);
         List<LeadDong> Chot(KyBaoCao k, string? cs = null) => leads.Where(l => KetThuc(l.TrangThai) && Trong(l.NgayChot, k) && (cs == null || l.MaCoSo == cs)).ToList();
@@ -310,7 +313,8 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
             .Select(y => y.NguoiDung!.MaCoSo).ToListAsync(ct);
         var lopSap = await db.LopHocs.AsNoTracking().Where(l => l.NgayBatDau >= homNay).GroupBy(l => l.MaCoSo)
             .Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
-        var coSo = (await db.CoSos.AsNoTracking().OrderBy(c => c.MaCoSo).ToListAsync(ct)).Select(c =>
+        // so sánh giữa các cơ sở: không tính văn phòng trung tâm
+        var coSo = (await db.CoSoKinhDoanh().AsNoTracking().OrderBy(c => c.MaCoSo).ToListAsync(ct)).Select(c =>
         {
             var ch = Chot(ky, c.MaCoSo);
             return new DongCoSo(c.MaCoSo, c.TenCoSo, c.DiaChi, nhanSu.GetValueOrDefault(c.MaCoSo), leads.Count(l => l.MaCoSo == c.MaCoSo && Trong(l.NgayTao, ky)),

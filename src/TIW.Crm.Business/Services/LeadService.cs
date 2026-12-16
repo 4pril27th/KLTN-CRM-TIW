@@ -16,6 +16,10 @@ public sealed class LeadFilter
     public string? Q { get; set; }
     public string? MaTuVan { get; set; }
     public string? MaCoSo { get; set; }
+    /// <summary>Khoảng ngày (yyyy-MM-dd hoặc dd/MM/yyyy), áp dụng theo <see cref="TheoNgay"/>: tao (ngày tạo, mặc định) | chot (ngày chốt kết quả) | tuongtac (có tương tác trong khoảng).</summary>
+    public string? Tu { get; set; }
+    public string? Den { get; set; }
+    public string? TheoNgay { get; set; }
     public int Page { get; set; } = 1;
     public int PageSize { get; set; } = 8;
 }
@@ -23,7 +27,7 @@ public sealed class LeadFilter
 public sealed record LeadListItem(
     string MaLead, string HoTen, string SDT, string NguonLead, decimal? BandHienTai, decimal? MucTieu, string TrangThai,
     decimal? DiemDuDoan, DateTime? NgayDuDoan, DateTime? LanTuongTacCuoi, int SoLanTuongTac, DateTime NgayTao,
-    string MaNguoiDung, string TenTuVan, string DoiTuong, string? KetQuaCuoi, string? KenhTiepCan = null);
+    string MaNguoiDung, string TenTuVan, string DoiTuong, string? KetQuaCuoi, string? KenhTiepCan = null, string? TenCoSo = null);
 
 public sealed class LeadInput
 {
@@ -86,12 +90,29 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         return q.Where(_ => false);
     }
 
+    /// <summary>Giá trị lọc trạng thái gộp: mọi lead đang xử lý (Mới, Đang tư vấn, Đã hẹn test).</summary>
+    public const string TrangThaiLocDangXuLy = "dangxuly";
+
     private IQueryable<Lead> Loc(UserScope u, LeadFilter f, bool boTrangThai)
     {
         var q = PhamVi(u);
         if (!string.IsNullOrEmpty(f.MaCoSo) && u.LaBGD) q = q.Where(l => l.MaCoSo == f.MaCoSo);
         if (!string.IsNullOrEmpty(f.MaTuVan) && !u.LaTVV) q = q.Where(l => l.MaNguoiDung == f.MaTuVan);
-        if (!boTrangThai && !string.IsNullOrEmpty(f.TrangThai)) q = q.Where(l => l.TrangThai == f.TrangThai);
+        if (!boTrangThai && f.TrangThai == TrangThaiLocDangXuLy) q = q.Where(l => TrangThaiLead.DangXuLy.Contains(l.TrangThai));
+        else if (!boTrangThai && !string.IsNullOrEmpty(f.TrangThai)) q = q.Where(l => l.TrangThai == f.TrangThai);
+        var (tu, den) = NgayLoc.Khoang(f.Tu, f.Den);
+        if (tu != null || den != null)
+        {
+            var a = tu ?? DateTime.MinValue;
+            var b = den ?? DateTime.MaxValue;
+            q = f.TheoNgay switch
+            {
+                "chot" => q.Where(l => (l.TrangThai == TrangThaiLead.DaChuyenDoi || l.TrangThai == TrangThaiLead.RoiBo)
+                                       && l.ChiTiet!.NgayCapNhat >= a && l.ChiTiet.NgayCapNhat < b),
+                "tuongtac" => q.Where(l => l.LichSuChamSocs.Any(x => x.NgayTuongTac >= a && x.NgayTuongTac < b)),
+                _ => q.Where(l => l.NgayTao >= a && l.NgayTao < b),
+            };
+        }
         if (!string.IsNullOrEmpty(f.NguonLead)) q = q.Where(l => l.ChiTiet!.NguonLead == f.NguonLead);
         if (!string.IsNullOrWhiteSpace(f.Q))
         {
@@ -113,6 +134,10 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
             case "chua": q = q.Where(l => !l.LichSuChamSocs.Any()); break;
             case "quahan": q = q.Where(l => l.LichSuChamSocs.Any() && l.LichSuChamSocs.Max(x => x.NgayTuongTac) < moc); break;
             case "ganday": q = q.Where(l => l.LichSuChamSocs.Any(x => x.NgayTuongTac >= moc)); break;
+            case "chuahomnay":
+                var homNay = clock.Now.Date;
+                q = q.Where(l => TrangThaiLead.DangXuLy.Contains(l.TrangThai) && !l.LichSuChamSocs.Any(x => x.NgayTuongTac >= homNay));
+                break;
         }
         return q;
     }
@@ -128,7 +153,7 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         {
             l.MaLead, l.HoTen, l.SDT, l.ChiTiet!.NguonLead, l.ChiTiet.BandDiemHienTai, l.ChiTiet.MucTieuBandDiem, l.TrangThai,
             l.DiemDuDoan, l.NgayDuDoan, Cuoi = l.LichSuChamSocs.Max(x => (DateTime?)x.NgayTuongTac), SoLan = l.LichSuChamSocs.Count(),
-            l.NgayTao, l.MaNguoiDung, TenTuVan = l.NguoiDung!.HoTen, l.ChiTiet.DoiTuong, l.ChiTiet.KenhTiepCan,
+            l.NgayTao, l.MaNguoiDung, TenTuVan = l.NguoiDung!.HoTen, l.ChiTiet.DoiTuong, l.ChiTiet.KenhTiepCan, TenCoSo = l.CoSo!.TenCoSo,
             KetQuaCuoi = l.LichSuChamSocs.OrderByDescending(x => x.NgayTuongTac).Select(x => x.KetQua).FirstOrDefault(),
         });
         // Lead đang xử lý luôn đứng trước lead đã kết thúc (điểm của lead đã kết thúc là điểm đã chốt, không còn để ưu tiên chăm sóc)
@@ -144,7 +169,7 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         var page = Math.Max(1, f.Page);
         var rows = await proj.Skip((page - 1) * f.PageSize).Take(f.PageSize).ToListAsync(ct);
         var items = rows.Select(x => new LeadListItem(x.MaLead, x.HoTen, x.SDT, x.NguonLead, x.BandDiemHienTai, x.MucTieuBandDiem,
-            x.TrangThai, x.DiemDuDoan, x.NgayDuDoan, x.Cuoi, x.SoLan, x.NgayTao, x.MaNguoiDung, x.TenTuVan, x.DoiTuong, x.KetQuaCuoi, x.KenhTiepCan)).ToList();
+            x.TrangThai, x.DiemDuDoan, x.NgayDuDoan, x.Cuoi, x.SoLan, x.NgayTao, x.MaNguoiDung, x.TenTuVan, x.DoiTuong, x.KetQuaCuoi, x.KenhTiepCan, x.TenCoSo)).ToList();
         return new PagedResult<LeadListItem>(items, total, page, f.PageSize);
     }
 

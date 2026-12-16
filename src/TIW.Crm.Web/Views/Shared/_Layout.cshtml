@@ -56,7 +56,8 @@
                 <a class="@A("Lead")" href="/Lead">@Icon.Svg("users") @(u.LaBGD ? "Lead toàn hệ thống" : "Lead toàn cơ sở")</a>
                 <a class="@A("PhanTich")" href="/PhanTich">@Icon.Svg("bar") @(u.LaBGD ? "Phân tích công ty" : "Phân tích cơ sở")</a>
                 <a class="@A("BaoCao")" href="/BaoCao">@Icon.Svg("chart") Báo cáo - thống kê</a>
-                <a class="@A("DuDoan")" href="/DuDoan">@Icon.Svg("target") Điểm dự đoán</a>
+                @* Ban Giám đốc không dùng màn hình điểm dự đoán (xem điểm trong danh sách lead và BC_03) *@
+                @if (u.LaQLCS) { <a class="@A("DuDoan")" href="/DuDoan">@Icon.Svg("target") Điểm dự đoán</a> }
                 <div class="nav-section">Quản trị danh mục</div>
                 <a class="@A("NguoiDung")" href="/NguoiDung">@Icon.Svg("shield") Người dùng</a>
                 @if (u.LaBGD)

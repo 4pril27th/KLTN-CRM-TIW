@@ -7,14 +7,14 @@ using TIW.Crm.Data.Entities;
 namespace TIW.Crm.Business.Services;
 
 public sealed record KhachHangItem(string MaKhachHang, string HoTen, string SDT, string? QuanHe, string HangThanhVien, int SoKhoaHocDaDK,
-    DateTime NgayDangKyLanDau, int SoHocVien, string HocVien);
+    DateTime NgayDangKyLanDau, int SoHocVien, string HocVien, string? TenCoSo = null);
 public sealed record HocVienItem(string MaHocVien, string HoTen, DateTime NgaySinh, string GioiTinh, string TrangThai, int SoKhoaDaHoc,
     string MaKhachHang, string TenKhachHang, string MaLopHoc, string TenKhoaHoc, DateTime? NgayBatDau, decimal? BandDiemHienTai,
-    bool HocVienMoi, string? TrangThaiThanhToan);
+    bool HocVienMoi, string? TrangThaiThanhToan, string? TenCoSo = null);
 public sealed record LopHocItem(string MaLopHoc, string MaKhoaHoc, string TenKhoaHoc, string? NgayTrongTuan, string? CaHoc, DateTime? NgayBatDau,
-    int SiSo, int SiSoToiDa, string MaCoSo);
+    int SiSo, int SiSoToiDa, string MaCoSo, string? TenCoSo = null);
 public sealed record GhiDanhItem(string MaGhiDanh, DateTime NgayDangKy, string TrangThaiThanhToan, string MaHocVien, string TenHocVien,
-    string MaLopHoc, string TenKhoaHoc, DateTime? NgayBatDau, decimal DonGia);
+    string MaLopHoc, string TenKhoaHoc, DateTime? NgayBatDau, decimal DonGia, string? TenCoSo = null, string? TenTuVan = null);
 
 public sealed class KhachHangInput
 {
@@ -66,21 +66,37 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
     public IQueryable<LopHoc> LopPhamVi(UserScope u) => u.LaBGD ? db.LopHocs : db.LopHocs.Where(l => l.MaCoSo == u.MaCoSo);
 
     // ------------------------------------------------------------------ khách hàng
-    public async Task<PagedResult<KhachHangItem>> KhachHangAsync(UserScope u, string? q, string? hang, int page, int size = 15, CancellationToken ct = default)
+    /// <summary>Giá trị lọc hạng gộp: khách hàng Thân thiết và VIP.</summary>
+    public const string HangThanThietVip = "thanthiet-vip";
+
+    public async Task<PagedResult<KhachHangItem>> KhachHangAsync(UserScope u, string? q, string? hang, int page, int size = 15, BoLoc? loc = null,
+        int? chuaTriAnNgay = null, CancellationToken ct = default)
     {
         var x = KhachHangPhamVi(u);
+        if (loc?.CoSoLoc(u) is { } cs) x = x.Where(k => k.HocViens.Any(h => h.MaCoSo == cs) || (k.Lead != null && k.Lead.MaCoSo == cs));
+        if (loc?.NvLoc is { } nv) x = x.Where(k => (k.Lead != null && k.Lead.MaNguoiDung == nv) || k.HocViens.Any(h => h.Lead != null && h.Lead.MaNguoiDung == nv));
+        var (tu, den) = loc?.Khoang ?? (null, null);
+        if (tu != null) x = x.Where(k => k.NgayDangKyLanDau >= tu);
+        if (den != null) x = x.Where(k => k.NgayDangKyLanDau < den);
+        if (chuaTriAnNgay is { } n)
+        {
+            var moc = clock.Now.Date.AddDays(-n);
+            x = x.Where(k => k.HangThanhVien != "Thường" && !db.LichSuTriAns.Any(t => t.MaKhachHang == k.MaKhachHang && t.NgayThucHien >= moc));
+        }
         if (!string.IsNullOrWhiteSpace(q))
         {
             var s = q.Trim();
             x = x.Where(k => k.HoTen.Contains(s) || k.SDT.Contains(s) || k.CCCD == s || k.MaKhachHang == s || k.HocViens.Any(h => h.HoTen.Contains(s)));
         }
-        if (!string.IsNullOrEmpty(hang)) x = x.Where(k => k.HangThanhVien == hang);
+        if (hang == HangThanThietVip) x = x.Where(k => k.HangThanhVien != "Thường");
+        else if (!string.IsNullOrEmpty(hang)) x = x.Where(k => k.HangThanhVien == hang);
         var total = await x.CountAsync(ct);
         var rows = await x.OrderByDescending(k => k.NgayDangKyLanDau).ThenByDescending(k => k.MaKhachHang).Skip((Math.Max(1, page) - 1) * size).Take(size)
             .Select(k => new { k.MaKhachHang, k.HoTen, k.SDT, k.QuanHeVoiHocVien, k.HangThanhVien, k.SoKhoaHocDaDK, k.NgayDangKyLanDau,
-                SoHv = k.HocViens.Count(), Ten = k.HocViens.Select(h => h.HoTen).ToList() }).ToListAsync(ct);
+                SoHv = k.HocViens.Count(), Ten = k.HocViens.Select(h => h.HoTen).ToList(),
+                CoSo = k.HocViens.Select(h => h.CoSo!.TenCoSo).FirstOrDefault() ?? (k.Lead != null ? k.Lead.CoSo!.TenCoSo : null) }).ToListAsync(ct);
         return new PagedResult<KhachHangItem>(rows.Select(r => new KhachHangItem(r.MaKhachHang, r.HoTen, r.SDT, r.QuanHeVoiHocVien, r.HangThanhVien,
-            r.SoKhoaHocDaDK, r.NgayDangKyLanDau, r.SoHv, string.Join(", ", r.Ten))).ToList(), total, Math.Max(1, page), size);
+            r.SoKhoaHocDaDK, r.NgayDangKyLanDau, r.SoHv, string.Join(", ", r.Ten), r.CoSo)).ToList(), total, Math.Max(1, page), size);
     }
 
     public async Task<KhachHang> LayKhachHangAsync(UserScope u, string ma, bool theoDoi = false, CancellationToken ct = default)
@@ -114,9 +130,12 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
         return q.Where(h => h.MaLead != null && h.GhiDanhs.Any() && h.GhiDanhs.Min(g => g.NgayDangKy) >= moc);
     }
 
-    public async Task<PagedResult<HocVienItem>> HocVienAsync(UserScope u, string? q, string? trangThai, bool chiHocVienMoi, int page, int size = 15, CancellationToken ct = default)
+    public async Task<PagedResult<HocVienItem>> HocVienAsync(UserScope u, string? q, string? trangThai, bool chiHocVienMoi, int page, int size = 15,
+        BoLoc? loc = null, CancellationToken ct = default)
     {
         var x = HocVienPhamVi(u);
+        if (loc?.CoSoLoc(u) is { } cs) x = x.Where(h => h.MaCoSo == cs);
+        if (loc?.NvLoc is { } nv) x = x.Where(h => h.Lead != null && h.Lead.MaNguoiDung == nv);
         if (chiHocVienMoi) x = HocVienMoi(x);
         if (!string.IsNullOrWhiteSpace(q))
         {
@@ -130,7 +149,7 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
             .Select(h => new HocVienItem(h.MaHocVien, h.HoTen, h.NgaySinh, h.GioiTinh, h.TrangThai, h.SoKhoaDaHoc, h.MaKhachHang, h.KhachHang!.HoTen,
                 h.MaLopHoc, h.LopHoc!.KhoaHoc!.TenKhoaHoc, h.LopHoc.NgayBatDau, h.BandDiemHienTai,
                 h.MaLead != null && h.GhiDanhs.Any() && h.GhiDanhs.Min(g => g.NgayDangKy) >= moc,
-                h.GhiDanhs.Where(g => g.MaLopHoc == h.MaLopHoc).Select(g => g.TrangThaiThanhToan).FirstOrDefault()))
+                h.GhiDanhs.Where(g => g.MaLopHoc == h.MaLopHoc).Select(g => g.TrangThaiThanhToan).FirstOrDefault(), h.CoSo!.TenCoSo))
             .ToListAsync(ct);
         return new PagedResult<HocVienItem>(rows, total, Math.Max(1, page), size);
     }
@@ -161,9 +180,10 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
     }
 
     // ------------------------------------------------------------------ lớp học
-    public async Task<List<LopHocItem>> LopHocAsync(UserScope u, string? maKhoaHoc, string? thoiGian, CancellationToken ct = default)
+    public async Task<List<LopHocItem>> LopHocAsync(UserScope u, string? maKhoaHoc, string? thoiGian, BoLoc? loc = null, CancellationToken ct = default)
     {
         var x = LopPhamVi(u);
+        if (loc?.CoSoLoc(u) is { } cs) x = x.Where(l => l.MaCoSo == cs);
         if (!string.IsNullOrEmpty(maKhoaHoc)) x = x.Where(l => l.MaKhoaHoc == maKhoaHoc);
         var homNay = clock.Now.Date;
         var ketThucSom = homNay.AddDays(-NV.ThoiLuongKhoaHocNgay);
@@ -175,7 +195,7 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
             _ => x,
         };
         return await x.OrderByDescending(l => l.NgayBatDau).Take(300)
-            .Select(l => new LopHocItem(l.MaLopHoc, l.MaKhoaHoc, l.KhoaHoc!.TenKhoaHoc, l.NgayTrongTuan, l.CaHoc, l.NgayBatDau, l.SiSo, l.SiSoToiDa, l.MaCoSo))
+            .Select(l => new LopHocItem(l.MaLopHoc, l.MaKhoaHoc, l.KhoaHoc!.TenKhoaHoc, l.NgayTrongTuan, l.CaHoc, l.NgayBatDau, l.SiSo, l.SiSoToiDa, l.MaCoSo, l.CoSo!.TenCoSo))
             .ToListAsync(ct);
     }
 
@@ -208,16 +228,33 @@ public sealed class DaoTaoService(CrmDbContext db, IIdGenerator ids, IClock cloc
     }
 
     // ------------------------------------------------------------------ ghi danh
-    public async Task<PagedResult<GhiDanhItem>> GhiDanhAsync(UserScope u, string? q, string? thanhToan, string? maLop, int page, int size = 15, CancellationToken ct = default)
+    private IQueryable<GhiDanh> LocGhiDanh(UserScope u, string? q, string? thanhToan, string? maLop, BoLoc? loc)
     {
         var x = db.GhiDanhs.Where(g => u.LaBGD || g.LopHoc!.MaCoSo == u.MaCoSo);
+        if (loc?.CoSoLoc(u) is { } cs) x = x.Where(g => g.LopHoc!.MaCoSo == cs);
+        if (loc?.NvLoc is { } nv) x = x.Where(g => g.HocVien!.Lead != null && g.HocVien.Lead.MaNguoiDung == nv);
+        var (tu, den) = loc?.Khoang ?? (null, null);
+        if (tu != null) x = x.Where(g => g.NgayDangKy >= tu);
+        if (den != null) x = x.Where(g => g.NgayDangKy < den);
         if (!string.IsNullOrWhiteSpace(q)) x = x.Where(g => g.HocVien!.HoTen.Contains(q.Trim()) || g.MaHocVien == q.Trim() || g.MaGhiDanh == q.Trim());
         if (!string.IsNullOrEmpty(thanhToan)) x = x.Where(g => g.TrangThaiThanhToan == thanhToan);
         if (!string.IsNullOrEmpty(maLop)) x = x.Where(g => g.MaLopHoc == maLop);
+        return x;
+    }
+
+    /// <summary>Tổng học phí (theo đơn giá khóa học) của các lượt ghi danh đang lọc - khớp cách tính doanh thu của BC_04.</summary>
+    public async Task<decimal> TongHocPhiAsync(UserScope u, string? q, string? thanhToan, string? maLop, BoLoc? loc, CancellationToken ct = default) =>
+        await LocGhiDanh(u, q, thanhToan, maLop, loc).SumAsync(g => (decimal?)g.LopHoc!.KhoaHoc!.DonGia, ct) ?? 0;
+
+    public async Task<PagedResult<GhiDanhItem>> GhiDanhAsync(UserScope u, string? q, string? thanhToan, string? maLop, int page, int size = 15,
+        BoLoc? loc = null, CancellationToken ct = default)
+    {
+        var x = LocGhiDanh(u, q, thanhToan, maLop, loc);
         var total = await x.CountAsync(ct);
         var rows = await x.OrderByDescending(g => g.NgayDangKy).ThenByDescending(g => g.MaGhiDanh).Skip((Math.Max(1, page) - 1) * size).Take(size)
             .Select(g => new GhiDanhItem(g.MaGhiDanh, g.NgayDangKy, g.TrangThaiThanhToan, g.MaHocVien, g.HocVien!.HoTen, g.MaLopHoc,
-                g.LopHoc!.KhoaHoc!.TenKhoaHoc, g.LopHoc.NgayBatDau, g.LopHoc.KhoaHoc.DonGia)).ToListAsync(ct);
+                g.LopHoc!.KhoaHoc!.TenKhoaHoc, g.LopHoc.NgayBatDau, g.LopHoc.KhoaHoc.DonGia, g.LopHoc.CoSo!.TenCoSo,
+                g.HocVien.Lead != null ? g.HocVien.Lead.NguoiDung!.HoTen : null)).ToListAsync(ct);
         return new PagedResult<GhiDanhItem>(rows, total, Math.Max(1, page), size);
     }
 

@@ -5,12 +5,40 @@ using TIW.Crm.Data.Entities;
 
 namespace TIW.Crm.Business.Services;
 
-public sealed record KyBaoCao(int Thang, int Nam)
+/// <summary>Kỳ báo cáo/phân tích: từ ngày <see cref="Tu"/> đến hết ngày <see cref="DenNgay"/> (<see cref="Den"/> là mốc không lấy).
+/// Kỳ trọn một tháng hiển thị "Tháng m/yyyy"; kỳ chọn tự do hiển thị "Từ ngày ... đến ngày ...".</summary>
+public sealed record KyBaoCao
 {
-    public DateTime Tu => new(Nam, Thang, 1);
-    public DateTime Den => Tu.AddMonths(1);
-    public KyBaoCao Truoc => Tu.AddMonths(-1) is var d ? new(d.Month, d.Year) : this;
-    public string Ten => $"Tháng {Thang}/{Nam}";
+    public DateTime Tu { get; }
+    public DateTime Den { get; }
+
+    public KyBaoCao(DateTime tu, DateTime den)
+    {
+        tu = tu.Date; den = den.Date;
+        if (den <= tu) den = tu.AddDays(1);
+        Tu = tu; Den = den;
+    }
+
+    public KyBaoCao(int thang, int nam) : this(new DateTime(nam, thang, 1), new DateTime(nam, thang, 1).AddMonths(1)) { }
+
+    /// <summary>Kỳ từ ngày đến ngày (cả hai ngày đều tính).</summary>
+    public static KyBaoCao TuNgay(DateTime tuNgay, DateTime denNgay) =>
+        denNgay.Date < tuNgay.Date ? new(denNgay, tuNgay.AddDays(1)) : new(tuNgay, denNgay.AddDays(1));
+
+    public DateTime DenNgay => Den.AddDays(-1);
+    public bool TronThang => Tu.Day == 1 && Den == Tu.AddMonths(1);
+    public int Thang => DenNgay.Month;
+    public int Nam => DenNgay.Year;
+    public int SoNgay => (int)(Den - Tu).TotalDays;
+
+    /// <summary>Kỳ liền trước có cùng độ dài (kỳ trọn tháng thì là tháng trước).</summary>
+    public KyBaoCao Truoc => TronThang ? new(Tu.AddMonths(-1), Tu) : new(Tu.AddDays(-SoNgay), Tu);
+
+    public string Ten => TronThang ? $"Tháng {Tu.Month}/{Tu.Year}" : $"Từ ngày {Tu:dd/MM/yyyy} đến ngày {DenNgay:dd/MM/yyyy}";
+    /// <summary>Nhãn ngắn cho tiêu đề cột: "Tháng 11/2026" hoặc "01/11 - 15/11/2026".</summary>
+    public string TenNgan => TronThang ? $"Tháng {Tu.Month}/{Tu.Year}"
+        : Tu.Year == DenNgay.Year ? $"{Tu:dd/MM} - {DenNgay:dd/MM/yyyy}" : $"{Tu:dd/MM/yyyy} - {DenNgay:dd/MM/yyyy}";
+    public bool Chua(DateTime d) => d >= Tu && d < Den;
 }
 
 public sealed record DongSo(string Ten, string MaSo, decimal KyNay, decimal KyTruoc, bool Dam = false, bool PhanTram = false);
@@ -166,10 +194,10 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
         var theoKhoa = khoa.Select((k, i) => new DongSo($"{i + 1}. {k.TenKhoaHoc}", (110 + i * 10).ToString(),
             a.Where(g => g.MaKhoaHoc == k.MaKhoaHoc).Sum(g => g.DonGia), b.Where(g => g.MaKhoaHoc == k.MaKhoaHoc).Sum(g => g.DonGia))).ToList();
         theoKhoa.Add(new DongSo($"TỔNG DOANH THU (100 = {string.Join("+", theoKhoa.Select(x => x.MaSo))})", "100", a.Sum(g => g.DonGia), b.Sum(g => g.DonGia), true));
-        string[] thuTuTt = [TrangThaiThanhToan.DaThanhToan, TrangThaiThanhToan.MotPhan, TrangThaiThanhToan.ChuaThanhToan];
+        string[] thuTuTt = [TrangThaiThanhToan.DaThanhToan, TrangThaiThanhToan.ChuaThanhToan];
         var theoTt = thuTuTt.Select((t, i) => new DongSo($"{i + 1}. {t}", (210 + i * 10).ToString(),
             a.Where(g => g.TrangThaiThanhToan == t).Sum(g => g.DonGia), b.Where(g => g.TrangThaiThanhToan == t).Sum(g => g.DonGia))).ToList();
-        theoTt.Add(new DongSo("TỔNG THEO TÌNH TRẠNG THANH TOÁN (200 = 210+220+230)", "200", theoTt.Sum(x => x.KyNay), theoTt.Sum(x => x.KyTruoc), true));
+        theoTt.Add(new DongSo("TỔNG THEO TÌNH TRẠNG THANH TOÁN (200 = 210+220)", "200", theoTt.Sum(x => x.KyNay), theoTt.Sum(x => x.KyTruoc), true));
         var khac = new List<DongSo>
         {
             new("1. Số lượt ghi danh - khóa học bán được (310 = 311+312)", "310", a.Count, b.Count, true),
@@ -177,7 +205,7 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
             new("   - Học viên cũ học tiếp, chuyển lớp", "312", a.Count(g => !g.LanDau), b.Count(g => !g.LanDau)),
             new("2. Doanh thu bình quân một lượt ghi danh (320 = 100 / 310)", "320",
                 a.Count == 0 ? 0 : Math.Round(a.Sum(g => g.DonGia) / a.Count), b.Count == 0 ? 0 : Math.Round(b.Sum(g => g.DonGia) / b.Count)),
-            new("3. Tỷ lệ doanh thu đã thanh toán đủ (%) (330 = 210 / 100 x 100)", "330", TyLe(theoTt[0].KyNay, theoKhoa[^1].KyNay), TyLe(theoTt[0].KyTruoc, theoKhoa[^1].KyTruoc), PhanTram: true),
+            new("3. Tỷ lệ doanh thu đã thanh toán (%) (330 = 210 / 100 x 100)", "330", TyLe(theoTt[0].KyNay, theoKhoa[^1].KyNay), TyLe(theoTt[0].KyTruoc, theoKhoa[^1].KyTruoc), PhanTram: true),
         };
         return new BaoCao04(ky, await TenDonViAsync(u, maCoSo, ct), theoKhoa, theoTt, khac, clock.Now);
     }
@@ -187,10 +215,8 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
     {
         if (!u.LaBGD) throw new KhongCoQuyenException();
         var truoc = ky.Truoc;
-        // cơ sở kinh doanh: có nhân sự tư vấn / CSKH / quản lý, có lead hoặc có lớp học (không tính văn phòng trung tâm)
-        var coHoatDong = await db.NguoiDungs.Where(n => n.MaVaiTro != VaiTroMa.BanGiamDoc).Select(n => n.MaCoSo)
-            .Union(db.Leads.Select(l => l.MaCoSo)).Union(db.LopHocs.Select(l => l.MaCoSo)).Distinct().ToListAsync(ct);
-        var coSo = await db.CoSos.AsNoTracking().Where(c => coHoatDong.Contains(c.MaCoSo)).OrderBy(c => c.MaCoSo).ToListAsync(ct);
+        // cơ sở kinh doanh (không tính văn phòng trung tâm)
+        var coSo = await db.CoSoKinhDoanh().AsNoTracking().OrderBy(c => c.MaCoSo).ToListAsync(ct);
         var lead = await db.Leads.AsNoTracking().Where(l => l.NgayTao >= ky.Tu && l.NgayTao < ky.Den).GroupBy(l => l.MaCoSo)
             .Select(g => new { g.Key, N = g.Count(), CD = g.Count(l => l.TrangThai == TrangThaiLead.DaChuyenDoi) }).ToDictionaryAsync(x => x.Key, ct);
         var gd = await db.GhiDanhs.AsNoTracking().Where(g => g.NgayDangKy >= truoc.Tu && g.NgayDangKy < ky.Den)

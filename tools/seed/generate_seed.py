@@ -344,20 +344,25 @@ def tao_hoc_vien(ma_kh, ho_ten, gt, ngay_sinh, ma_lead_goc=None, cs=None):
 def ghi_danh_moi(ma_hv, ma_khoa, ngay_dk, chuyen_doi=False):
     l = lop_cho(ma_khoa, ngay_dk, hoc_vien[ma_hv]["MaCoSo"])
     if chuyen_doi:
-        # chuyển đổi trên ứng dụng: ghi danh ngay lúc chuyển đổi, chỉ khi đã thanh toán (toàn bộ hoặc một phần)
+        # chuyển đổi trên ứng dụng: ghi danh ngay lúc chuyển đổi, chỉ khi đã thanh toán toàn bộ học phí
+        # (vẫn rút một số ngẫu nhiên như phiên bản trước để giữ nguyên chuỗi dữ liệu sinh ra)
         ngay = ngay_dk
         con = (END - l["_bd"]).days
-        tt = ("Đã thanh toán" if rng.random() < 0.95 else "Thanh toán một phần") if con > 30 \
-            else chon_trong_so([("Đã thanh toán", 70), ("Thanh toán một phần", 30)])
+        if con > 30:
+            rng.random()
+        else:
+            chon_trong_so([("Đã thanh toán", 100)])
+        tt = "Đã thanh toán"
         return ghi_danh_vao_lop(ma_hv, l, ngay, tt, ma_khoa)
     ngay = min(ngay_dk + timedelta(days=rng.choice([0, 0, 0, 1, 2])), END)
     if ngay.date() >= l["_bd"].date():
         ngay = l["_bd"] - timedelta(days=1)
     con = (END - l["_bd"]).days
     if con > 30:
-        tt = "Đã thanh toán" if rng.random() < 0.95 else "Thanh toán một phần"
+        rng.random()
+        tt = "Đã thanh toán"
     else:
-        tt = chon_trong_so([("Đã thanh toán", 60), ("Thanh toán một phần", 28), ("Chưa thanh toán", 12)])
+        tt = chon_trong_so([("Đã thanh toán", 88), ("Chưa thanh toán", 12)])
     return ghi_danh_vao_lop(ma_hv, l, ngay, tt, ma_khoa)
 
 
@@ -786,7 +791,7 @@ for cs, ma_khoa in [(cs, k[0]) for cs in CO_SO_KD for k in KHOA_HOC]:
         m = cho.pop(0)
         da_hoc_tiep.add(m)
         ngay_dk = END - timedelta(days=rng2.randint(1, 20), hours=rng2.randint(0, 8))
-        tt = chon_trong_so([("Đã thanh toán", 75), ("Thanh toán một phần", 18), ("Chưa thanh toán", 7)])
+        tt = chon_trong_so([("Đã thanh toán", 93), ("Chưa thanh toán", 7)])
         ghi_danh_vao_lop(m, kin, ngay_dk, tt, ma_khoa)
     # đợt 1: bảo đảm có lớp còn chỗ (lớp của lượt chuyển đổi gần đây hoặc mở mới)
     if not any(cung(l, bd1) and l is not kin and si_so[l["MaLopHoc"]] < l["SiSoToiDa"] for l in lop_hoc):
