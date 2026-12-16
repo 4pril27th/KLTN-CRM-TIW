@@ -42,7 +42,8 @@ BASE = Path(__file__).resolve().parent
 # (v1.0: 1 cơ sở; v2.0: 3 cơ sở, lịch sử chăm sóc theo quy định không quá 3 ngày chưa liên hệ;
 #  dữ liệu giảm còn tối đa 8 lần tương tác/lead vẫn cho đúng mô hình này vì SoLanTuongTac không đưa vào mô hình;
 #  v2.1: cùng dữ liệu v2.0, bỏ SoNgayTuKhiTaoLead do lệch thời điểm huấn luyện - dự đoán;
-#  v3.0: thêm KhachHangQuayLai, SoNgayTuLanLienLacDuocGanNhat, SoLanKhongNgheMayLienTiep; bỏ SoNgayTuLanTuongTacGanNhat khỏi mô hình)
+#  v3.0: thêm KhachHangQuayLai, SoNgayTuLanLienLacDuocGanNhat, SoLanKhongNgheMayLienTiep; bỏ SoNgayTuLanTuongTacGanNhat khỏi mô hình;
+#  SoNgayTuKhiTaoLead không còn là đặc trưng ứng viên nên SoLanTuongTac được loại vì cùng lý do lệch thời điểm, mô hình giữ nguyên)
 VIET_TAT = {"Logistic Regression": "LogReg", "Decision Tree": "DTree", "Random Forest": "RF", "XGBoost": "XGB"}
 PHIEN_BAN_DU_LIEU = "v3.0"
 
@@ -74,7 +75,6 @@ def main(data_path: Path, out_dir: Path):
     tinh["SoNgayDenHanThi"] = (df_raw["ThoiHanThi"].dt.normalize() - df_raw["NgayTao"].dt.normalize()).dt.days
     tinh["SoLanTuongTac"] = df_raw["MaLead"].map(agg["so_lan"]).fillna(0)
     tinh["SoNgayTuLanTuongTacGanNhat"] = (obs - df_raw["MaLead"].map(agg["gan_nhat"]).dt.normalize()).dt.days
-    tinh["SoNgayTuKhiTaoLead"] = (obs - df_raw["NgayTao"].dt.normalize()).dt.days
     # đặc trưng liên lạc: không tính lần tương tác chốt kết quả (app/features.py::dac_trung_lien_lac)
     lich = lichsu.sort_values(["MaLead", "NgayTuongTac", "MaLichSu"])
     theo_lead = {k: list(zip(g["NgayTuongTac"], g["KetQua"])) for k, g in lich.groupby("MaLead")}

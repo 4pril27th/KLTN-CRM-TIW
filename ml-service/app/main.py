@@ -44,7 +44,7 @@ app = FastAPI(title="TIW CRM - Dịch vụ dự đoán chuyển đổi lead", ve
 
 
 class LeadFeatures(BaseModel):
-    """Bản ghi ChiTietLead gồm 15 đặc trưng gốc (FEATURES_RAW). Trường không có giá trị mặc định là bắt buộc."""
+    """Bản ghi ChiTietLead gồm 14 đặc trưng gốc (FEATURES_RAW). Trường không có giá trị mặc định là bắt buộc."""
     MaLead: str = Field(..., max_length=10)
     NguonLead: str = Field(..., min_length=1, max_length=30)
     KenhTiepCan: Optional[str] = Field(None, max_length=30)
@@ -60,7 +60,6 @@ class LeadFeatures(BaseModel):
     SoNgayTuLanTuongTacGanNhat: Optional[float] = Field(None, ge=0)
     SoNgayTuLanLienLacDuocGanNhat: int = Field(..., ge=0)
     SoLanKhongNgheMayLienTiep: int = Field(..., ge=0)
-    SoNgayTuKhiTaoLead: int = Field(..., ge=0)
 
 
 class PredictRequest(BaseModel):

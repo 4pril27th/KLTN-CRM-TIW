@@ -21,8 +21,7 @@
     "SoLanTuongTac",
     "SoNgayTuLanTuongTacGanNhat",
     "SoNgayTuLanLienLacDuocGanNhat",
-    "SoLanKhongNgheMayLienTiep",
-    "SoNgayTuKhiTaoLead"
+    "SoLanKhongNgheMayLienTiep"
   ],
   "dac_trung_dua_vao_mo_hinh": [
     "NguonLead",
@@ -41,13 +40,11 @@
   "dac_trung_bi_loai": [
     "DoiTuong",
     "SoLanTuongTac",
-    "SoNgayTuKhiTaoLead",
     "SoNgayTuLanTuongTacGanNhat"
   ],
   "ly_do_loai": {
     "DoiTuong": "tương quan cao (|r| > 0,8), information gain thấp hơn",
-    "SoLanTuongTac": "tương quan cao (|r| > 0,8), information gain thấp hơn",
-    "SoNgayTuKhiTaoLead": "lệch thời điểm: lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại",
+    "SoLanTuongTac": "đếm cả lần chốt kết quả và cuộc gọi không nghe máy, tăng theo thời gian lead còn mở: lúc huấn luyện là cả vòng đời lead, lúc dự đoán chỉ tính đến hiện tại",
     "SoNgayTuLanTuongTacGanNhat": "không phân biệt liên lạc được hay không: thay bằng số ngày từ lần liên lạc được gần nhất và số lần không nghe máy liên tiếp (cột cũ giữ để cảnh báo tư vấn viên)"
   },
   "deadline_cap": [
@@ -279,6 +276,6 @@
     "KenhTiepCan_Trực tiếp",
     "KenhTiepCan_Zalo"
   ],
-  "thoi_diem_huan_luyen": "2026-12-16T23:51:04",
+  "thoi_diem_huan_luyen": "2026-12-17T03:57:44",
   "ghi_chu": "Huấn luyện trên dữ liệu MÔ PHỎNG, chỉ dùng để kiểm tra quy trình."
 }

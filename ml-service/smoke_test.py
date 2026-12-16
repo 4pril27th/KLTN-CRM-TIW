@@ -21,11 +21,11 @@ def call(path, body=None):
 lead_tot = {"MaLead": "LD90001", "NguonLead": "Giới thiệu", "KenhTiepCan": "Zalo", "DaTungLaKhachHang": 1,
             "KhachHangQuayLai": "Có", "BandDiemHienTai": 5.5, "MucTieuBandDiem": 6.5, "DaLamTestDauVao": 1, "DoiTuong": "Sinh viên", "Tuoi": 21,
             "SoNgayDenHanThi": 110, "SoLanTuongTac": 6, "SoNgayTuLanTuongTacGanNhat": 1,
-            "SoNgayTuLanLienLacDuocGanNhat": 1, "SoLanKhongNgheMayLienTiep": 0, "SoNgayTuKhiTaoLead": 12}
+            "SoNgayTuLanLienLacDuocGanNhat": 1, "SoLanKhongNgheMayLienTiep": 0}
 lead_thieu = {"MaLead": "LD90003", "NguonLead": "Fanpage", "KenhTiepCan": None, "DaTungLaKhachHang": 0,
               "KhachHangQuayLai": "Không", "BandDiemHienTai": None, "MucTieuBandDiem": 6.5, "DaLamTestDauVao": 0, "DoiTuong": "Người đi làm",
               "Tuoi": 27, "SoNgayDenHanThi": None, "SoLanTuongTac": 1, "SoNgayTuLanTuongTacGanNhat": 2,
-              "SoNgayTuLanLienLacDuocGanNhat": 14, "SoLanKhongNgheMayLienTiep": 3, "SoNgayTuKhiTaoLead": 14}
+              "SoNgayTuLanLienLacDuocGanNhat": 14, "SoLanKhongNgheMayLienTiep": 3}
 
 print("health:", call("/health"))
 print("predict:", json.dumps(call("/predict", {"leads": [lead_tot, lead_thieu]}), ensure_ascii=False))

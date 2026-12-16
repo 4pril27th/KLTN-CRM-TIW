@@ -45,7 +45,7 @@ Các cột này do lớp Business tính, người dùng **không nhập**:
 | `SoNgayDenHanThi` | số ngày từ `NgayTao` đến `ThoiHanThi` |
 | `SoLanTuongTac` | số bản ghi lịch sử có `NgayTuongTac <= NgayCapNhat` |
 | `SoNgayTuLanTuongTacGanNhat` | số ngày từ lần tương tác gần nhất đến `NgayCapNhat` |
-| `SoNgayTuKhiTaoLead` | số ngày từ `NgayTao` đến `NgayCapNhat` |
+| `SoNgayTuKhiTaoLead` | số ngày từ `NgayTao` đến `NgayCapNhat` (chỉ để hiển thị, không gửi sang dịch vụ dự đoán) |
 | `KhachHangQuayLai` | 1 nếu `Lead.MaKhachHang` khác NULL, hoặc lúc tạo lead họ tên + SĐT trùng lead cũ đã kết thúc |
 | `SoNgayTuLanLienLacDuocGanNhat` | số ngày từ lần tương tác có kết quả liên lạc được (khác "Không nghe máy", "Không liên lạc được") gần nhất đến `NgayCapNhat`; chưa liên lạc được lần nào thì tính từ `NgayTao` |
 | `SoLanKhongNgheMayLienTiep` | số lần "Không nghe máy" / "Không liên lạc được" liên tiếp tính từ lần tương tác gần nhất trở về trước |

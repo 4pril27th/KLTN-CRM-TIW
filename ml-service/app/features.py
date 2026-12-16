@@ -11,16 +11,17 @@ DEADLINE_MIN, DEADLINE_MAX = 0, 1095         # capping SoNgayDenHanThi: 0 đến
 TARGET_RECALL = 0.80                         # Recall mục tiêu khi chọn ngưỡng phân loại
 PRECISION_FLOOR_FACTOR = 1.25                # sàn Precision = 1.25 x tỉ lệ chuyển đổi nền của tập kiểm định
 
-# 15 đặc trưng gốc lấy từ bảng ChiTietLead (mục 3.4.1.2)
+# 14 đặc trưng gốc lấy từ bảng ChiTietLead (mục 3.4.1.2). SoNgayTuKhiTaoLead vẫn lưu trong ChiTietLead để hiển thị
+# nhưng không phải đặc trưng: lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại của lead.
 FEATURES_RAW = ["NguonLead", "KenhTiepCan", "DaTungLaKhachHang", "KhachHangQuayLai", "BandDiemHienTai", "MucTieuBandDiem",
                 "DaLamTestDauVao", "DoiTuong", "Tuoi", "SoNgayDenHanThi", "SoLanTuongTac",
-                "SoNgayTuLanTuongTacGanNhat", "SoNgayTuLanLienLacDuocGanNhat", "SoLanKhongNgheMayLienTiep", "SoNgayTuKhiTaoLead"]
+                "SoNgayTuLanTuongTacGanNhat", "SoNgayTuLanLienLacDuocGanNhat", "SoLanKhongNgheMayLienTiep"]
 
 # Cờ đánh dấu band điểm bị thiếu (mục 3.4.2.1): 1 nếu BandDiemHienTai là NULL, 0 nếu có điểm
 FLAG_THIEU_BAND = "ThieuBandDiemHienTai"
 
 NUM_COLS = ["BandDiemHienTai", "MucTieuBandDiem", "Tuoi", "SoNgayDenHanThi", "SoLanTuongTac",
-            "SoNgayTuLanTuongTacGanNhat", "SoNgayTuLanLienLacDuocGanNhat", "SoLanKhongNgheMayLienTiep", "SoNgayTuKhiTaoLead"]
+            "SoNgayTuLanTuongTacGanNhat", "SoNgayTuLanLienLacDuocGanNhat", "SoLanKhongNgheMayLienTiep"]
 BIN_COLS = ["DaTungLaKhachHang", "DaLamTestDauVao", FLAG_THIEU_BAND]
 # Khách hàng quay lại (Có/Không) mã hóa bằng OrdinalEncoder theo thứ tự Không = 0 < Có = 1
 ORD_COLS = ["KhachHangQuayLai"]
@@ -29,11 +30,12 @@ CAT_COLS = ["NguonLead", "KenhTiepCan", "DoiTuong"]
 TARGET = "ChuyenDoi"
 FEATURES_MODEL = FEATURES_RAW + [FLAG_THIEU_BAND]
 
-# Đặc trưng không đưa vào mô hình (API vẫn nhận đủ 15 đặc trưng, CRM vẫn lưu và hiển thị các cột này):
+# Đặc trưng không đưa vào mô hình (API vẫn nhận đủ 14 đặc trưng, CRM vẫn lưu và hiển thị các cột này):
 LOAI_KHOI_MO_HINH = {
-    # khi huấn luyện, mẫu là lead đã kết thúc nên giá trị là số ngày từ khi tạo đến khi CHỐT kết quả (cả vòng đời lead);
-    # khi dự đoán là tuổi HIỆN TẠI của lead đang xử lý -> lead vừa tạo bị trừ điểm rất nặng (training-serving skew)
-    "SoNgayTuKhiTaoLead": "lệch thời điểm: lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại",
+    # đếm cả lần tương tác chốt kết quả và cuộc gọi không nghe máy, và tăng theo thời gian lead còn mở
+    # (lead đã kết thúc được đếm đủ cả vòng đời, lead đang xử lý chỉ đếm đến hiện tại)
+    "SoLanTuongTac": "đếm cả lần chốt kết quả và cuộc gọi không nghe máy, tăng theo thời gian lead còn mở: "
+                     "lúc huấn luyện là cả vòng đời lead, lúc dự đoán chỉ tính đến hiện tại",
     # tính cả cuộc gọi không nghe máy là một lần liên hệ, nên gọi hụt lại làm lead trông như "vừa được chăm sóc";
     # mô hình dùng SoNgayTuLanLienLacDuocGanNhat + SoLanKhongNgheMayLienTiep, cột cũ giữ để cảnh báo tư vấn viên
     "SoNgayTuLanTuongTacGanNhat": "không phân biệt liên lạc được hay không: thay bằng số ngày từ lần liên lạc được gần nhất "
@@ -62,7 +64,6 @@ TEN_HIEN_THI = {
     "SoNgayTuLanTuongTacGanNhat": "Ngày từ lần tương tác gần nhất",
     "SoNgayTuLanLienLacDuocGanNhat": "Ngày từ lần liên lạc được gần nhất",
     "SoLanKhongNgheMayLienTiep": "Số lần không nghe máy liên tiếp",
-    "SoNgayTuKhiTaoLead": "Ngày từ khi tạo lead",
     FLAG_THIEU_BAND: "Thiếu band điểm hiện tại",
 }
 
@@ -100,7 +101,7 @@ def _co_khong(v):
 
 
 def chuan_bi_dac_trung(df: pd.DataFrame) -> pd.DataFrame:
-    """Nhận DataFrame có 15 cột FEATURES_RAW, trả về DataFrame 16 cột: đã capping và có thêm cờ ThieuBandDiemHienTai.
+    """Nhận DataFrame có 14 cột FEATURES_RAW, trả về DataFrame 15 cột: đã capping và có thêm cờ ThieuBandDiemHienTai.
 
     Giữ nguyên logic của notebook (Phần 3.2) để huấn luyện và dự đoán không bị lệch nhau.
     """
@@ -108,7 +109,7 @@ def chuan_bi_dac_trung(df: pd.DataFrame) -> pd.DataFrame:
     for c in NUM_COLS + ["DaTungLaKhachHang", "DaLamTestDauVao"]:
         out[c] = pd.to_numeric(out[c], errors="coerce").astype(float)
     out["SoNgayDenHanThi"] = out["SoNgayDenHanThi"].clip(DEADLINE_MIN, DEADLINE_MAX)   # capping (mục 3.4.2.2)
-    for c in ["SoLanTuongTac", "SoNgayTuLanTuongTacGanNhat", "SoNgayTuLanLienLacDuocGanNhat", "SoLanKhongNgheMayLienTiep", "SoNgayTuKhiTaoLead"]:
+    for c in ["SoLanTuongTac", "SoNgayTuLanTuongTacGanNhat", "SoNgayTuLanLienLacDuocGanNhat", "SoLanKhongNgheMayLienTiep"]:
         out[c] = out[c].clip(lower=0)                                                   # cột đếm / số ngày không âm
     out[FLAG_THIEU_BAND] = out["BandDiemHienTai"].isna().astype(int)                   # cờ thiếu band (mục 3.4.2.1)
     out["KhachHangQuayLai"] = out["KhachHangQuayLai"].map(_co_khong).astype(object)

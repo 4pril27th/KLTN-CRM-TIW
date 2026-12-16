@@ -19,7 +19,7 @@ public class KiemThuTichHop
     {
         MaLead = "LD00001", NguonLead = "Giới thiệu", KenhTiepCan = "Zalo", DaTungLaKhachHang = 1, KhachHangQuayLai = "Có", BandDiemHienTai = 5.5, MucTieuBandDiem = 6.5,
         DaLamTestDauVao = 1, DoiTuong = "Sinh viên", Tuoi = 21, SoNgayDenHanThi = 110, SoLanTuongTac = 6, SoNgayTuLanTuongTacGanNhat = 1,
-        SoNgayTuLanLienLacDuocGanNhat = 1, SoLanKhongNgheMayLienTiep = 0, SoNgayTuKhiTaoLead = 12,
+        SoNgayTuLanLienLacDuocGanNhat = 1, SoLanKhongNgheMayLienTiep = 0,
     };
 
     [Fact(DisplayName = "IT_01 Gửi đủ đặc trưng -> nhận xác suất hợp lệ 0-100, lưu DiemDuDoan kèm NgayDuDoan")]

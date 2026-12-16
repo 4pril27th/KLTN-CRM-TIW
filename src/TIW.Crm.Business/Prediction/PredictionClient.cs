@@ -8,7 +8,7 @@ using TIW.Crm.Data.Entities;
 
 namespace TIW.Crm.Business.Prediction;
 
-/// <summary>Bản ghi đặc trưng gửi sang dịch vụ dự đoán (15 đặc trưng gốc - Bảng 3.45).</summary>
+/// <summary>Bản ghi đặc trưng gửi sang dịch vụ dự đoán (14 đặc trưng gốc - Bảng 3.45).</summary>
 public sealed class LeadFeatureDto
 {
     public string MaLead { get; set; } = "";
@@ -27,7 +27,6 @@ public sealed class LeadFeatureDto
     public double? SoNgayTuLanTuongTacGanNhat { get; set; }
     public int SoNgayTuLanLienLacDuocGanNhat { get; set; }
     public int SoLanKhongNgheMayLienTiep { get; set; }
-    public int SoNgayTuKhiTaoLead { get; set; }
 
     public static LeadFeatureDto Tu(ChiTietLead c, string? ma = null) => new()
     {
@@ -46,7 +45,6 @@ public sealed class LeadFeatureDto
         SoNgayTuLanTuongTacGanNhat = c.SoNgayTuLanTuongTacGanNhat,
         SoNgayTuLanLienLacDuocGanNhat = c.SoNgayTuLanLienLacDuocGanNhat,
         SoLanKhongNgheMayLienTiep = c.SoLanKhongNgheMayLienTiep,
-        SoNgayTuKhiTaoLead = c.SoNgayTuKhiTaoLead,
     };
 }
 

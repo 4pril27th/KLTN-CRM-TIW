@@ -19,11 +19,12 @@
 5. **SMOTE-NC chỉ trên tập huấn luyện** (không bao giờ trên tập kiểm định hoặc kiểm tra).
 6. Mô hình.
 
-- Loại đặc trưng trong mỗi cặp |r| > 0,8 (giữ đặc trưng có information gain cao hơn). Dữ liệu hiện tại loại `DoiTuong` (r = 0,84 với `Tuoi`) và `SoLanTuongTac` (r = 0,86 với `SoNgayTuKhiTaoLead`: lead mở càng lâu càng được liên hệ nhiều lần).
+- Loại đặc trưng trong mỗi cặp |r| > 0,8 (giữ đặc trưng có information gain cao hơn). Dữ liệu hiện tại loại `DoiTuong` (r = 0,84 với `Tuoi`).
+- `SoNgayTuKhiTaoLead` **không phải đặc trưng ứng viên** (không có trong `FEATURES_RAW`, API không nhận): lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại của lead đang xử lý. Cột vẫn lưu trong `ChiTietLead` để hiển thị (không xóa khỏi CSDL).
 - Không đưa vào mô hình (`LOAI_KHOI_MO_HINH` trong `ml-service/app/features.py`):
-  - `SoNgayTuKhiTaoLead`: **lệch thời điểm giữa huấn luyện và dự đoán** (lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại của lead đang xử lý, nên lead vừa tạo bị trừ điểm nặng). Không đưa lại `SoLanTuongTac` vì có cùng vấn đề;
+  - `SoLanTuongTac`: **lệch thời điểm giữa huấn luyện và dự đoán** (lúc huấn luyện đếm đủ cả vòng đời lead, gồm lần chốt kết quả và cuộc gọi không nghe máy; lúc dự đoán chỉ đếm đến hiện tại, nên lead vừa tạo bị trừ điểm). Trên tập huấn luyện số lần tương tác tương quan r = 0,86 với độ dài vòng đời lead;
   - `SoNgayTuLanTuongTacGanNhat`: lúc huấn luyện tính cả **lần tương tác chốt kết quả** (rò rỉ nhãn: lead chốt sớm luôn bằng 0) và coi cuộc gọi không nghe máy như một lần tương tác, nên ý nghĩa bị đảo ngược. Thay bằng `SoNgayTuLanLienLacDuocGanNhat` và `SoLanKhongNgheMayLienTiep` (không tính lần chốt; gọi không được thì điểm giảm). Cột cũ vẫn lưu để nhắc TVV liên hệ.
-- Còn **12 đặc trưng** (21 cột sau mã hóa): NguonLead, KenhTiepCan, DaTungLaKhachHang, KhachHangQuayLai, BandDiemHienTai, MucTieuBandDiem, DaLamTestDauVao, Tuoi, SoNgayDenHanThi, SoNgayTuLanLienLacDuocGanNhat, SoLanKhongNgheMayLienTiep, ThieuBandDiemHienTai. API nhận đủ **15 đặc trưng** trong request.
+- Còn **12 đặc trưng** (21 cột sau mã hóa): NguonLead, KenhTiepCan, DaTungLaKhachHang, KhachHangQuayLai, BandDiemHienTai, MucTieuBandDiem, DaLamTestDauVao, Tuoi, SoNgayDenHanThi, SoNgayTuLanLienLacDuocGanNhat, SoLanKhongNgheMayLienTiep, ThieuBandDiemHienTai. API nhận đủ **14 đặc trưng** trong request.
 - Chia dữ liệu **theo thời gian** 70% / 15% / 15% (huấn luyện / kiểm định / kiểm tra).
 - Các mô hình đã so sánh: Logistic Regression, Decision Tree, Random Forest, XGBoost.
 - Chọn mô hình trên tập kiểm định: ưu tiên Recall, rồi AUC-ROC, với sàn Precision 1,25 × tỉ lệ chuyển đổi nền.
@@ -38,7 +39,7 @@
   - `NguonLead`, `KenhTiepCan`, `DaTungLaKhachHang`, `KhachHangQuayLai` ("Có"/"Không");
   - `BandDiemHienTai`, `MucTieuBandDiem`, `DaLamTestDauVao`;
   - `DoiTuong`, `Tuoi`, `SoNgayDenHanThi`;
-  - `SoLanTuongTac`, `SoNgayTuLanTuongTacGanNhat`, `SoNgayTuKhiTaoLead`;
+  - `SoLanTuongTac`, `SoNgayTuLanTuongTacGanNhat`;
   - `SoNgayTuLanLienLacDuocGanNhat`, `SoLanKhongNgheMayLienTiep` (số nguyên ≥ 0).
 - **Response:**
   - mỗi lead có `MaLead`, `XacSuatChuyenDoi` (0–100), `UuTien`;
