@@ -28,13 +28,13 @@ public class KiemThuTichHop
         var client = Client(new HandlerGiaLap(async req =>
         {
             body = await req.Content!.ReadAsStringAsync();
-            return HandlerGiaLap.Json(HttpStatusCode.OK, """{"PhienBanModel":"RF-v2.0","NguongPhanLoai":0.4308,"KetQua":[{"MaLead":"LD00001","XacSuatChuyenDoi":57.52,"UuTien":true}]}""");
+            return HandlerGiaLap.Json(HttpStatusCode.OK, """{"PhienBanModel":"DTree-v2.1","NguongPhanLoai":0.3711,"KetQua":[{"MaLead":"LD00001","XacSuatChuyenDoi":57.52,"UuTien":true}]}""");
         }));
         var kq = await client.DuDoanAsync([Mau()]);
         Assert.Contains("\"leads\"", body);
         Assert.Contains("\"SoLanTuongTac\":6", body);
         Assert.InRange(kq.KetQua[0].XacSuatChuyenDoi, 0, 100);
-        Assert.Equal("RF-v2.0", kq.PhienBanModel);
+        Assert.Equal("DTree-v2.1", kq.PhienBanModel);
 
         // tầng nghiệp vụ lưu vào Lead.DiemDuDoan (thang 0-1, DECIMAL(4,2)) + NgayDuDoan
         using var mt = new MoiTruong();
@@ -46,7 +46,7 @@ public class KiemThuTichHop
         Assert.True(r.DichVuKhaDung);
         Assert.Equal(0.58m, lead.DiemDuDoan);
         Assert.Equal(MoiTruong.Now, lead.NgayDuDoan);
-        Assert.Equal("RF-v2.0", lead.PhienBanModel);
+        Assert.Equal("DTree-v2.1", lead.PhienBanModel);
     }
 
     [Fact(DisplayName = "IT_02 Thiếu đặc trưng bắt buộc -> API trả mã lỗi, hệ thống báo lỗi dữ liệu")]
@@ -83,7 +83,7 @@ public class KiemThuTichHop
         var that = new PredictionClient(http, new MemoryCache(new MemoryCacheOptions()), NullLogger<PredictionClient>.Instance);
         if (!await that.KiemTraAsync()) return;   // dịch vụ chưa chạy: không kiểm được, không tính là lỗi
         var kq = await that.DuDoanAsync([Mau()]);
-        Assert.Equal(78.78, kq.KetQua[0].XacSuatChuyenDoi, 1);   // khớp mô hình RF-v2.0 (predict_proba = 0,788)
+        Assert.Equal(85.03, kq.KetQua[0].XacSuatChuyenDoi, 1);   // khớp mô hình DTree-v2.1 (predict_proba = 0,850)
         await Assert.ThrowsAsync<DuLieuDuDoanKhongHopLeException>(() => that.DuDoanAsync([new LeadFeatureDto { MaLead = "X" }]));
     }
 }

@@ -640,7 +640,7 @@ def tvv_nhan_lead(cs):
     return rng.choice([m for m, v in dem.items() if v <= it_nhat + 1])
 
 
-# Không cần lead bổ sung: điểm của mô hình triển khai (Random Forest) trên dữ liệu 3 cơ sở đã trải đủ ba mức
+# Không cần lead bổ sung: điểm của mô hình triển khai (Decision Tree) trên dữ liệu 3 cơ sở đã trải đủ ba mức
 # Cao / Trung bình / Thấp ở cả lead đã chuyển đổi lẫn lead rời bỏ.
 
 # ------------------------------------------------------------------ mô phỏng từng ngày

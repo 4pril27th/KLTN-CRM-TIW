@@ -26,6 +26,14 @@ CAT_COLS = ["NguonLead", "KenhTiepCan", "DoiTuong"]
 TARGET = "ChuyenDoi"
 FEATURES_MODEL = FEATURES_RAW + [FLAG_THIEU_BAND]
 
+# Đặc trưng bị loại vì lệch thời điểm giữa huấn luyện và dự đoán (training-serving skew):
+# - khi huấn luyện, mẫu là lead đã kết thúc nên SoNgayTuKhiTaoLead = số ngày từ khi tạo đến khi CHỐT kết quả
+#   (cả vòng đời lead); lead rời bỏ sớm có giá trị rất nhỏ nên mô hình học "giá trị nhỏ = khó chuyển đổi";
+# - khi dự đoán, lead đang xử lý có SoNgayTuKhiTaoLead = tuổi HIỆN TẠI của lead, nên lead vừa tạo bị trừ điểm
+#   rất nặng dù chưa có kết quả gì (ngược logic nghiệp vụ).
+# API vẫn nhận đủ 12 đặc trưng, chỉ không đưa cột này vào mô hình.
+LOAI_LECH_THOI_DIEM = ["SoNgayTuKhiTaoLead"]
+
 # Tên hiển thị tiếng Việt cho giao diện CRM
 TEN_HIEN_THI = {
     "NguonLead": "Nguồn lead",

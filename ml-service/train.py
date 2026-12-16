@@ -31,7 +31,7 @@ from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from app.features import (BIN_COLS, CAT_COLS, DEADLINE_MAX, DEADLINE_MIN, FEATURES_MODEL, FEATURES_RAW,
-                          FLAG_THIEU_BAND, NUM_COLS, PRECISION_FLOOR_FACTOR, RANDOM_STATE, TARGET,
+                          FLAG_THIEU_BAND, LOAI_LECH_THOI_DIEM, NUM_COLS, PRECISION_FLOOR_FACTOR, RANDOM_STATE, TARGET,
                           TARGET_RECALL, TEN_HIEN_THI, TRAIN_RATIO, VAL_RATIO, chuan_bi_dac_trung)
 
 warnings.filterwarnings("ignore")
@@ -39,9 +39,10 @@ sys.stdout.reconfigure(encoding="utf-8")   # in được tiếng Việt trên co
 BASE = Path(__file__).resolve().parent
 # phiên bản mô hình = tên viết tắt của mô hình được chọn + số phiên bản dữ liệu huấn luyện
 # (v1.0: 1 cơ sở; v2.0: 3 cơ sở, lịch sử chăm sóc theo quy định không quá 3 ngày chưa liên hệ;
-#  dữ liệu giảm còn tối đa 8 lần tương tác/lead vẫn cho đúng mô hình này vì SoLanTuongTac không đưa vào mô hình)
+#  dữ liệu giảm còn tối đa 8 lần tương tác/lead vẫn cho đúng mô hình này vì SoLanTuongTac không đưa vào mô hình;
+#  v2.1: cùng dữ liệu v2.0, bỏ SoNgayTuKhiTaoLead do lệch thời điểm huấn luyện - dự đoán)
 VIET_TAT = {"Logistic Regression": "LogReg", "Decision Tree": "DTree", "Random Forest": "RF", "XGBoost": "XGB"}
-PHIEN_BAN_DU_LIEU = "v2.0"
+PHIEN_BAN_DU_LIEU = "v2.1"
 
 
 def log(msg):
@@ -122,6 +123,12 @@ def main(data_path: Path, out_dir: Path):
     for a, b, _ in cap_xet:
         va, vb = nhom_goc[a], nhom_goc[b]
         to_drop.add(va if mi[va] < mi[vb] else vb)
+    ly_do_loai = {c: "tương quan cao (|r| > 0,8), information gain thấp hơn" for c in to_drop}
+    # loại thêm đặc trưng lệch thời điểm giữa huấn luyện và dự đoán (xem LOAI_LECH_THOI_DIEM trong app/features.py)
+    for c in LOAI_LECH_THOI_DIEM:
+        to_drop.add(c)
+        ly_do_loai[c] = "lệch thời điểm: lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại"
+    log(f"Loại thêm do lệch thời điểm huấn luyện - dự đoán: {LOAI_LECH_THOI_DIEM}")
     features_final = [c for c in FEATURES_MODEL if c not in to_drop]
     num_used = [c for c in NUM_COLS if c in features_final]
     bin_used = [c for c in BIN_COLS if c in features_final]
@@ -238,6 +245,7 @@ def main(data_path: Path, out_dir: Path):
         "dac_trung_dau_vao_api": FEATURES_RAW,
         "dac_trung_dua_vao_mo_hinh": features_final,
         "dac_trung_bi_loai": sorted(to_drop),
+        "ly_do_loai": {c: ly_do_loai[c] for c in sorted(to_drop)},
         "deadline_cap": [DEADLINE_MIN, DEADLINE_MAX],
         "chia_tap": tom_tat_tap,
         "hieu_suat_kiem_dinh": bang_val,

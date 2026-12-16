@@ -1,7 +1,7 @@
 """Dịch vụ dự đoán tỉ lệ chuyển đổi lead (mục 3.4.7 khóa luận) - FastAPI.
 
 Endpoint chính:  POST /predict   (Bảng 3.45)
-Phụ trợ:         POST /explain   (đóng góp của từng đặc trưng vào điểm của một lead: theo đường đi trên cây với Random Forest,
+Phụ trợ:         POST /explain   (đóng góp của từng đặc trưng vào điểm của một lead: theo đường đi trên cây với Decision Tree / Random Forest,
                                   theo hệ số với Logistic Regression)
                  GET  /model-info, GET /health
 
@@ -142,7 +142,7 @@ def _dong_gop_cay(cay_list, z):
 @app.post("/explain")
 def explain(lead: LeadFeatures):
     """Đóng góp của từng đặc trưng vào điểm của MỘT lead.
-    - Random Forest / Decision Tree (mô hình đang triển khai là Random Forest): đóng góp theo đường đi trên các cây,
+    - Decision Tree / Random Forest (mô hình đang triển khai là Decision Tree): đóng góp theo đường đi trên (các) cây,
       đơn vị là điểm phần trăm xác suất (gốc + tổng đóng góp = điểm dự đoán).
     - Logistic Regression: hệ số x giá trị đã chuẩn hóa (log-odds)."""
     model = STATE["model"]

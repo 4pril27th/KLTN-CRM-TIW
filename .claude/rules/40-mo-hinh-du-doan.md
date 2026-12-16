@@ -14,16 +14,17 @@
    - `SoNgayDenHanThi` nằm trong [0, 1095];
    - các cột đếm và số ngày không âm.
 3. One-Hot cho `NguonLead`, `KenhTiepCan`; `StandardScaler` cho các cột số.
-4. `KNNImputer(weights="distance")` cho các cột số còn thiếu; k chọn bằng kiểm tra masking trong {3, 5, 10, 20} (dữ liệu hiện tại: **k = 3**).
+4. `KNNImputer(weights="distance")` cho các cột số còn thiếu; k chọn bằng kiểm tra masking trong {3, 5, 10, 20} (dữ liệu hiện tại: **k = 5**).
 5. **SMOTE-NC chỉ trên tập huấn luyện** (không bao giờ trên tập kiểm định hoặc kiểm tra).
 6. Mô hình.
 
-- Loại đặc trưng trong mỗi cặp |r| > 0,8 (giữ đặc trưng có information gain cao hơn). Dữ liệu hiện tại loại `DoiTuong` (r = 0,84 với `Tuoi`) và `SoLanTuongTac` (r = 0,86 với `SoNgayTuKhiTaoLead`: lead mở càng lâu càng được liên hệ nhiều lần), còn 11 đặc trưng. API vẫn nhận đủ 12 đặc trưng trong request nhưng không đưa hai cột này vào mô hình.
+- Loại đặc trưng trong mỗi cặp |r| > 0,8 (giữ đặc trưng có information gain cao hơn). Dữ liệu hiện tại loại `DoiTuong` (r = 0,84 với `Tuoi`) và `SoLanTuongTac` (r = 0,86 với `SoNgayTuKhiTaoLead`: lead mở càng lâu càng được liên hệ nhiều lần).
+- Loại thêm `SoNgayTuKhiTaoLead` vì **lệch thời điểm giữa huấn luyện và dự đoán** (`LOAI_LECH_THOI_DIEM` trong `ml-service/app/features.py`): lúc huấn luyện là số ngày từ khi tạo đến khi chốt kết quả (cả vòng đời lead, lead rời bỏ sớm có giá trị rất nhỏ), lúc dự đoán là tuổi hiện tại của lead đang xử lý, nên lead vừa tạo bị trừ điểm nặng. Còn **10 đặc trưng** (19 cột sau mã hóa). API vẫn nhận đủ 12 đặc trưng trong request nhưng không đưa ba cột này vào mô hình. Không đưa lại `SoLanTuongTac` vì có cùng vấn đề.
 - Chia dữ liệu **theo thời gian** 70% / 15% / 15% (huấn luyện / kiểm định / kiểm tra).
 - Các mô hình đã so sánh: Logistic Regression, Decision Tree, Random Forest, XGBoost.
 - Chọn mô hình trên tập kiểm định: ưu tiên Recall, rồi AUC-ROC, với sàn Precision 1,25 × tỉ lệ chuyển đổi nền.
-- **Mô hình triển khai: Random Forest, `n_estimators` = 300, `max_depth` = 4, `max_features` = 0,5, ngưỡng phân loại 0,431** (kiểm định Recall 0,741 / AUC 0,686; tập kiểm tra ở ngưỡng đã chọn Recall 0,745, Precision 0,364, AUC-ROC 0,670).
-- Cấu hình ở `ml-service/models/cau_hinh_mo_hinh.json`. Phiên bản hiện tại: `RF-v2.0`.
+- **Mô hình triển khai: Decision Tree, `max_depth` = 6, `min_samples_split` = 50, `min_samples_leaf` = 20, ngưỡng phân loại 0,371** (kiểm định ở ngưỡng 0,5: Recall 0,652 / AUC 0,668; tập kiểm tra ở ngưỡng đã chọn: Recall 0,745, Precision 0,345, F1 0,472, AUC-ROC 0,626). Cây có 36 lá nên điểm chỉ có khoảng 30 mức khác nhau.
+- Cấu hình ở `ml-service/models/cau_hinh_mo_hinh.json`. Phiên bản hiện tại: `DTree-v2.1` (v2.0 là Random Forest còn dùng `SoNgayTuKhiTaoLead`).
 
 ## API (Bảng 3.45)
 - Endpoint: `POST /predict`, nhận một hoặc nhiều lead.
@@ -55,5 +56,5 @@
   - điểm %, mức, thời điểm cập nhật;
   - biểu đồ biến động điểm;
   - bảng dữ liệu đầu vào;
-  - đóng góp của từng đặc trưng vào điểm của lead (điểm %, theo đường đi trên các cây; `POST /explain`) và mức độ quan trọng của đặc trưng (permutation importance).
+  - đóng góp của từng đặc trưng vào điểm của lead (điểm %, theo đường đi trên cây; `POST /explain`) và mức độ quan trọng của đặc trưng (permutation importance).
   - Điểm ở danh sách và ở trang chi tiết phải là cùng một giá trị.
