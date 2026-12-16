@@ -40,7 +40,7 @@
 - **UC_05 Quản lý khóa học** (BGD/QLCS): thêm, sửa tên khóa học và học phí.
 - **UC_06 Chính sách tri ân** (BGD/QLCS)
   - Thêm hoặc sửa chương trình: tên, điều kiện áp dụng, mô tả, trạng thái.
-  - Chương trình là căn cứ để CSKH áp dụng.
+  - Chương trình là căn cứ để CSKH áp dụng. CSKH có mục "Chương trình tri ân" trên thanh điều hướng để **xem** danh mục (không thêm/sửa; gửi thẳng form lưu bị chặn).
 - **UC_07 Quản lý lead** (TVV)
   - Danh sách lead được phân kèm điểm dự đoán, mặc định **sắp theo điểm giảm dần**.
   - Lọc theo trạng thái, nguồn, mức điểm; tìm theo tên hoặc một phần SĐT.
@@ -50,7 +50,7 @@
     - gán cho TVV đang đăng nhập và cơ sở của TVV;
     - bắt buộc chọn **khóa học dự kiến** (`Lead.MaKhoaHoc`); **lớp học dự kiến** (`Lead.MaLopHoc`) tùy chọn, phải là lớp sắp khai giảng của khóa đó tại cơ sở, lớp kín chỗ không chọn được.
   - Trùng SĐT với lead **đang xử lý**: không tạo bản ghi, hiện thông tin lead trùng và TVV đang phụ trách.
-  - **Khách hàng đăng ký lại:** họ tên + SĐT trùng khách hàng cũ hoặc lead đã kết thúc thì hệ thống tự tick ô "Khách hàng đăng ký lại" và gán `Lead.MaKhachHang`. Ô này bị khóa, người dùng không tự tick được; trùng SĐT nhưng khác họ tên thì không tính.
+  - **Khách hàng quay lại:** họ tên + SĐT trùng khách hàng cũ hoặc lead đã kết thúc thì hệ thống tự tick ô "Khách hàng quay lại", lưu `ChiTietLead.KhachHangQuayLai` = 1 (đặc trưng của mô hình) và gán `Lead.MaKhachHang` nếu trùng khách hàng. Ô này bị khóa, người dùng không tự tick được; trùng SĐT nhưng khác họ tên thì không tính và hiện **cảnh báo trùng số điện thoại** (số thuộc khách hàng/lead cũ nào) để TVV kiểm tra lại.
   - Học viên dưới 18 tuổi: hiện cảnh báo.
   - Cập nhật: kiểm tra dữ liệu, tính lại các đặc trưng dẫn xuất.
   - Chuyển đổi (sơ đồ hoạt động Hình 3.5):
@@ -58,10 +58,10 @@
     2. Xác nhận khóa học và lớp (điền sẵn từ khóa học, lớp dự kiến), bổ sung thông tin.
     3. Học viên **từ đủ 18 tuổi**: chính học viên là khách hàng, quan hệ "Bản thân".
     4. Học viên **dưới 18 tuổi**: bắt buộc có người bảo hộ (Cha, Mẹ hoặc Người giám hộ) từ đủ 18 tuổi làm khách hàng.
-    5. **Thanh toán học phí:** chỉ chuyển đổi khi "Đã thanh toán" (thu toàn bộ học phí; không có hình thức thanh toán một phần). "Chưa thanh toán" thì **không cho chuyển đổi**, báo lỗi tại ô thanh toán, không phát sinh dữ liệu.
+    5. **Thanh toán học phí:** ô tick "Đã thanh toán toàn bộ học phí" bắt buộc (thu toàn bộ học phí; không có thanh toán một phần, không có trạng thái "Chưa thanh toán"). Chưa tick thì **không cho chuyển đổi**, báo lỗi tại ô thanh toán, không phát sinh dữ liệu.
     6. Lớp đã kín chỗ: không cho chuyển đổi, gợi ý lớp khác cùng khóa còn chỗ.
-    7. Trong một giao dịch: tạo hoặc liên kết `KhachHang`, tạo `HocVien` liên kết lead gốc (band hiện tại lấy từ lead), tạo `GhiDanh` vào lớp đã chọn với trạng thái thanh toán đã chọn, tăng `LopHoc.SiSo`, rồi đặt lead "Đã chuyển đổi".
-    8. Chốt đặc trưng (giữ `NgayCapNhat`).
+    7. Trong một giao dịch: tạo hoặc liên kết `KhachHang`, tạo `HocVien` liên kết lead gốc (band hiện tại lấy từ lead), tạo `GhiDanh` vào lớp đã chọn với trạng thái "Đã thanh toán", tăng `LopHoc.SiSo`, rồi đặt lead "Đã chuyển đổi".
+    8. Chốt đặc trưng (giữ `NgayCapNhat`); hai đặc trưng liên lạc không tính lần tương tác chốt kết quả.
     9. **Thông báo cho CSKH** của cơ sở (bảng `ThongBao`); học viên xuất hiện trong danh sách "Học viên mới (7 ngày)" và khung "Học viên mới ghi danh" ở Tổng quan CSKH.
 - **UC_08 Ghi nhận lịch sử chăm sóc** (TVV)
   - Hình thức: Gọi điện, Nhắn tin hoặc Gặp trực tiếp. Kết quả chọn từ danh sách gợi ý.
@@ -69,7 +69,7 @@
   - Trong cùng giao dịch:
     - thêm bản ghi lịch sử;
     - chuyển trạng thái nếu kết quả làm lead đổi giai đoạn ("Mới" → "Đang tư vấn"; kết quả "Đã hẹn test" → "Đã hẹn test");
-    - tính lại `SoLanTuongTac`, `SoNgayTuLanTuongTacGanNhat`, `NgayCapNhat`.
+    - tính lại `SoLanTuongTac`, `SoNgayTuLanTuongTacGanNhat`, `SoNgayTuLanLienLacDuocGanNhat`, `SoLanKhongNgheMayLienTiep`, `NgayCapNhat` (kết quả "Không nghe máy", "Không liên lạc được" là liên lạc không thành công).
 - **UC_09 Tra cứu** học viên, khách hàng, khóa học (TVV): chỉ đọc. Không có kết quả thì hiện đúng câu **"Không tìm thấy kết quả phù hợp"**.
 - **UC_10 Quản lý khách hàng** (CSKH)
   - Danh sách theo cơ sở, xem chi tiết, sửa thông tin.
@@ -80,8 +80,10 @@
 - **UC_11 Quản lý học viên** (CSKH): danh sách theo cơ sở, có cột **band điểm hiện tại** (`HocVien.BandDiemHienTai`); cập nhật thông tin, band và trạng thái học (Đang học, Đã hoàn thành, Bảo lưu).
 - **UC_12 Quản lý ghi danh** (CSKH)
   - Lần ghi danh đầu tiên diễn ra ngay khi chuyển đổi (UC_07). CSKH ghi danh thêm khi học viên học tiếp khóa sau hoặc chuyển lớp.
-  - Ghi danh: kiểm tra sĩ số còn trống (`LopHoc.SiSo` < `SiSoToiDa`); ngày đăng ký là thời điểm tạo; trạng thái thanh toán ban đầu "Chưa thanh toán".
-  - Cập nhật thanh toán: "Chưa thanh toán" hoặc "Đã thanh toán" (thanh toán toàn bộ).
+  - **Chuyển lớp cùng khóa** (học viên "Đang học" hoặc "Bảo lưu", từ trang chi tiết học viên): chọn lớp khác cùng khóa, chưa kết thúc, còn chỗ, chưa từng ghi danh. Lượt ghi danh hiện tại được chuyển sang lớp mới (sửa `GhiDanh.MaLopHoc`, giữ học phí đã thu, không tính doanh thu lần nữa); sĩ số lớp cũ giảm 1, lớp mới tăng 1.
+  - **Ghi danh lớp mới** (học viên "Đã hoàn thành"): chọn khóa học trước rồi mới chọn lớp sắp khai giảng của khóa đó. Học viên đang học một lớp chưa kết thúc của cùng khóa thì phải dùng chuyển lớp.
+  - **"Ghi danh mới" ở danh mục ghi danh:** gõ tên học viên, hệ thống gợi ý các học viên trùng tên kèm mã học viên, SĐT, trạng thái, lớp hiện tại (`/HocVien/GoiY`); chọn khóa học trước rồi lớp.
+  - Ghi danh: kiểm tra sĩ số còn trống (`LopHoc.SiSo` < `SiSoToiDa`); ngày đăng ký là thời điểm tạo; **bắt buộc tick "Đã thanh toán"** (thu toàn bộ học phí), chưa tick thì báo lỗi tại ô, không ghi danh. Không còn trạng thái "Chưa thanh toán" và không có thao tác cập nhật thanh toán.
   - Lớp đủ sĩ số: không cho ghi danh và **gợi ý lớp khác cùng khóa học**.
 - **UC_13 Quản lý lớp học** (CSKH): danh sách lớp của cơ sở; tạo và cập nhật lớp, bắt buộc ngày khai giảng và **ngày dự kiến kết thúc** (`LopHoc.NgayKetThucDuKien`, phải sau ngày khai giảng).
 - **UC_14 Quản lý yêu cầu hỗ trợ** (CSKH)

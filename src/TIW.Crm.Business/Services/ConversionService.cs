@@ -22,8 +22,8 @@ public sealed class ChuyenDoiInput
     public string? CccdKhachHang { get; set; }
     public string? QuanHe { get; set; }
     public string? DiaChi { get; set; }
-    /// <summary>Thanh toán học phí khi chuyển đổi: phải "Đã thanh toán" (toàn bộ học phí). Chưa thanh toán thì không được chuyển đổi.</summary>
-    public string? TrangThaiThanhToan { get; set; }
+    /// <summary>Ô tick "Đã thanh toán" (toàn bộ học phí). Chưa tick thì không được chuyển đổi.</summary>
+    public bool DaThanhToan { get; set; }
 }
 
 public sealed record LopConCho(string MaLopHoc, string MaKhoaHoc, string TenKhoaHoc, DateTime? NgayBatDau, string? NgayTrongTuan, string? CaHoc, int SiSo, int SiSoToiDa);
@@ -35,7 +35,7 @@ public sealed record KetQuaChuyenDoi(string MaKhachHang, string MaHocVien, bool 
 
 /// <summary>
 /// UC_07 luồng phụ 3 - Chuyển đổi lead thành khách hàng/học viên (sơ đồ hoạt động Hình 3.5).
-/// Quy tắc: chỉ chuyển đổi khi học viên đã thanh toán (toàn bộ hoặc một phần) học phí; học viên dưới 18 tuổi bắt buộc có khách hàng
+/// Quy tắc: chỉ chuyển đổi khi học viên đã thanh toán toàn bộ học phí; học viên dưới 18 tuổi bắt buộc có khách hàng
 /// là người giám hộ trên 18 tuổi, từ đủ 18 tuổi thì học viên có thể tự là khách hàng. Chuyển đổi thành công thì học viên được ghi danh
 /// ngay vào lớp đã chọn (sĩ số lớp tăng 1) và nhân viên CSKH của cơ sở nhận thông báo.
 /// </summary>
@@ -83,10 +83,10 @@ public sealed class ConversionService(CrmDbContext db, IIdGenerator ids, IClock 
         if (lop == null) throw new NghiepVuException("Vui lòng chọn lớp học sắp khai giảng của khóa học đã chọn.", nameof(i.MaLopHoc));
         if (lop.SiSo >= lop.SiSoToiDa) throw await daoTao.LoiLopKinChoAsync(lop, nameof(i.MaLopHoc), ct);
 
-        // Bước 3: thanh toán học phí - chưa thanh toán thì không được chuyển đổi
-        if (string.IsNullOrEmpty(i.TrangThaiThanhToan) || !TrangThaiThanhToan.ChoPhepChuyenDoi.Contains(i.TrangThaiThanhToan))
+        // Bước 3: thanh toán học phí - chưa tick "Đã thanh toán" thì không được chuyển đổi
+        if (!i.DaThanhToan)
             throw new NghiepVuException($"Học viên chưa thanh toán học phí khóa {khoa.TenKhoaHoc} ({khoa.DonGia.ToString("#,0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))}đ) nên chưa thể chuyển đổi. " +
-                                        "Chỉ chuyển đổi khi đã thu toàn bộ học phí.", nameof(i.TrangThaiThanhToan));
+                                        "Chỉ chuyển đổi khi đã thu toàn bộ học phí (tick ô \"Đã thanh toán\").", nameof(i.DaThanhToan));
 
         var now = clock.Now;
         HocVien? hvCu = null;
@@ -106,7 +106,7 @@ public sealed class ConversionService(CrmDbContext db, IIdGenerator ids, IClock 
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         // chốt kết quả: tính đặc trưng lần cuối tại thời điểm chuyển đổi (giữ cố định cho dữ liệu huấn luyện)
-        await scoring.TinhLaiDacTrungAsync([lead], ct);
+        await scoring.TinhLaiDacTrungAsync([lead], ct, chotKetQua: true);
 
         // Bước 4: khách hàng
         KhachHang kh;
@@ -165,7 +165,7 @@ public sealed class ConversionService(CrmDbContext db, IIdGenerator ids, IClock 
         }
 
         // Bước 6: ghi danh vào lớp đã chọn với trạng thái thanh toán đã thu (sĩ số lớp tăng 1)
-        var gd = await daoTao.GhiDanhVaoLopAsync(hv, lop, i.TrangThaiThanhToan, nameof(i.MaLopHoc), ct);
+        var gd = await daoTao.GhiDanhVaoLopAsync(hv, lop, nameof(i.MaLopHoc), ct);
 
         // Bước 7: cập nhật lead (KHÔNG gán Lead.MaKhachHang: cột này chỉ phản ánh lead đến từ khách hàng cũ)
         lead.TrangThai = TrangThaiLead.DaChuyenDoi;
@@ -177,10 +177,10 @@ public sealed class ConversionService(CrmDbContext db, IIdGenerator ids, IClock 
                                                                 && n.TrangThai == TrangThaiNguoiDung.HoatDong).Select(n => n.MaNguoiDung).ToListAsync(ct);
         foreach (var ma in cskh)
             await thongBao.ThemAsync(ma, $"Học viên mới {hv.HoTen} ({hv.MaHocVien}) đã ghi danh lớp {lop.MaLopHoc} - {khoa.TenKhoaHoc}, " +
-                                         $"{i.TrangThaiThanhToan.ToLowerInvariant()}. Tư vấn viên: {u.HoTen}.", $"/HocVien/ChiTiet/{hv.MaHocVien}", ct);
+                                         $"đã thanh toán. Tư vấn viên: {u.HoTen}.", $"/HocVien/ChiTiet/{hv.MaHocVien}", ct);
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { throw DaoTaoService.LoiTranhChapSiSo(lop.MaLopHoc, nameof(i.MaLopHoc)); }
         await tx.CommitAsync(ct);
-        return new KetQuaChuyenDoi(kh.MaKhachHang, hv.MaHocVien, khMoi, hvCu == null, gd.MaGhiDanh, lop.MaLopHoc, i.TrangThaiThanhToan);
+        return new KetQuaChuyenDoi(kh.MaKhachHang, hv.MaHocVien, khMoi, hvCu == null, gd.MaGhiDanh, lop.MaLopHoc, gd.TrangThaiThanhToan);
     }
 }

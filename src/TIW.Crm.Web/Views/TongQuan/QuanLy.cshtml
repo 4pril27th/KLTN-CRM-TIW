@@ -63,7 +63,7 @@
         <div class="kpis mt-12" style="grid-template-columns:1fr 1fr;margin-bottom:0">
             <a class="kpi" href="/GhiDanh?@k@qsCs"><div class="lbl">Số khóa học bán được</div><div class="val">@Model.KinhDoanh.SoKhoaBan</div><div class="sub">Lượt ghi danh trong kỳ</div></a>
             <a class="kpi" href="/GhiDanh?@k@qsCs"><div class="lbl">Doanh thu ghi danh (theo học phí niêm yết)</div><div class="val" style="font-size:20px">@Fmt.Tien(Model.KinhDoanh.DoanhThu)</div>
-                <div class="sub">@Model.KinhDoanh.DaThanhToanDu đã thanh toán · @Model.KinhDoanh.ChuaThanhToan chưa thanh toán</div></a>
+                <div class="sub">@Model.KinhDoanh.LanDau học viên mới · @Model.KinhDoanh.HocTiep học tiếp</div></a>
         </div>
     </div>
     @if (u.LaBGD)

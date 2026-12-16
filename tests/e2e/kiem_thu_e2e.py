@@ -12,6 +12,7 @@ Lưu ý: script TẠO DỮ LIỆU MỚI (lead, học viên, yêu cầu, tài kho
 import datetime as dt
 import html as html_lib
 import http.cookiejar
+import json
 import os
 import random
 import re
@@ -190,6 +191,12 @@ cskh, *_ = dang_nhap("minhkhoa")
 html = cskh.get("/")[1]
 kiem("UAT_03 Thanh điều hướng CSKH chỉ có mục của CSKH & quản lý lớp học",
      all(x in html for x in ('href="/YeuCau"', 'href="/TriAn"', 'href="/LopHoc"')) and "Lead của tôi" not in html and 'href="/BaoCao"' not in html)
+kiem("UC_06 CSKH có mục 'Chương trình tri ân' trên thanh điều hướng", 'href="/TriAn/ChuongTrinh"' in html)
+html = trang_ok(cskh, "/TriAn/ChuongTrinh", "Danh mục chỉ để xem")
+st_ct, _, loc_ct = cskh.post("/TriAn/LuuChuongTrinh", {"TenHoatDong": "Thử CSKH", "DieuKienApDung": "x", "MoTa": "x", "TrangThai": "Đang áp dụng"},
+                             token_from="/TriAn")
+kiem("UC_06 CSKH chỉ xem danh mục chương trình tri ân: không có form thêm/sửa, gửi thẳng bị chặn",
+     "/TriAn/LuuChuongTrinh" not in html and "?sua=" not in html and (st_ct == 403 or "KhongCoQuyen" in (loc_ct or "")), f"{st_ct} {loc_ct}")
 st, html, loc = cskh.get("/Lead")
 kiem("UAT_03 CSKH truy cập trực tiếp trang Lead của tư vấn viên bị chặn", st == 403 or (st == 302 and "KhongCoQuyen" in (loc or "")), f"{st} {loc}")
 
@@ -233,6 +240,10 @@ diem_ds = re.search(r'<div class="big">(\d+%)</div>', html_ct)
 html = trang_ok(p, "/DuDoan/Lead/" + ma_dau[0], "Biến động điểm dự đoán")
 kiem("UAT_13 Trang điểm có %, mức, biểu đồ biến động, dữ liệu đầu vào, mức độ quan trọng đặc trưng",
      "polyline" in html and "Mức độ quan trọng của đặc trưng" in html and re.search(r"Mức (cao|trung bình|thấp)", html) is not None)
+kiem("UAT_13 Bảng dữ liệu đầu vào có đặc trưng liên lạc mới (ngày từ lần liên lạc được, không nghe máy liên tiếp, khách hàng quay lại); "
+     "số ngày từ lần tương tác gần nhất chỉ để nhắc liên hệ",
+     all(x in html for x in ("Ngày từ lần liên lạc được gần nhất", "Số lần không nghe máy liên tiếp", "Khách hàng quay lại</dt>",
+                             "không đưa vào mô hình", "Đóng góp (điểm %)")))
 kiem("UAT_13 Điểm ở danh sách và ở trang chi tiết là cùng một giá trị", diem_ds is not None and diem_ds.group(1) in html,
      diem_ds.group(1) if diem_ds else None)
 for path in ["/KhachHang", "/HocVien", "/KhoaHoc", "/Lead/Tao"]:
@@ -310,7 +321,9 @@ if ma_moi:
     kiem("UAT_11 Bản ghi đứng đầu Lịch sử chăm sóc kèm thời điểm và người thực hiện",
          st == 302 and dong_dau is not None and "Tư vấn lộ trình" in dong_dau.group(1) and dong_dau.group(2) == "Nguyễn Thu Hà", st)
     kiem("UAT_11 Số lần tương tác = 1, tương tác gần nhất cập nhật, trạng thái sang Đang tư vấn",
-         "Đang tư vấn" in ct and re.search(r"Số lần tương tác</dt><dd>1<", ct) and re.search(r"Ngày từ tương tác gần nhất</dt><dd>0<", ct))
+         "Đang tư vấn" in ct and re.search(r"Số lần tương tác</dt><dd>1<", ct) and re.search(r"Ngày từ tương tác gần nhất</dt><dd>0[ <]", ct))
+    kiem("UAT_11 Liên lạc được ('Cần gọi lại') -> ngày từ lần liên lạc được = 0, không nghe máy liên tiếp = 0",
+         re.search(r"Ngày từ lần liên lạc được</dt><dd>0<", ct) is not None and re.search(r'Không nghe máy liên tiếp</dt><dd class="">0 lần', ct) is not None)
     hen_truoc = dem_tab(p.get("/Lead")[1], "Đã hẹn test")
     pheu_truoc = re.search(r"<span>Đã hẹn test</span><span class=\"bar\">.*?<b class=\"right\">(\d+)</b>", p.get("/")[1])
     st, _, _ = p.post(f"/Lead/GhiNhanTuongTac/{ma_moi}", {"HinhThuc": "Nhắn tin", "NoiDung": "Chốt lịch test thứ Bảy.", "KetQua": "Đã hẹn test"},
@@ -336,18 +349,21 @@ if ma_moi:
     # UAT_16 chuyển đổi học viên 14 tuổi
     html = trang_ok(p, f"/Lead/ChuyenDoi/{ma_moi}", "Chuyển đổi lead")
     kiem("UAT_37 Form chuyển đổi có phần thanh toán học phí; khóa học và lớp dự kiến được điền sẵn",
-         "Thanh toán học phí" in html and 'name="TrangThaiThanhToan"' in html and re.search(r'value="KHOA02"[^>]*selected', html) is not None
+         "Thanh toán học phí" in html and re.search(r'type="checkbox" name="DaThanhToan" value="true"', html) is not None
+         and 'name="TrangThaiThanhToan"' not in html and "Chưa thanh toán" not in html
+         and re.search(r'value="KHOA02"[^>]*selected', html) is not None
          and re.search(r'value="' + lop_dk + r'"[^>]*selected', html) is not None)
     kiem("UAT_37 Lớp kín chỗ hiển thị sĩ số và không chọn được", "kín chỗ" not in html or re.search(r'disabled="disabled">LH\d+ [^<]*kín chỗ', html) is not None)
     base = {"MaKhoaHoc": "KHOA02", "MaLopHoc": lop_dk, "HoTenHocVien": "Nguyễn Bảo Châu", "GioiTinhHocVien": "Nữ",
-            "NgaySinhHocVien": ns14.isoformat(), "SdtKhachHang": sdt, "CccdKhachHang": "001" + ngau_nhien(9), "TrangThaiThanhToan": "Đã thanh toán"}
+            "NgaySinhHocVien": ns14.isoformat(), "SdtKhachHang": sdt, "CccdKhachHang": "001" + ngau_nhien(9), "DaThanhToan": "true"}
     st, html, _ = p.post(f"/Lead/ChuyenDoi/{ma_moi}", {**base, "HoTenKhachHang": "", "GioiTinhKhachHang": "", "QuanHe": ""}, token_from=f"/Lead/ChuyenDoi/{ma_moi}")
     kiem("UAT_16 Bước 3: học viên dưới 18 tuổi chưa có người bảo hộ -> không cho hoàn tất", st == 200 and "người giám hộ" in html, st)
     bao_ho = {"HoTenKhachHang": "Lê Thị Hương", "GioiTinhKhachHang": "Nữ", "QuanHe": "Mẹ", "DiaChi": "Long Biên, Hà Nội"}
     so_hv_truoc = tong_hien_thi(cskh.get("/HocVien")[1])
-    st, html, _ = p.post(f"/Lead/ChuyenDoi/{ma_moi}", {**base, **bao_ho, "TrangThaiThanhToan": "Chưa thanh toán"}, token_from=f"/Lead/ChuyenDoi/{ma_moi}")
+    chua_tt = {k: v for k, v in base.items() if k != "DaThanhToan"}
+    st, html, _ = p.post(f"/Lead/ChuyenDoi/{ma_moi}", {**chua_tt, **bao_ho}, token_from=f"/Lead/ChuyenDoi/{ma_moi}")
     ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
-    kiem("UAT_37 Chưa thanh toán học phí -> không cho chuyển đổi, báo lỗi tại ô thanh toán, không phát sinh học viên",
+    kiem("UAT_37 Chưa tick 'Đã thanh toán' -> không cho chuyển đổi, báo lỗi tại ô thanh toán, không phát sinh học viên",
          st == 200 and "chưa thanh toán học phí" in html and "Đã chuyển đổi</span>" not in ct and tong_hien_thi(cskh.get("/HocVien")[1]) == so_hv_truoc, st)
     st, html, loc = p.post(f"/Lead/ChuyenDoi/{ma_moi}", {**base, **bao_ho}, token_from=f"/Lead/ChuyenDoi/{ma_moi}")
     ct = p.get(f"/Lead/ChiTiet/{ma_moi}")[1]
@@ -371,13 +387,26 @@ ma15, st, _, loc = tao_lead(p, "Phạm Minh Đức", sdt15, GioiTinh="Nam", Ngay
 if ma15:
     p.post(f"/Lead/GhiNhanTuongTac/{ma15}", {"HinhThuc": "Gặp trực tiếp", "NoiDung": "Tư vấn khóa 6.5 (UAT_15).", "KetQua": "Quan tâm cần tư vấn thêm"},
            token_from=f"/Lead?chon={ma15}")
+    diem_truoc = re.search(r'<div class="big">(\d+)%</div>', p.get(f"/Lead?chon={ma15}")[1])
+    for _ in range(2):
+        p.post(f"/Lead/GhiNhanTuongTac/{ma15}", {"HinhThuc": "Gọi điện", "NoiDung": "Gọi lại hẹn lịch test.", "KetQua": "Không nghe máy"},
+               token_from=f"/Lead?chon={ma15}")
+    ct = p.get(f"/Lead/ChiTiet/{ma15}")[1]
+    diem_sau = re.search(r'<div class="big">(\d+)%</div>', p.get(f"/Lead?chon={ma15}")[1])
+    kiem("MH_01 Hai cuộc gọi không nghe máy liên tiếp -> 'Không nghe máy liên tiếp' = 2 (tô cảnh báo), ngày từ lần liên lạc được giữ nguyên",
+         re.search(r'Không nghe máy liên tiếp</dt><dd class="text-danger">2 lần', ct) is not None
+         and re.search(r"Ngày từ lần liên lạc được</dt><dd>0<", ct) is not None and re.search(r"Số lần tương tác</dt><dd>3<", ct) is not None)
+    if not KHONG_ML:
+        kiem("MH_01 Gọi không nghe máy liên tiếp làm giảm điểm dự đoán (không còn cộng điểm theo số lần tương tác)",
+             diem_truoc is not None and diem_sau is not None and int(diem_sau.group(1)) < int(diem_truoc.group(1)),
+             f"{diem_truoc and diem_truoc.group(1)} -> {diem_sau and diem_sau.group(1)}")
     html = p.get(f"/Lead/ChuyenDoi/{ma15}")[1]
     lop15 = lop_con_cho(html, "KHOA03")[0][0]
     st, html, loc = p.post(f"/Lead/ChuyenDoi/{ma15}", {"MaKhoaHoc": "KHOA03", "MaLopHoc": lop15, "MaHocVienCu": "",
                                                        "HoTenHocVien": "Phạm Minh Đức", "GioiTinhHocVien": "Nam", "NgaySinhHocVien": ns20.isoformat(),
                                                        "HoTenKhachHang": "Phạm Minh Đức", "GioiTinhKhachHang": "Nam", "QuanHe": "Bản thân",
                                                        "SdtKhachHang": sdt15, "CccdKhachHang": "001" + ngau_nhien(9), "DiaChi": "Cầu Giấy, Hà Nội",
-                                                       "TrangThaiThanhToan": "Đã thanh toán"},
+                                                       "DaThanhToan": "true"},
                            token_from=f"/Lead/ChuyenDoi/{ma15}")
     ct = p.get(f"/Lead/ChiTiet/{ma15}")[1]
     kh15 = re.search(r"/KhachHang/ChiTiet/(KH\d+)", cskh.get("/KhachHang?q=" + sdt15)[1])
@@ -399,13 +428,20 @@ if ma15:
     kiem("UAT_38 Kiểm tra trùng họ tên + SĐT trả về là khách hàng đăng ký lại (kèm mã khách hàng)",
          '"la":true' in js and (kh15 is not None and kh15.group(1) in js), js[:160])
     js2 = p.get("/Lead/KiemTraDangKyLai?" + urllib.parse.urlencode({"hoTen": "Phạm Minh Tuấn", "sdt": sdt15}))[1]
-    kiem("UAT_38 Chỉ trùng SĐT (khác họ tên) thì không phải đăng ký lại", '"la":false' in js2, js2[:120])
+    j2 = json.loads(js2) if js2.startswith("{") else {}
+    kiem("UAT_38 Chỉ trùng SĐT (khác họ tên) thì không phải khách hàng quay lại nhưng có cảnh báo trùng số điện thoại",
+         j2.get("la") is False and "Cảnh báo trùng số điện thoại" in (j2.get("canhBao") or "") and "Phạm Minh Đức" in (j2.get("canhBao") or ""), js2[:200])
     ma38, st, html, loc = tao_lead(p, "Phạm Minh Đức", sdt15, GioiTinh="Nam", NgaySinhHocVien=ns20.isoformat(), MaKhachHang="")
     ct = p.get(f"/Lead/ChiTiet/{ma38}")[1] if ma38 else ""
     kiem("UAT_38 Lead mới trùng họ tên + SĐT được tạo và tự tick 'Khách hàng đăng ký lại' (người dùng không tự tick)",
          ma38 is not None and re.search(r'<input type="checkbox" disabled checked="checked" />\s*Trùng khách hàng', ct) is not None
          and '<input type="checkbox" disabled data-dang-ky-lai="" />' in p.get("/Lead/Tao")[1],
          f"{st} {loc}")
+    tao_html = p.get("/Lead/Tao")[1]
+    kiem("UAT_38 Form tạo lead có ô 'Khách hàng quay lại' và chỗ hiện cảnh báo trùng SĐT",
+         "Khách hàng quay lại</label>" in tao_html and "data-sdt-canh-bao" in tao_html)
+    kiem("UAT_38 ChiTietLead lưu 'Khách hàng quay lại' = Có (đưa vào mô hình dự đoán)",
+         re.search(r"Khách hàng quay lại</dt><dd>Có</dd>", ct) is not None)
 else:
     kiem("UAT_15 Tạo lead học viên 20 tuổi", False, f"{st} {loc}")
 
@@ -416,12 +452,37 @@ hv = re.search(r"/HocVien/ChiTiet/(HV\d+)'\">\s*<td><div class=\"lead-name\">Ngu
 kiem("UAT_18 Học viên vừa chuyển đổi xuất hiện trong danh sách 'Học viên mới' kèm lớp đã ghi danh và band hiện tại",
      hv is not None and re.search(r"Nguyễn Bảo Châu.*?" + lop_dk + r".*?Đã thanh toán.*?4\.5", html, re.S) is not None)
 if hv:
-    html = trang_ok(cskh, f"/HocVien/ChiTiet/{hv.group(1)}", "Ghi danh lớp mới")
-    lop = re.search(r'name="maLopHoc" required>.*?<option value="(LH\d+)">', html, re.S)
-    st, _, _ = cskh.post(f"/HocVien/GhiDanh/{hv.group(1)}", {"maLopHoc": lop.group(1)}, token_from=f"/HocVien/ChiTiet/{hv.group(1)}")
-    html = cskh.get(f"/HocVien/ChiTiet/{hv.group(1)}")[1]
-    kiem("UAT_18 Ghi danh lớp mới -> có ngày đăng ký, trạng thái 'Chưa thanh toán', hiển thị lớp/khóa đã đăng ký",
-         st == 302 and "Chưa thanh toán" in html and lop.group(1) in html and HOM_NAY.strftime("%d/%m/%Y") in html, st)
+    html = trang_ok(cskh, f"/HocVien/ChiTiet/{hv.group(1)}", "Chuyển lớp cùng khóa")
+    lop_moi = re.search(r'name="maLopMoi" required>.*?<option value="(LH\d+)">', html, re.S)
+    if lop_moi:
+        st, _, _ = cskh.post(f"/HocVien/ChuyenLop/{hv.group(1)}", {"maLopMoi": lop_moi.group(1)}, token_from=f"/HocVien/ChiTiet/{hv.group(1)}")
+        html = cskh.get(f"/HocVien/ChiTiet/{hv.group(1)}")[1]
+        kiem("UAT_18 Chuyển lớp cùng khóa (học viên đang học): lượt ghi danh chuyển sang lớp mới, không phát sinh lượt ghi danh mới",
+             st == 302 and f"đang ở lớp <b>{lop_moi.group(1)}</b>" in html and "Lịch sử ghi danh (1)" in html
+             and f'href="/HocVien/ChiTiet/{hv.group(1)}"' not in cskh.get(f"/LopHoc/ChiTiet/{lop_dk}")[1]
+             and f'href="/HocVien/ChiTiet/{hv.group(1)}"' in cskh.get(f"/LopHoc/ChiTiet/{lop_moi.group(1)}")[1], st)
+    else:
+        kiem("UAT_18 Có lớp cùng khóa còn chỗ để chuyển lớp", False, "không có lựa chọn lớp")
+ds_ht = list(dict.fromkeys(re.findall(r"/HocVien/ChiTiet/(HV\d+)", cskh.get("/HocVien?" + urllib.parse.urlencode({"trangThai": "Đã hoàn thành"}))[1])))
+if ds_ht:
+    hv_ht = ds_ht[0]
+    html = trang_ok(cskh, f"/HocVien/ChiTiet/{hv_ht}", "Ghi danh lớp mới")
+    so_gd = re.search(r"Lịch sử ghi danh \((\d+)\)", html)
+    lop = lop_con_cho(html)
+    if lop and so_gd:
+        st0, _, loc0 = cskh.post(f"/HocVien/GhiDanh/{hv_ht}", {"maLopHoc": lop[0][0]}, token_from=f"/HocVien/ChiTiet/{hv_ht}")
+        html0 = cskh.get(loc0 or f"/HocVien/ChiTiet/{hv_ht}")[1]
+        kiem("UAT_18 Ghi danh lớp mới chưa tick 'Đã thanh toán' -> bị từ chối, không phát sinh ghi danh",
+             "đã thanh toán toàn bộ học phí khóa" in html0 and f"Lịch sử ghi danh ({so_gd.group(1)})" in html0, st0)
+        st, _, _ = cskh.post(f"/HocVien/GhiDanh/{hv_ht}", {"maLopHoc": lop[0][0], "daThanhToan": "true"}, token_from=f"/HocVien/ChiTiet/{hv_ht}")
+        html = cskh.get(f"/HocVien/ChiTiet/{hv_ht}")[1]
+        kiem("UAT_18 Học viên đã hoàn thành ghi danh lớp mới (chọn khóa rồi lớp) -> có ngày đăng ký, 'Đã thanh toán', hiển thị lớp/khóa",
+             st == 302 and f"Lịch sử ghi danh ({int(so_gd.group(1)) + 1})" in html and lop[0][0] in html and "Đã thanh toán" in html
+             and HOM_NAY.strftime("%d/%m/%Y") in html and ">Chưa thanh toán<" not in html, st)
+    else:
+        kiem("UAT_18 Có lớp sắp khai giảng để ghi danh", False, f"lớp={lop[:2]}")
+else:
+    kiem("UAT_18 Có học viên đã hoàn thành", False)
 # lớp đủ sĩ số: mở lớp sĩ số 1 + một lớp cùng khóa còn chỗ, ghi danh 2 học viên
 html = cskh.get("/LopHoc/Tao")[1]
 khoa = re.search(r'<option value="(KHOA\d+)"[^>]*>([^<]+)</option>', html)
@@ -441,17 +502,33 @@ if khoa:
          st_kt == 200 and "Ngày dự kiến kết thúc phải sau ngày khai giảng" in html_kt, st_kt)
     kiem("UC_13 Lớp mới hiển thị ngày dự kiến kết thúc",
          lop_cho is not None and (HOM_NAY + dt.timedelta(days=124)).strftime("%d/%m/%Y") in cskh.get(f"/LopHoc/ChiTiet/{lop_cho.group(1)}")[1])
-ds_hv = re.findall(r"/HocVien/ChiTiet/(HV\d+)", cskh.get("/HocVien?page=3")[1])
+ds_hv = re.findall(r"/HocVien/ChiTiet/(HV\d+)", cskh.get("/HocVien?" + urllib.parse.urlencode({"trangThai": "Đã hoàn thành", "page": 2}))[1])
 ds_hv = list(dict.fromkeys(ds_hv))
-if lop_day and len(ds_hv) >= 2:
+if lop_day and len(ds_hv) >= 3:
     a, b = ds_hv[0], ds_hv[1]
-    st_a, _, _ = cskh.post(f"/HocVien/GhiDanh/{a}", {"maLopHoc": lop_day.group(1)}, token_from=f"/HocVien/ChiTiet/{a}")
-    st_b, _, loc_b = cskh.post(f"/HocVien/GhiDanh/{b}", {"maLopHoc": lop_day.group(1)}, token_from=f"/HocVien/ChiTiet/{b}")
+    st_a, _, _ = cskh.post(f"/HocVien/GhiDanh/{a}", {"maLopHoc": lop_day.group(1), "daThanhToan": "true"}, token_from=f"/HocVien/ChiTiet/{a}")
+    st_b, _, loc_b = cskh.post(f"/HocVien/GhiDanh/{b}", {"maLopHoc": lop_day.group(1), "daThanhToan": "true"}, token_from=f"/HocVien/ChiTiet/{b}")
     html_b = cskh.get(loc_b or f"/HocVien/ChiTiet/{b}")[1]
     lop_html = cskh.get(f"/LopHoc/ChiTiet/{lop_day.group(1)}")[1]
     canh_bao = "đã đủ sĩ số" in html_b
     kiem("UAT_18 Lớp đã đủ sĩ số -> cảnh báo, không cho ghi danh thêm", st_a == 302 and canh_bao and b not in lop_html, f"A={st_a} cảnh báo={canh_bao}")
     kiem("UAT_18 Gợi ý lớp khác cùng khóa học còn chỗ (UC_12)", "Gợi ý lớp cùng khóa còn chỗ" in html_b)
+    # "Ghi danh mới" ở danh mục ghi danh: gõ tên học viên -> gợi ý kèm mã học viên và SĐT; chọn khóa học trước rồi mới chọn lớp
+    gd_html = trang_ok(cskh, "/GhiDanh", "Ghi danh mới")
+    kiem("UC_12 Hộp 'Ghi danh mới': nhập tên học viên có gợi ý, chọn khóa học trước rồi lớp, ô tick 'Đã thanh toán'; không còn 'Chưa thanh toán'",
+         'data-goiy-hv="#maHocVienGhiDanh"' in gd_html and 'data-loc-lop="#lopGhiDanh"' in gd_html
+         and re.search(r'type="checkbox" name="daThanhToan" value="true" required', gd_html) is not None
+         and ">Chưa thanh toán<" not in gd_html and 'name="thanhToan"' not in gd_html)
+    c = ds_hv[2]
+    ten_c = re.search(r"<h1>([^<]+?) <span", cskh.get(f"/HocVien/ChiTiet/{c}")[1])
+    goi_y = cskh.get("/HocVien/GoiY?" + urllib.parse.urlencode({"q": ten_c.group(1).strip() if ten_c else c}))[1]
+    ds_goi_y = json.loads(goi_y) if goi_y.startswith("[") else []
+    kiem("UC_12 Gõ tên học viên -> gợi ý các học viên trùng tên kèm mã học viên và SĐT",
+         any(g["ma"] == c and c in g["nhan"] and re.search(r"· 0\d{2,3}[ .]?\d", g["nhan"]) for g in ds_goi_y), goi_y[:200])
+    if lop_cho:
+        st_c, _, _ = cskh.post("/GhiDanh/Tao", {"maHocVien": c, "maLopHoc": lop_cho.group(1), "daThanhToan": "true"}, token_from="/GhiDanh")
+        kiem("UC_12 Ghi danh mới từ danh mục ghi danh (học viên chọn từ gợi ý, đã thanh toán) -> học viên có trong lớp",
+             st_c == 302 and c in cskh.get(f"/LopHoc/ChiTiet/{lop_cho.group(1)}")[1], st_c)
 else:
     kiem("UAT_18 Chuẩn bị lớp đủ sĩ số", False, f"lớp={lop_day} hv={len(ds_hv)}")
 for path in ["/TriAn", "/GhiDanh", "/LopHoc", "/KhachHang", "/LopHoc/Tao"]:
@@ -638,8 +715,8 @@ for loai in ("bc04", "bc06"):
     trang_ok(ql, f"/BaoCao?loai={loai}&{KY}", "Mẫu số")
 d4 = dong_ma_so(ql.get(f"/BaoCao?loai=bc04&{KY}")[1])
 kh4 = [v[0] for m, v in d4.items() if m.startswith("1") and m != "100"]
-kiem("BC_04 Doanh thu: 100 = tổng theo khóa học; 200 = 210 (đã thanh toán) + 220 (chưa thanh toán) = 100; 310 = 311 + 312",
-     "100" in d4 and "230" not in d4 and d4["100"][0] == sum(kh4) == d4["200"][0] == d4["210"][0] + d4["220"][0]
+kiem("BC_04 Doanh thu: 100 = tổng theo khóa học; 200 = 210 (học viên mới ghi danh lần đầu) + 220 (học viên cũ học tiếp) = 100; 310 = 311 + 312",
+     "100" in d4 and "230" not in d4 and "330" not in d4 and d4["100"][0] == sum(kh4) == d4["200"][0] == d4["210"][0] + d4["220"][0]
      and d4["310"][0] == d4["311"][0] + d4["312"][0] and d4["100"][0] > 0, {k: d4[k] for k in sorted(d4)[:12]})
 d6 = dong_ma_so(ql.get(f"/BaoCao?loai=bc06&{KY}")[1])
 kiem("BC_06 Chăm sóc khách hàng: 100 = 110 + 120 + 130; 300 = tổng các hoạt động tri ân",
@@ -652,6 +729,11 @@ for loai in ("bc04", "bc06"):
     st, h, _ = ql.get(f"/BaoCao?loai={loai}&thang=1&nam={HOM_NAY.year + 1}")
     ok_rong &= st == 200 and "Không có dữ liệu trong khoảng thời gian đã chọn" in h and "Mẫu số" not in h
 kiem("BC_04, BC_06 kỳ chưa phát sinh dữ liệu -> thông báo không có dữ liệu", ok_rong)
+h1 = ql.get(f"/BaoCao?loai=bc01&{KY}")[1]
+st_js = ql.get("/lib/html2pdf/html2pdf.bundle.min.js")[0]
+kiem("Báo cáo có nút 'Tải PDF' (tải file vào mục tải xuống của trình duyệt, tên file theo mẫu báo cáo và kỳ) và nút 'In'",
+     re.search(r'data-tai-pdf=".report" data-ten-file="BC-01_[^"]+_01-10-2026_31-10-2026\.pdf"', h1) is not None and "data-in-trang" in h1 and st_js == 200,
+     st_js)
 for path in ["/NguoiDung", "/NguoiDung/Tao", "/KhoaHoc", "/TriAn/ChuongTrinh", "/DuDoan", "/YeuCau", "/GhiDanh"]:
     trang_ok(ql, path)
 

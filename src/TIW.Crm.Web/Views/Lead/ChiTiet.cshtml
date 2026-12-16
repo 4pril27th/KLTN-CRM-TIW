@@ -41,8 +41,8 @@
                 <dt>Thời hạn thi dự kiến</dt><dd>@Fmt.Ngay(Model.ThoiHanThi)</dd>
                 <dt>Khóa học dự kiến</dt><dd>@(Model.KhoaHoc != null ? $"{Model.KhoaHoc.TenKhoaHoc} · {Fmt.Tien(Model.KhoaHoc.DonGia)}" : "—")</dd>
                 <dt>Lớp học dự kiến</dt><dd>@(Model.LopHoc is { } lop ? $"{lop.MaLopHoc} · {lop.NgayTrongTuan} {lop.CaHoc} · KG {Fmt.Ngay(lop.NgayBatDau)} · sĩ số {lop.SiSo}/{lop.SiSoToiDa}" : "Chưa chọn")</dd>
-                <dt>Khách hàng đăng ký lại</dt><dd><label class="checkbox"><input type="checkbox" disabled checked="@(dkl.La || Model.KhachHang != null)" />
-                    @(dkl.La ? dkl.MoTa : Model.KhachHang != null ? $"Liên kết khách hàng cũ {Model.KhachHang.MaKhachHang} - {Model.KhachHang.HoTen}." : "Không")</label></dd>
+                <dt>Khách hàng quay lại</dt><dd><label class="checkbox"><input type="checkbox" disabled checked="@(c.KhachHangQuayLai || dkl.La || Model.KhachHang != null)" />
+                    @(dkl.La ? dkl.MoTa : Model.KhachHang != null ? $"Liên kết khách hàng cũ {Model.KhachHang.MaKhachHang} - {Model.KhachHang.HoTen}." : c.KhachHangQuayLai ? "Có (đánh dấu khi tạo lead)" : "Không")</label></dd>
             </dl>
         </div>
         <div class="card">
@@ -75,10 +75,13 @@
                 <dt>Band mục tiêu</dt><dd>@Fmt.Band(c.MucTieuBandDiem)</dd>
                 <dt>Đã test đầu vào</dt><dd>@(c.DaLamTestDauVao ? "Có" : "Chưa")</dd>
                 <dt>Từng là khách hàng</dt><dd>@(c.DaTungLaKhachHang ? "Có" : "Không")</dd>
+                <dt>Khách hàng quay lại</dt><dd>@(c.KhachHangQuayLai ? "Có" : "Không")</dd>
                 <dt>Tuổi</dt><dd>@(c.Tuoi?.ToString() ?? "—")</dd>
                 <dt>Số ngày đến hạn thi</dt><dd>@(c.SoNgayDenHanThi?.ToString() ?? "—")</dd>
                 <dt>Số lần tương tác</dt><dd>@c.SoLanTuongTac</dd>
-                <dt>Ngày từ tương tác gần nhất</dt><dd>@(c.SoNgayTuLanTuongTacGanNhat?.ToString() ?? "—")</dd>
+                <dt>Ngày từ tương tác gần nhất</dt><dd>@(c.SoNgayTuLanTuongTacGanNhat?.ToString() ?? "—") <span class="muted small">(để nhắc liên hệ)</span></dd>
+                <dt>Ngày từ lần liên lạc được</dt><dd>@c.SoNgayTuLanLienLacDuocGanNhat</dd>
+                <dt>Không nghe máy liên tiếp</dt><dd class="@(c.SoLanKhongNgheMayLienTiep >= 2 ? "text-danger" : "")">@c.SoLanKhongNgheMayLienTiep lần</dd>
                 <dt>Ngày từ khi tạo lead</dt><dd>@c.SoNgayTuKhiTaoLead</dd>
                 <dt>Thời điểm quan sát</dt><dd>@Fmt.NgayGio(c.NgayCapNhat) @(ketThuc ? "(đã chốt)" : "")</dd>
             </dl>

@@ -39,7 +39,8 @@
                 <div class="nav-section">Chăm sóc khách hàng</div>
                 <a class="@A("TongQuan")" href="/">@Icon.Svg("grid") Tổng quan</a>
                 <a class="@A("YeuCau")" href="/YeuCau">@Icon.Svg("chat") Yêu cầu hỗ trợ</a>
-                <a class="@A("TriAn")" href="/TriAn">@Icon.Svg("gift") Hoạt động tri ân</a>
+                <a class="@(ctrl == "TriAn" && act != "ChuongTrinh" ? "active" : "")" href="/TriAn">@Icon.Svg("gift") Hoạt động tri ân</a>
+                <a class="@A("TriAn", "ChuongTrinh")" href="/TriAn/ChuongTrinh">@Icon.Svg("book") Chương trình tri ân</a>
                 <a class="@A("KhachHang")" href="/KhachHang">@Icon.Svg("id") Khách hàng</a>
                 <a class="@A("PhanTich")" href="/PhanTich">@Icon.Svg("bar") Phân tích cá nhân</a>
                 <div class="nav-section">Quản lý lớp học</div>

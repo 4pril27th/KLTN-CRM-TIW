@@ -30,18 +30,26 @@ public sealed class ScoringService(CrmDbContext db, IPredictionClient client, IC
     public bool DiemDaCu(Lead l) =>
         l.NgayDuDoan is null || l.NgayDuDoan < MocCapNhatGanNhat() || (l.ChiTiet != null && l.ChiTiet.NgayCapNhat > l.NgayDuDoan);
 
-    /// <summary>Tính lại đặc trưng (lead đang xử lý) tại thời điểm hiện tại. Không lưu.</summary>
-    public async Task TinhLaiDacTrungAsync(IReadOnlyList<Lead> leads, CancellationToken ct = default)
+    /// <summary>Tính lại đặc trưng (lead đang xử lý) tại thời điểm hiện tại. Không lưu.
+    /// <paramref name="chotKetQua"/> = true khi gọi ngay trước lúc chốt lead (chuyển đổi, rời bỏ): bỏ lần tương tác chốt khỏi đặc trưng liên lạc.</summary>
+    public async Task TinhLaiDacTrungAsync(IReadOnlyList<Lead> leads, CancellationToken ct = default, bool chotKetQua = false)
     {
         var dangXuLy = leads.Where(l => !TrangThaiLead.DaKetThuc(l.TrangThai) && l.ChiTiet != null).ToList();
         if (dangXuLy.Count == 0) return;
         var ma = dangXuLy.Select(l => l.MaLead).ToList();
-        var tuongTac = await db.LichSuChamSocs.AsNoTracking().Where(x => ma.Contains(x.MaLead))
-            .Select(x => new { x.MaLead, x.NgayTuongTac }).ToListAsync(ct);
-        var theoLead = tuongTac.ToLookup(x => x.MaLead, x => x.NgayTuongTac);
+        var theoLead = await LichSuTheoLeadAsync(ma, ct);
         var now = clock.Now;
         foreach (var l in dangXuLy)
-            LeadFeatureCalculator.TinhLai(l.ChiTiet!, l, theoLead[l.MaLead], now);
+            LeadFeatureCalculator.TinhLai(l.ChiTiet!, l, theoLead[l.MaLead], now, chotKetQua);
+    }
+
+    /// <summary>Lịch sử chăm sóc (thời điểm, kết quả) của các lead, sắp theo thời gian rồi theo mã (cùng thứ tự với dữ liệu huấn luyện).</summary>
+    private async Task<ILookup<string, (DateTime Ngay, string? KetQua)>> LichSuTheoLeadAsync(List<string> ma, CancellationToken ct)
+    {
+        var tuongTac = await db.LichSuChamSocs.AsNoTracking().Where(x => ma.Contains(x.MaLead))
+            .OrderBy(x => x.NgayTuongTac).ThenBy(x => x.MaLichSuChamSoc)
+            .Select(x => new { x.MaLead, x.NgayTuongTac, x.KetQua }).ToListAsync(ct);
+        return tuongTac.ToLookup(x => x.MaLead, x => (x.NgayTuongTac, x.KetQua));
     }
 
     /// <summary>Chấm điểm các lead (đã include ChiTiet, đang được theo dõi bởi DbContext). Lưu vào CSDL.</summary>
@@ -105,8 +113,9 @@ public sealed class ScoringService(CrmDbContext db, IPredictionClient client, IC
     public async Task<List<DiemTheoNgay>> BienDongDiemAsync(Lead lead, int soNgay, CancellationToken ct = default)
     {
         if (lead.ChiTiet == null) return [];
-        var ngayTT = await db.LichSuChamSocs.AsNoTracking().Where(x => x.MaLead == lead.MaLead).Select(x => x.NgayTuongTac).ToListAsync(ct);
-        var ketThuc = TrangThaiLead.DaKetThuc(lead.TrangThai) ? lead.ChiTiet.NgayCapNhat : clock.Now;
+        var lichSu = (await LichSuTheoLeadAsync([lead.MaLead], ct))[lead.MaLead].ToList();
+        var daKetThuc = TrangThaiLead.DaKetThuc(lead.TrangThai);
+        var ketThuc = daKetThuc ? lead.ChiTiet.NgayCapNhat : clock.Now;
         var batDau = lead.NgayTao.Date > ketThuc.Date.AddDays(-(soNgay - 1)) ? lead.NgayTao.Date : ketThuc.Date.AddDays(-(soNgay - 1));
         var dto = new List<LeadFeatureDto>();
         var moc = new List<DateTime>();
@@ -116,7 +125,7 @@ public sealed class ScoringService(CrmDbContext db, IPredictionClient client, IC
             if (t > ketThuc) t = ketThuc;
             if (t < lead.NgayTao) t = lead.NgayTao;
             var ct2 = Clone(lead.ChiTiet);
-            LeadFeatureCalculator.TinhLai(ct2, lead, ngayTT, t);
+            LeadFeatureCalculator.TinhLai(ct2, lead, lichSu, t, chotKetQua: daKetThuc && t == ketThuc);
             dto.Add(LeadFeatureDto.Tu(ct2, "d" + moc.Count));
             moc.Add(t);
         }
@@ -128,5 +137,6 @@ public sealed class ScoringService(CrmDbContext db, IPredictionClient client, IC
     {
         MaLead = c.MaLead, NguonLead = c.NguonLead, KenhTiepCan = c.KenhTiepCan, DaLamTestDauVao = c.DaLamTestDauVao,
         BandDiemHienTai = c.BandDiemHienTai, MucTieuBandDiem = c.MucTieuBandDiem, DoiTuong = c.DoiTuong,
+        KhachHangQuayLai = c.KhachHangQuayLai,
     };
 }

@@ -54,10 +54,11 @@ public sealed class LeadInput
 }
 
 /// <summary>
-/// Kết quả kiểm tra "Khách hàng đăng ký lại": họ tên VÀ số điện thoại trùng một khách hàng đã có hoặc một lead cũ đã kết thúc.
-/// Ô đánh dấu trên form chỉ do hệ thống tick, người dùng không tự tick được.
+/// Kết quả kiểm tra "Khách hàng quay lại" (ChiTietLead.KhachHangQuayLai): họ tên VÀ số điện thoại trùng một khách hàng đã có
+/// hoặc một lead cũ đã kết thúc. Ô đánh dấu trên form chỉ do hệ thống tick, người dùng không tự tick được.
+/// CanhBao: chỉ trùng số điện thoại (khác họ tên) với khách hàng hoặc lead cũ - không tính là khách hàng quay lại nhưng cần kiểm tra lại.
 /// </summary>
-public sealed record DangKyLai(bool La, string? MaKhachHang, string? MoTa);
+public sealed record DangKyLai(bool La, string? MaKhachHang, string? MoTa, string? CanhBao = null);
 
 public sealed class TuongTacInput
 {
@@ -217,7 +218,8 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
     {
         var ten = ChuanHoaTen(hoTen);
         var so = Validate.ChuanHoaSdt(sdt);
-        if (ten.Length == 0 || !Validate.LaSdt(so)) return new DangKyLai(false, null, null);
+        if (!Validate.LaSdt(so)) return new DangKyLai(false, null, null);
+        if (ten.Length == 0) return new DangKyLai(false, null, null, await CanhBaoTrungSdtAsync(so, boQuaMaLead, ct));
         var kh = await db.KhachHangs.AsNoTracking().Where(k => k.SDT == so && k.HoTen == ten)
             .OrderBy(k => k.NgayDangKyLanDau).FirstOrDefaultAsync(ct);
         if (kh != null)
@@ -225,9 +227,22 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         var cu = await db.Leads.AsNoTracking().Where(l => l.SDT == so && l.HoTen == ten && l.MaLead != boQuaMaLead
                                                          && (l.TrangThai == TrangThaiLead.DaChuyenDoi || l.TrangThai == TrangThaiLead.RoiBo))
             .OrderByDescending(l => l.NgayTao).FirstOrDefaultAsync(ct);
-        if (cu == null) return new DangKyLai(false, null, null);
+        if (cu == null) return new DangKyLai(false, null, null, await CanhBaoTrungSdtAsync(so, boQuaMaLead, ct));
         var khCuaLead = await db.KhachHangs.AsNoTracking().Where(k => k.MaLead == cu.MaLead).Select(k => k.MaKhachHang).FirstOrDefaultAsync(ct);
         return new DangKyLai(true, khCuaLead, $"Trùng lead cũ {cu.MaLead} - {cu.HoTen} (tạo {cu.NgayTao:dd/MM/yyyy}, trạng thái: {cu.TrangThai}).");
+    }
+
+    /// <summary>Cảnh báo khi số điện thoại trùng khách hàng hoặc lead cũ đã kết thúc nhưng khác họ tên (không chặn việc tạo lead).</summary>
+    private async Task<string?> CanhBaoTrungSdtAsync(string so, string? boQuaMaLead, CancellationToken ct)
+    {
+        const string sau = "nhưng khác họ tên. Kiểm tra lại thông tin người liên hệ trước khi lưu (lead không được tính là khách hàng quay lại).";
+        var kh = await db.KhachHangs.AsNoTracking().Where(k => k.SDT == so).OrderBy(k => k.NgayDangKyLanDau)
+            .Select(k => new { k.MaKhachHang, k.HoTen }).FirstOrDefaultAsync(ct);
+        if (kh != null) return $"Cảnh báo trùng số điện thoại: số này thuộc khách hàng {kh.MaKhachHang} - {kh.HoTen} {sau}";
+        var cu = await db.Leads.AsNoTracking().Where(l => l.SDT == so && l.MaLead != boQuaMaLead
+                                                         && (l.TrangThai == TrangThaiLead.DaChuyenDoi || l.TrangThai == TrangThaiLead.RoiBo))
+            .OrderByDescending(l => l.NgayTao).Select(l => new { l.MaLead, l.HoTen, l.TrangThai }).FirstOrDefaultAsync(ct);
+        return cu == null ? null : $"Cảnh báo trùng số điện thoại: số này thuộc lead cũ {cu.MaLead} - {cu.HoTen} ({cu.TrangThai}) {sau}";
     }
 
     /// <summary>Lớp học dự kiến cho form lead: lớp sắp khai giảng của cơ sở (null = mọi cơ sở), kèm sĩ số / sĩ số tối đa.</summary>
@@ -320,7 +335,7 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
             maTuVan = tv.MaNguoiDung; maCoSo = tv.MaCoSo;
         }
         await KiemTraInputAsync(i, null, maCoSo, ct);
-        // ô "Khách hàng đăng ký lại" do hệ thống xác định (bỏ qua giá trị gửi từ trình duyệt)
+        // ô "Khách hàng quay lại" do hệ thống xác định (bỏ qua giá trị gửi từ trình duyệt)
         var dkl = await KiemTraDangKyLaiAsync(i.HoTen, i.SDT, null, ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var lead = new Lead
@@ -330,6 +345,7 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         var ct2 = new ChiTietLead { MaLead = lead.MaLead };
         GanThongTin(lead, ct2, i);
         lead.MaKhachHang = dkl.MaKhachHang;
+        ct2.KhachHangQuayLai = dkl.La;
         if (!u.LaTVV)
             await thongBao.ThemAsync(maTuVan, $"{u.HoTen} đã giao cho bạn lead mới {lead.MaLead} - {lead.HoTen}.", $"/Lead?chon={lead.MaLead}", ct);
         LeadFeatureCalculator.TinhLai(ct2, lead, [], clock.Now);
@@ -350,8 +366,13 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         await KiemTraInputAsync(i, maLead, lead.MaCoSo, ct);
         var doiDinhDanh = ChuanHoaTen(i.HoTen) != lead.HoTen || Validate.ChuanHoaSdt(i.SDT) != lead.SDT;
         GanThongTin(lead, lead.ChiTiet!, i);
-        // đổi họ tên hoặc SĐT thì hệ thống xác định lại "Khách hàng đăng ký lại"
-        if (doiDinhDanh) lead.MaKhachHang = (await KiemTraDangKyLaiAsync(lead.HoTen, lead.SDT, maLead, ct)).MaKhachHang;
+        // đổi họ tên hoặc SĐT thì hệ thống xác định lại "Khách hàng quay lại"
+        if (doiDinhDanh)
+        {
+            var dkl = await KiemTraDangKyLaiAsync(lead.HoTen, lead.SDT, maLead, ct);
+            lead.MaKhachHang = dkl.MaKhachHang;
+            lead.ChiTiet!.KhachHangQuayLai = dkl.La;
+        }
         await scoring.TinhLaiDacTrungAsync([lead], ct);
         await db.SaveChangesAsync(ct);
         return await scoring.ChamDiemAsync([lead], false, ct);
@@ -369,8 +390,8 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
             throw new NghiepVuException($"Không thể chuyển lead từ \"{lead.TrangThai}\" sang \"{trangThaiMoi}\".");
         if (trangThaiMoi == TrangThaiLead.RoiBo)
         {
-            // chốt kết quả: tính đặc trưng lần cuối tại thời điểm chốt, sau đó giữ cố định
-            await scoring.TinhLaiDacTrungAsync([lead], ct);
+            // chốt kết quả: tính đặc trưng lần cuối tại thời điểm chốt (bỏ lần tương tác chốt khỏi đặc trưng liên lạc), sau đó giữ cố định
+            await scoring.TinhLaiDacTrungAsync([lead], ct, chotKetQua: true);
         }
         lead.TrangThai = trangThaiMoi;
         await db.SaveChangesAsync(ct);

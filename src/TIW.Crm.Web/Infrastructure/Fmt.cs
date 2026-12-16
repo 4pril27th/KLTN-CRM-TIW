@@ -51,7 +51,7 @@ public static class Fmt
     public static string BadgeTrangThai(string s) => s switch
     {
         TrangThaiLead.DaChuyenDoi or "Đã thanh toán" or "Đã giải quyết" or "Đang hoạt động" or "Đang áp dụng" or "Đã hoàn thành" => "badge badge-ok",
-        TrangThaiLead.RoiBo or "Chưa thanh toán" or "Đã khóa" or "Ngừng hoạt động" => "badge badge-danger",
+        TrangThaiLead.RoiBo or "Đã khóa" or "Ngừng hoạt động" => "badge badge-danger",
         "Đang xử lý" or "Bảo lưu" or "Tạm dừng" => "badge badge-warn",
         "VIP" => "badge badge-vip",
         "Thân thiết" => "badge badge-ok",

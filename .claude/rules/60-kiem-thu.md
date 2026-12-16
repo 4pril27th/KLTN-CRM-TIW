@@ -6,13 +6,15 @@
   - UT_01: học viên 20 tuổi chính là khách hàng ("Bản thân");
   - UT_02: học viên 15 tuổi thì người liên hệ (phụ huynh) là khách hàng;
   - UT_03: chuyển "Đang tư vấn" → "Đã chuyển đổi" (đã chọn lớp, đã thanh toán) sinh `HocVien`, `KhachHang`, `GhiDanh`; CSKH nhận thông báo;
-  - UT_04: "Chưa thanh toán" hoặc để trống bị từ chối tại ô thanh toán, không sinh dữ liệu; "Thanh toán một phần" (đã bỏ) bị từ chối; "Đã thanh toán" thì chuyển đổi được;
+  - UT_04: chưa tick "Đã thanh toán" bị từ chối tại ô thanh toán, không sinh dữ liệu; tick "Đã thanh toán" thì chuyển đổi được, ghi danh "Đã thanh toán";
   - UT_05: lớp kín chỗ bị từ chối khi chuyển đổi (gợi ý lớp cùng khóa còn chỗ); tạo lead thiếu khóa học hoặc chọn lớp kín chỗ báo lỗi tại ô;
   - UT_06: danh sách ưu tiên liên hệ gồm toàn bộ lead chưa liên hệ hôm nay, theo số ngày chưa liên hệ giảm dần rồi theo điểm;
-  - UT_07: trùng họ tên + SĐT với lead cũ thì đánh dấu đăng ký lại; khác họ tên thì không; mã khách hàng do trình duyệt gửi bị bỏ qua;
+  - UT_07: trùng họ tên + SĐT với lead cũ thì đánh dấu khách hàng quay lại (`ChiTietLead.KhachHangQuayLai`); khác họ tên thì không nhưng có cảnh báo trùng SĐT; mã khách hàng do trình duyệt gửi bị bỏ qua;
   - UT_08: QLCS điều chuyển lead và yêu cầu hỗ trợ: người mới phụ trách, người cũ mất quyền, cả hai nhận thông báo; chuyển cho chính người đang phụ trách bị báo lỗi.
   - Bổ sung (UC_03, Hình 3.7): khóa tài khoản còn lead đang xử lý mà chưa chọn người nhận thì bị chặn; chọn sai vai trò bị từ chối; chọn đúng thì lead mở được chuyển, lead đã kết thúc giữ nguyên, người nhận có thông báo.
-  - Bổ sung (báo cáo của Ban Giám đốc): BC_04 doanh thu (100 = 200, 310 = 311 + 312, QLCS chỉ thấy cơ sở mình), BC_05 so sánh cơ sở (chỉ BGD, dòng tổng, tỷ trọng 100%), BC_06 chăm sóc khách hàng (100 = 110 + 120 + 130, thời gian xử lý, tồn quá hạn).
+  - Bổ sung (đặc trưng liên lạc): `DacTrungLienLac` khớp công thức Python (bỏ lần tương tác chốt, đếm không nghe máy liên tiếp, đặt lại khi liên lạc được).
+  - Bổ sung (UC_12): chuyển lớp cùng khóa (sĩ số lớp cũ − 1, lớp mới + 1, không thêm lượt ghi danh; khác khóa bị từ chối); ghi danh chưa tick "Đã thanh toán" bị từ chối.
+  - Bổ sung (báo cáo của Ban Giám đốc): BC_04 doanh thu (100 = 200 = 210 + 220 theo loại ghi danh, 310 = 311 + 312, QLCS chỉ thấy cơ sở mình), BC_05 so sánh cơ sở (chỉ BGD, dòng tổng, tỷ trọng 100%), BC_06 chăm sóc khách hàng (100 = 110 + 120 + 130, thời gian xử lý, tồn quá hạn).
 - **Tích hợp** (xUnit, `KiemThuTichHop.cs`):
   - IT_01: dữ liệu đủ → xác suất 0–100, lưu `DiemDuDoan` và `NgayDuDoan`;
   - IT_02: thiếu trường bắt buộc → mã lỗi, thông báo cho TVV;
@@ -41,7 +43,7 @@
 | 15 | Chuyển đổi, học viên ≥ 18 | "Đã chuyển đổi"; học viên liên kết lead; khách hàng "Bản thân"; CSKH nhận thông báo, thấy học viên trong danh sách "Học viên mới" | C |
 | 16 | Chuyển đổi, học viên 14 tuổi | thiếu người bảo hộ bị chặn; đủ thông tin thì khách hàng là người bảo hộ | C |
 | 17 | Chuyển đổi lead đã kết thúc | bị từ chối, không phát sinh học viên | C |
-| 18 | Ghi danh lớp cho học viên (học tiếp, chuyển lớp) | học viên vừa chuyển đổi có trong "Học viên mới" kèm lớp và band; ghi danh lớp mới có ngày đăng ký, "Chưa thanh toán"; lớp đủ sĩ số thì cảnh báo, không cho ghi danh, gợi ý lớp cùng khóa | C |
+| 18 | Ghi danh lớp cho học viên (học tiếp, chuyển lớp) | học viên vừa chuyển đổi có trong "Học viên mới" kèm lớp và band; học viên đang học chuyển lớp cùng khóa (lượt ghi danh chuyển sang lớp mới, không thêm lượt); học viên đã hoàn thành ghi danh lớp mới: chưa tick "Đã thanh toán" bị từ chối, tick thì có ngày đăng ký, "Đã thanh toán"; lớp đủ sĩ số thì cảnh báo, không cho ghi danh, gợi ý lớp cùng khóa | C |
 | 19 | Bảng yêu cầu hỗ trợ | số ở từng cột khớp chỉ số tổng hợp; thẻ có đủ thông tin; CSKH chỉ thấy yêu cầu của mình; QLCS lọc theo người xử lý đúng | C |
 | 20 | Ghi nhận yêu cầu mới | "Mới", thời điểm hiện tại, người tạo là người phụ trách; CSKH khác không thấy; chỉ số tăng 1 | C |
 | 21 | Bắt đầu xử lý → giải quyết | "Đang xử lý"; "Đã giải quyết" có `NgayGiaiQuyet` và số ngày xử lý | C |
@@ -60,13 +62,16 @@
 | 34 | Danh mục nguồn lead | thêm "TikTok"; trùng tên bị từ chối; nguồn mới có trong form tạo lead của TVV (cột "Kết quả mong đợi" trong khóa luận bị chép nhầm từ UAT_28) | C |
 | 35 | Hiệu năng "Lead của tôi" | trung bình 5 lần ≤ 3 giây | TB |
 | 36 | Dễ sử dụng | người dùng mới tự làm 3 tác vụ (tạo lead, ghi chăm sóc, xem điểm). Tự động hóa chỉ kiểm tra được phần thay thế: 3 tác vụ đi được bằng giao diện, nhãn tiếng Việt. Phần đánh giá thật cần người dùng | TB |
-| 37 | Thanh toán khi chuyển đổi | form có mục thanh toán, khóa học/lớp dự kiến điền sẵn, lớp kín chỗ bị khóa; "Chưa thanh toán" bị chặn, không phát sinh học viên; thanh toán xong thì ghi danh đúng lớp và tình trạng thanh toán | C |
-| 38 | Khách hàng đăng ký lại | trùng họ tên + SĐT với khách hàng cũ thì ô tự tick (khóa, không tự tick được); chỉ trùng SĐT thì không | TB |
+| 37 | Thanh toán khi chuyển đổi | form có ô tick "Đã thanh toán", khóa học/lớp dự kiến điền sẵn, lớp kín chỗ bị khóa; chưa tick thì bị chặn, không phát sinh học viên; tick xong thì ghi danh đúng lớp, "Đã thanh toán" | C |
+| 38 | Khách hàng đăng ký lại | trùng họ tên + SĐT với khách hàng cũ thì ô "Khách hàng quay lại" tự tick (khóa, không tự tick được) và `ChiTietLead` lưu "Có"; chỉ trùng SĐT thì không tick, có cảnh báo trùng SĐT | TB |
 | 39 | Danh sách ưu tiên liên hệ | toàn bộ lead chưa chăm sóc hôm nay; xếp theo số ngày chưa liên hệ giảm dần rồi theo điểm | C |
 | 40 | QLCS điều chuyển yêu cầu hỗ trợ | yêu cầu sang CSKH mới, CSKH cũ không còn thấy/mở được; cả hai nhận thông báo | C |
 | 41 | Phân tích theo vai trò | mỗi vai trò có mục "Phân tích" đúng phạm vi (cá nhân / cơ sở / công ty); số liệu TVV khớp giữa các trang; TVV không mở được trang cơ sở | TB |
 
-Ngoài danh sách UAT, `kiem_thu_e2e.py` kiểm tra thêm BC_04–BC_06 (không mang mã UAT vì không thuộc khóa luận): cộng dồn mã số, dòng tổng, BC_05 chặn QLCS và có đủ 3 cơ sở, kỳ chưa có dữ liệu.
+Ngoài danh sách UAT, `kiem_thu_e2e.py` kiểm tra thêm (không mang mã UAT vì không thuộc khóa luận):
+- BC_04–BC_06: cộng dồn mã số, dòng tổng, BC_05 chặn QLCS và có đủ 3 cơ sở, kỳ chưa có dữ liệu; nút "Tải PDF" và thư viện html2pdf;
+- UC_06: CSKH chỉ xem danh mục chương trình tri ân; UC_12: hộp "Ghi danh mới" có gợi ý học viên (mã, SĐT), chọn khóa rồi lớp, ô tick "Đã thanh toán";
+- MH_01: hai cuộc gọi "Không nghe máy" liên tiếp làm `SoLanKhongNgheMayLienTiep` = 2 và điểm dự đoán giảm.
 
 ## Tiêu chí chấp nhận
 - 100% ca ưu tiên Cao đạt.

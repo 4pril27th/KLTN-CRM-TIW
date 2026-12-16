@@ -3,14 +3,14 @@
     ViewData["Title"] = "Ghi danh";
     var u = User.ToScope();
     var lop = ViewBag.LopConCho as List<LopConCho> ?? [];
+    var khoaHoc = ViewBag.KhoaHoc as List<KhoaHoc> ?? [];
 }
-<div class="page-head"><div><h1>Ghi danh</h1><p>Tình trạng đăng ký của học viên vào từng lớp và trạng thái thanh toán của mỗi lượt ghi danh.</p></div>
+<div class="page-head"><div><h1>Ghi danh</h1><p>Các lượt đăng ký của học viên vào từng lớp. Chỉ ghi danh khi học viên đã thanh toán toàn bộ học phí.</p></div>
     @if (u.LaCSKH) { <button class="btn btn-primary" data-open="dlgGhiDanh">@Icon.Svg("plus", 16) Ghi danh mới</button> }</div>
 <form method="get" class="filters" data-autosubmit>
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên/mã học viên, mã ghi danh" />
     <input type="text" name="lop" value="@ViewBag.Lop" placeholder="Mã lớp" style="min-width:110px" />
     @if (u.LaQuanLy) { <partial name="_BoLocChung" model='new BoLocChungVm("Tư vấn viên", "Ngày đăng ký")' /> }
-    <select name="thanhToan"><option value="">Thanh toán: Tất cả</option>@foreach (var t in DanhMuc.TrangThaiThanhToan) { <option selected="@((string?)ViewBag.ThanhToan == t)">@t</option> }</select>
     <button class="btn btn-outline" type="submit">Tìm</button>
 </form>
 @if (u.LaQuanLy) { <p class="muted" style="margin:-4px 0 10px">@Model.Total lượt ghi danh phù hợp · tổng học phí <strong>@Fmt.Tien((decimal)ViewBag.TongHocPhi)</strong></p> }
@@ -26,17 +26,7 @@
                 <td><a class="lead-name" href="/HocVien/ChiTiet/@g.MaHocVien">@g.TenHocVien</a><div class="lead-sub">@g.MaHocVien@(g.TenTuVan != null && u.LaQuanLy ? " · TVV " + g.TenTuVan : "")</div></td>
                 <td><a href="/LopHoc/ChiTiet/@g.MaLopHoc">@g.MaLopHoc</a><div class="lead-sub">@g.TenKhoaHoc · KG @Fmt.Ngay(g.NgayBatDau)</div></td>
                 <td>@Fmt.Ngay(g.NgayDangKy)</td><td class="right">@Fmt.Tien(g.DonGia)</td>
-                <td>
-                    @if (u.LaCSKH)
-                    {
-                        <form method="post" asp-antiforgery="true" action="/GhiDanh/ThanhToan/@g.MaGhiDanh">
-                            <select name="trangThai" data-confirm-change="Cập nhật tình trạng thanh toán của ghi danh @g.MaGhiDanh (@g.TenHocVien) sang “{gia_tri}”?" data-confirm-title="Cập nhật thanh toán" data-confirm-ok="Cập nhật" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font:inherit">
-                                @foreach (var t in DanhMuc.TrangThaiThanhToan) { <option selected="@(g.TrangThaiThanhToan == t)">@t</option> }
-                            </select>
-                        </form>
-                    }
-                    else { <span class="@Fmt.BadgeTrangThai(g.TrangThaiThanhToan)">@g.TrangThaiThanhToan</span> }
-                </td>
+                <td><span class="@Fmt.BadgeTrangThai(g.TrangThaiThanhToan)">@g.TrangThaiThanhToan</span></td>
             </tr>
         }
         @if (Model.Total == 0) { <tr><td colspan="@(u.LaBGD ? 7 : 6)" class="empty">Không có lượt ghi danh phù hợp.</td></tr> }
@@ -48,13 +38,21 @@
 @if (u.LaCSKH)
 {
     <dialog id="dlgGhiDanh">
-        <form method="post" asp-antiforgery="true" action="/GhiDanh/Tao" data-confirm="Ghi danh học viên vào lớp đã chọn?" data-confirm-title="Ghi danh học viên" data-confirm-ok="Ghi danh" data-confirm-note="Sĩ số lớp tăng thêm 1; tình trạng thanh toán ban đầu là “Chưa thanh toán”.">
+        <form method="post" asp-antiforgery="true" action="/GhiDanh/Tao" data-confirm="Ghi danh học viên đã chọn vào lớp đã chọn?" data-confirm-title="Ghi danh học viên" data-confirm-ok="Ghi danh" data-confirm-note="Sĩ số lớp tăng thêm 1; phiếu ghi danh được ghi “Đã thanh toán”.">
             <div class="dlg-head"><h2>Ghi danh học viên vào lớp</h2><button type="button" class="x" data-close>×</button></div>
             <div class="dlg-body">
-                <div class="field"><label>Mã học viên <span class="req">*</span></label><input type="text" name="maHocVien" required placeholder="VD: HV01234" />
-                    <div class="hint">Học viên phải có sẵn trong danh mục Học viên (chuyển đổi từ lead).</div></div>
-                <div class="field"><label>Lớp học (còn chỗ) <span class="req">*</span></label>
-                    <select name="maLopHoc" required>@foreach (var l in lop) { <option value="@l.MaLopHoc">@l.MaLopHoc · @l.TenKhoaHoc · KG @Fmt.Ngay(l.NgayBatDau) · @l.SiSo/@l.SiSoToiDa</option> }</select></div>
+                <div class="field"><label for="hvGhiDanh">Học viên <span class="req">*</span></label>
+                    <input type="text" id="hvGhiDanh" list="dsHocVienGoiY" required autocomplete="off" placeholder="Gõ tên học viên rồi chọn trong danh sách" data-goiy-hv="#maHocVienGhiDanh" />
+                    <datalist id="dsHocVienGoiY"></datalist><input type="hidden" name="maHocVien" id="maHocVienGhiDanh" />
+                    <div class="hint">Gợi ý kèm mã học viên, số điện thoại và lớp hiện tại để chọn đúng người.</div></div>
+                <div class="field"><label>Khóa học <span class="req">*</span></label>
+                    <select name="maKhoaHoc" required data-loc-lop="#lopGhiDanh"><option value="">Chọn khóa học</option>
+                        @foreach (var k in khoaHoc.Where(k => lop.Any(l => l.MaKhoaHoc == k.MaKhoaHoc))) { <option value="@k.MaKhoaHoc" data-hoc-phi="@Fmt.Tien(k.DonGia)">@k.TenKhoaHoc · @Fmt.Tien(k.DonGia)</option> }</select></div>
+                <div class="field"><label>Lớp học (sắp khai giảng, còn chỗ) <span class="req">*</span></label>
+                    <select name="maLopHoc" id="lopGhiDanh" required><option value="">Chọn lớp của khóa học đã chọn</option>
+                        @foreach (var l in lop) { <option value="@l.MaLopHoc" data-khoa="@l.MaKhoaHoc">@l.MaLopHoc · @l.NgayTrongTuan @l.CaHoc · KG @Fmt.Ngay(l.NgayBatDau) · sĩ số @l.SiSo/@l.SiSoToiDa</option> }</select></div>
+                <div class="field"><label class="checkbox"><input type="checkbox" name="daThanhToan" value="true" required /> Đã thanh toán toàn bộ học phí</label>
+                    <div class="hint">Học phí: <output data-hoc-phi-out>chọn khóa học</output>. Chưa thanh toán thì không ghi danh.</div></div>
             </div>
             <div class="dlg-foot"><button type="button" class="btn btn-outline" data-close>Hủy</button><button class="btn btn-primary" type="submit">Ghi danh</button></div>
         </form>

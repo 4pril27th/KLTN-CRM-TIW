@@ -17,8 +17,9 @@ public class KiemThuTichHop
 
     private static LeadFeatureDto Mau() => new()
     {
-        MaLead = "LD00001", NguonLead = "Giới thiệu", KenhTiepCan = "Zalo", DaTungLaKhachHang = 1, BandDiemHienTai = 5.5, MucTieuBandDiem = 6.5,
-        DaLamTestDauVao = 1, DoiTuong = "Sinh viên", Tuoi = 21, SoNgayDenHanThi = 110, SoLanTuongTac = 6, SoNgayTuLanTuongTacGanNhat = 1, SoNgayTuKhiTaoLead = 12,
+        MaLead = "LD00001", NguonLead = "Giới thiệu", KenhTiepCan = "Zalo", DaTungLaKhachHang = 1, KhachHangQuayLai = "Có", BandDiemHienTai = 5.5, MucTieuBandDiem = 6.5,
+        DaLamTestDauVao = 1, DoiTuong = "Sinh viên", Tuoi = 21, SoNgayDenHanThi = 110, SoLanTuongTac = 6, SoNgayTuLanTuongTacGanNhat = 1,
+        SoNgayTuLanLienLacDuocGanNhat = 1, SoLanKhongNgheMayLienTiep = 0, SoNgayTuKhiTaoLead = 12,
     };
 
     [Fact(DisplayName = "IT_01 Gửi đủ đặc trưng -> nhận xác suất hợp lệ 0-100, lưu DiemDuDoan kèm NgayDuDoan")]
@@ -33,6 +34,9 @@ public class KiemThuTichHop
         var kq = await client.DuDoanAsync([Mau()]);
         Assert.Contains("\"leads\"", body);
         Assert.Contains("\"SoLanTuongTac\":6", body);
+        var dong = System.Text.Json.JsonDocument.Parse(body!).RootElement.GetProperty("leads")[0];
+        Assert.Equal("Có", dong.GetProperty("KhachHangQuayLai").GetString());   // chuỗi tiếng Việt được JSON mã hóa \u, dịch vụ đọc lại đúng
+        Assert.Contains("\"SoLanKhongNgheMayLienTiep\":0", body);
         Assert.InRange(kq.KetQua[0].XacSuatChuyenDoi, 0, 100);
         Assert.Equal("DTree-v2.1", kq.PhienBanModel);
 
@@ -83,7 +87,7 @@ public class KiemThuTichHop
         var that = new PredictionClient(http, new MemoryCache(new MemoryCacheOptions()), NullLogger<PredictionClient>.Instance);
         if (!await that.KiemTraAsync()) return;   // dịch vụ chưa chạy: không kiểm được, không tính là lỗi
         var kq = await that.DuDoanAsync([Mau()]);
-        Assert.Equal(85.03, kq.KetQua[0].XacSuatChuyenDoi, 1);   // khớp mô hình DTree-v2.1 (predict_proba = 0,850)
+        Assert.Equal(71.01, kq.KetQua[0].XacSuatChuyenDoi, 1);   // khớp mô hình LogReg-v3.0 (predict_proba = 0,710)
         await Assert.ThrowsAsync<DuLieuDuDoanKhongHopLeException>(() => that.DuDoanAsync([new LeadFeatureDto { MaLead = "X" }]));
     }
 }

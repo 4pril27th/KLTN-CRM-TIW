@@ -6,7 +6,7 @@
     var dang = Model.FirstOrDefault(h => h.MaHoatDong == sua);
     var dk = DieuKienTriAn.Parse(dang?.DieuKienApDung) ?? new DieuKienTriAn("Thường", DipTriAn.SinhNhat, 90);
 }
-<div class="page-head"><div><h1>Chương trình tri ân khách hàng</h1><p>Điều kiện áp dụng là căn cứ để hệ thống gợi ý khách hàng cần tri ân và để bộ phận CSKH thực hiện.</p></div></div>
+<div class="page-head"><div><h1>Chương trình tri ân khách hàng</h1><p>Điều kiện áp dụng là căn cứ để hệ thống gợi ý khách hàng cần tri ân và để bộ phận CSKH thực hiện.@(u.LaCSKH ? " Danh mục chỉ để xem; chương trình do Ban Giám đốc / quản lý cơ sở thiết lập." : "")</p></div></div>
 <div class="@(u.LaQuanLy ? "grid-2" : "")" style="@(u.LaQuanLy ? "grid-template-columns:1fr 380px" : "")">
     <div class="card">
         <div class="table-wrap"><table class="table">

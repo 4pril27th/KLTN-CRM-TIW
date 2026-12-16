@@ -113,33 +113,97 @@
     sync();
   });
 
+  // ---------- báo cáo: "In" và "Tải PDF" (tạo PDF ngay trên trình duyệt rồi tải về qua liên kết tải xuống,
+  // nên file hiện trong mục Tải xuống của trình duyệt; thư viện html2pdf.js đặt sẵn trong wwwroot/lib) ----------
+  $$('[data-in-trang]').forEach(b => b.addEventListener('click', () => window.print()));
+  const napHtml2pdf = () => window.html2pdf ? Promise.resolve() : new Promise((ok, loi) => {
+    const s = document.createElement('script');
+    s.src = '/lib/html2pdf/html2pdf.bundle.min.js'; s.onload = ok; s.onerror = loi;
+    document.head.appendChild(s);
+  });
+  $$('[data-tai-pdf]').forEach(btn => btn.addEventListener('click', async () => {
+    const el = $(btn.dataset.taiPdf);
+    if (!el || btn.disabled) return;
+    const nhan = btn.innerHTML;
+    btn.disabled = true; btn.textContent = 'Đang tạo PDF...';
+    el.classList.add('dang-xuat-pdf');
+    try {
+      await napHtml2pdf();
+      const blob = await window.html2pdf().set({
+        margin: [10, 10, 12, 10],
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: btn.dataset.ngang === 'true' ? 'landscape' : 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.sign', '.note'] },
+      }).from(el).outputPdf('blob');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = btn.dataset.tenFile || 'bao-cao.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch (e) {
+      console.error(e);
+      btn.insertAdjacentHTML('afterend', '<span class="text-danger small" data-loi-pdf> Không tạo được PDF, hãy dùng nút In.</span>');
+      setTimeout(() => $$('[data-loi-pdf]').forEach(x => x.remove()), 6000);
+    } finally {
+      el.classList.remove('dang-xuat-pdf');
+      btn.disabled = false; btn.innerHTML = nhan;
+    }
+  }));
+
+  // ---------- ô gợi ý học viên theo tên (Ghi danh mới): nhãn "Tên · HVxxxxx · SĐT · ...", mã học viên gửi qua ô ẩn ----------
+  $$('[data-goiy-hv]').forEach(inp => {
+    const hidden = $(inp.dataset.goiyHv), list = document.getElementById(inp.getAttribute('list'));
+    const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    let t;
+    const sync = () => {
+      const m = inp.value.match(/·\s*(HV\d+)\s*·/);
+      hidden.value = m ? m[1] : '';
+      inp.setCustomValidity(inp.value && !hidden.value ? 'Vui lòng chọn học viên trong danh sách gợi ý (gõ tên rồi chọn dòng có mã học viên).' : '');
+    };
+    inp.addEventListener('input', () => {
+      sync();
+      clearTimeout(t);
+      t = setTimeout(async () => {
+        if (inp.value.trim().length < 2 || hidden.value) return;
+        const r = await fetch('/HocVien/GoiY?q=' + encodeURIComponent(inp.value.trim()));
+        const ds = await r.json();
+        list.innerHTML = ds.map(x => `<option value="${esc(x.nhan)}"></option>`).join('');
+      }, 250);
+    });
+    inp.addEventListener('change', sync);
+    sync();
+  });
+
   // ---------- form chuyển đổi: lọc lớp theo khóa, khối giám hộ theo tuổi ----------
   $$('[data-loc-lop]').forEach(sel => {
     const lop = $(sel.dataset.locLop), phi = $('[data-hoc-phi-out]');
     const f = () => {
       $$('option[data-khoa]', lop).forEach(o => { o.hidden = !sel.value || o.dataset.khoa !== sel.value; });
       if (lop.selectedOptions[0] && (lop.selectedOptions[0].hidden || lop.selectedOptions[0].disabled)) lop.value = '';
-      if (phi) { const o = sel.selectedOptions[0]; phi.value = o && o.dataset.hocPhi ? o.dataset.hocPhi : ''; }
+      if (phi) { const o = sel.selectedOptions[0]; phi.value = o && o.dataset.hocPhi ? o.dataset.hocPhi : (phi.tagName === 'OUTPUT' ? 'chọn khóa học' : ''); }
     };
     sel.addEventListener('change', f); f();
   });
 
-  // ---------- form lead: tự đánh dấu "Khách hàng đăng ký lại" khi trùng họ tên + SĐT ----------
+  // ---------- form lead: tự đánh dấu "Khách hàng quay lại" khi trùng họ tên + SĐT; chỉ trùng SĐT thì cảnh báo ----------
   const dkl = $('[data-dang-ky-lai]');
   if (dkl) {
     const hoTen = $('input[name="HoTen"]'), sdtIn = $('input[name="SDT"]');
-    const hidden = $('input[name="MaKhachHang"]'), note = $('[data-dang-ky-lai-note]');
+    const hidden = $('input[name="MaKhachHang"]'), note = $('[data-dang-ky-lai-note]'), canhBao = $('[data-sdt-canh-bao]');
+    const hienCanhBao = s => { if (!canhBao) return; canhBao.textContent = s || ''; canhBao.hidden = !s; };
     let t;
     const kiemTra = () => {
       clearTimeout(t);
       t = setTimeout(async () => {
         const v = (sdtIn.value || '').replace(/\D/g, ''), ten = (hoTen.value || '').trim();
-        if (v.length < 10 || ten.length < 2) { dkl.checked = false; if (hidden) hidden.value = ''; if (note) note.textContent = 'Hệ thống tự đánh dấu khi họ tên và số điện thoại trùng với khách hàng hoặc lead cũ.'; return; }
+        if (v.length < 10 || ten.length < 2) { dkl.checked = false; if (hidden) hidden.value = ''; hienCanhBao(''); if (note) note.textContent = 'Hệ thống tự đánh dấu khi họ tên và số điện thoại trùng với khách hàng hoặc lead cũ.'; return; }
         const r = await fetch(`/Lead/KiemTraDangKyLai?hoTen=${encodeURIComponent(ten)}&sdt=${v}&ma=${encodeURIComponent(dkl.dataset.dangKyLai || '')}`);
         const j = await r.json();
         dkl.checked = !!j.la;
         if (hidden) hidden.value = j.maKhachHang || '';
         if (note) note.textContent = j.la ? j.moTa : 'Không trùng họ tên và số điện thoại với khách hàng hoặc lead cũ.';
+        hienCanhBao(j.la ? '' : j.canhBao);
       }, 350);
     };
     [hoTen, sdtIn].forEach(x => x && x.addEventListener('input', kiemTra));

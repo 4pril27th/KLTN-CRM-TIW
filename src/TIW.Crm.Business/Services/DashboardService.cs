@@ -12,7 +12,8 @@ public sealed record PheuLead(IReadOnlyDictionary<string, int> TheoTrangThai)
 public sealed record TongQuanTuVan(int DangPhuTrach, int Moi, int DangTuVan, int DaHenTest, int CanLienHe, int QuaHan, int ChuaLienHe,
     int DiemCao, int ChuyenDoiThang, int LeadThang, decimal TyLeThang, PheuLead Pheu, List<LeadListItem> UuTien, List<LeadListItem> NhacLich, DateTime? CapNhatDiem);
 
-public sealed record ChiSoKinhDoanh(int SoKhoaBan, decimal DoanhThu, int DaThanhToanDu, int ChuaThanhToan);
+/// <summary>Chỉ số kinh doanh trong kỳ: lượt ghi danh (khóa học bán được), doanh thu, trong đó số lượt ghi danh lần đầu / học viên cũ học tiếp.</summary>
+public sealed record ChiSoKinhDoanh(int SoKhoaBan, decimal DoanhThu, int LanDau, int HocTiep);
 public sealed record DongNguon(string Nguon, int SoLead, int DaChuyenDoi);
 public sealed record TongQuanQuanLy(int LeadThang, int LeadThangTruoc, int ChuyenDoiThang, decimal TyLe, int DangXuLy, int QuaHan, int YeuCauMo, int YeuCauQuaHan,
     PheuLead Pheu, List<DongTuVan> TuVan, List<DongNguon> Nguon, ChiSoKinhDoanh KinhDoanh, List<(string MaCoSo, string TenCoSo, int Lead, int ChuyenDoi)> CoSo);
@@ -71,8 +72,9 @@ public sealed class DashboardService(CrmDbContext db, IClock clock, LeadService 
                 .Select(g => new { g.Key, N = g.Count(), CD = g.Count(l => l.TrangThai == TrangThaiLead.DaChuyenDoi) }).ToListAsync(ct))
             .Select(x => new DongNguon(x.Key, x.N, x.CD)).OrderByDescending(x => x.SoLead).ToList();
         var gd = db.GhiDanhs.Where(g => g.NgayDangKy >= ky.Tu && g.NgayDangKy < ky.Den && (string.IsNullOrEmpty(cs) || g.LopHoc!.MaCoSo == cs));
-        var kd = new ChiSoKinhDoanh(await gd.CountAsync(ct), await gd.SumAsync(g => (decimal?)g.LopHoc!.KhoaHoc!.DonGia, ct) ?? 0,
-            await gd.CountAsync(g => g.TrangThaiThanhToan == "Đã thanh toán", ct), await gd.CountAsync(g => g.TrangThaiThanhToan == "Chưa thanh toán", ct));
+        var soGd = await gd.CountAsync(ct);
+        var soLanDau = await gd.CountAsync(g => !db.GhiDanhs.Any(x => x.MaHocVien == g.MaHocVien && (x.NgayDangKy < g.NgayDangKy || (x.NgayDangKy == g.NgayDangKy && string.Compare(x.MaGhiDanh, g.MaGhiDanh) < 0))), ct);
+        var kd = new ChiSoKinhDoanh(soGd, await gd.SumAsync(g => (decimal?)g.LopHoc!.KhoaHoc!.DonGia, ct) ?? 0, soLanDau, soGd - soLanDau);
         var coSo = new List<(string, string, int, int)>();
         if (u.LaBGD)
         {

@@ -1,17 +1,17 @@
 {
-  "phien_ban": "DTree-v2.1",
-  "mo_hinh": "Decision Tree",
+  "phien_ban": "LogReg-v3.0",
+  "mo_hinh": "Logistic Regression",
   "sieu_tham_so": {
-    "max_depth": 6,
-    "min_samples_leaf": 20,
-    "min_samples_split": 50
+    "C": 0.01,
+    "penalty": "l1"
   },
-  "nguong_phan_loai": 0.3711340206185567,
-  "knn_k": 5,
+  "nguong_phan_loai": 0.43662699217585094,
+  "knn_k": 10,
   "dac_trung_dau_vao_api": [
     "NguonLead",
     "KenhTiepCan",
     "DaTungLaKhachHang",
+    "KhachHangQuayLai",
     "BandDiemHienTai",
     "MucTieuBandDiem",
     "DaLamTestDauVao",
@@ -20,29 +20,35 @@
     "SoNgayDenHanThi",
     "SoLanTuongTac",
     "SoNgayTuLanTuongTacGanNhat",
+    "SoNgayTuLanLienLacDuocGanNhat",
+    "SoLanKhongNgheMayLienTiep",
     "SoNgayTuKhiTaoLead"
   ],
   "dac_trung_dua_vao_mo_hinh": [
     "NguonLead",
     "KenhTiepCan",
     "DaTungLaKhachHang",
+    "KhachHangQuayLai",
     "BandDiemHienTai",
     "MucTieuBandDiem",
     "DaLamTestDauVao",
     "Tuoi",
     "SoNgayDenHanThi",
-    "SoNgayTuLanTuongTacGanNhat",
+    "SoNgayTuLanLienLacDuocGanNhat",
+    "SoLanKhongNgheMayLienTiep",
     "ThieuBandDiemHienTai"
   ],
   "dac_trung_bi_loai": [
     "DoiTuong",
     "SoLanTuongTac",
-    "SoNgayTuKhiTaoLead"
+    "SoNgayTuKhiTaoLead",
+    "SoNgayTuLanTuongTacGanNhat"
   ],
   "ly_do_loai": {
     "DoiTuong": "tương quan cao (|r| > 0,8), information gain thấp hơn",
     "SoLanTuongTac": "tương quan cao (|r| > 0,8), information gain thấp hơn",
-    "SoNgayTuKhiTaoLead": "lệch thời điểm: lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại"
+    "SoNgayTuKhiTaoLead": "lệch thời điểm: lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại",
+    "SoNgayTuLanTuongTacGanNhat": "không phân biệt liên lạc được hay không: thay bằng số ngày từ lần liên lạc được gần nhất và số lần không nghe máy liên tiếp (cột cũ giữ để cảnh báo tư vấn viên)"
   },
   "deadline_cap": [
     0,
@@ -73,160 +79,194 @@
   },
   "hieu_suat_kiem_dinh": {
     "Logistic Regression": {
-      "Accuracy": 0.6141,
-      "Precision": 0.3222,
-      "Recall": 0.6473,
-      "F1": 0.4303,
-      "AUC": 0.6579
+      "Accuracy": 0.5859,
+      "Precision": 0.292,
+      "Recall": 0.5893,
+      "F1": 0.3905,
+      "AUC": 0.631
     },
     "Decision Tree": {
-      "Accuracy": 0.607,
-      "Precision": 0.3181,
-      "Recall": 0.6518,
-      "F1": 0.4275,
-      "AUC": 0.6675
+      "Accuracy": 0.4131,
+      "Precision": 0.2465,
+      "Recall": 0.7812,
+      "F1": 0.3747,
+      "AUC": 0.5734
     },
     "Random Forest": {
-      "Accuracy": 0.6312,
-      "Precision": 0.3143,
-      "Recall": 0.5402,
-      "F1": 0.3974,
-      "AUC": 0.6621
+      "Accuracy": 0.601,
+      "Precision": 0.2965,
+      "Recall": 0.5625,
+      "F1": 0.3883,
+      "AUC": 0.6336
     },
     "XGBoost": {
-      "Accuracy": 0.6543,
-      "Precision": 0.3404,
-      "Recall": 0.5714,
-      "F1": 0.4267,
-      "AUC": 0.6599
+      "Accuracy": 0.595,
+      "Precision": 0.2894,
+      "Recall": 0.5491,
+      "F1": 0.379,
+      "AUC": 0.6291
     }
   },
   "hieu_suat_kiem_tra_nguong_0_5": {
     "Logistic Regression": {
-      "Accuracy": 0.5958,
-      "Precision": 0.3693,
-      "Recall": 0.5238,
-      "F1": 0.4332,
-      "AUC": 0.6139
+      "Accuracy": 0.5988,
+      "Precision": 0.3838,
+      "Recall": 0.5952,
+      "F1": 0.4667,
+      "AUC": 0.6342
     },
     "Decision Tree": {
-      "Accuracy": 0.5667,
-      "Precision": 0.3532,
-      "Recall": 0.5646,
-      "F1": 0.4346,
-      "AUC": 0.6261
+      "Accuracy": 0.4403,
+      "Precision": 0.3192,
+      "Recall": 0.7925,
+      "F1": 0.4551,
+      "AUC": 0.5738
     },
     "Random Forest": {
-      "Accuracy": 0.6209,
-      "Precision": 0.3918,
-      "Recall": 0.517,
-      "F1": 0.4457,
-      "AUC": 0.6351
+      "Accuracy": 0.6379,
+      "Precision": 0.4189,
+      "Recall": 0.5884,
+      "F1": 0.4894,
+      "AUC": 0.6466
     },
     "XGBoost": {
-      "Accuracy": 0.6339,
-      "Precision": 0.4083,
+      "Accuracy": 0.6058,
+      "Precision": 0.3807,
       "Recall": 0.5374,
-      "F1": 0.464,
-      "AUC": 0.6264
+      "F1": 0.4457,
+      "AUC": 0.6351
     }
   },
   "hieu_suat_mo_hinh_chon_kiem_tra": {
     "nguong_0_5": {
-      "Accuracy": 0.5667,
-      "Precision": 0.3532,
-      "Recall": 0.5646,
-      "F1": 0.4346,
-      "AUC": 0.6261
+      "Accuracy": 0.5988,
+      "Precision": 0.3838,
+      "Recall": 0.5952,
+      "F1": 0.4667,
+      "AUC": 0.6342
     },
     "nguong_da_chon": {
-      "Accuracy": 0.5075,
-      "Precision": 0.3449,
-      "Recall": 0.7449,
-      "F1": 0.4715,
-      "AUC": 0.6261
+      "Accuracy": 0.4764,
+      "Precision": 0.3381,
+      "Recall": 0.8095,
+      "F1": 0.477,
+      "AUC": 0.6342
     }
   },
   "auc_train_vs_val": {
     "Logistic Regression": {
-      "AUC_train": 0.6712,
-      "AUC_val": 0.6579
+      "AUC_train": 0.6715,
+      "AUC_val": 0.631
     },
     "Decision Tree": {
-      "AUC_train": 0.7221,
-      "AUC_val": 0.6675
+      "AUC_train": 0.6529,
+      "AUC_val": 0.5734
     },
     "Random Forest": {
-      "AUC_train": 0.7358,
-      "AUC_val": 0.6621
+      "AUC_train": 0.7382,
+      "AUC_val": 0.6336
     },
     "XGBoost": {
-      "AUC_train": 0.7172,
-      "AUC_val": 0.6599
+      "AUC_train": 0.7303,
+      "AUC_val": 0.6291
     }
   },
   "permutation_importance": [
     {
       "dac_trung": "NguonLead",
       "ten": "Nguồn lead",
-      "gia_tri": 0.0536
-    },
-    {
-      "dac_trung": "SoNgayTuLanTuongTacGanNhat",
-      "ten": "Ngày từ lần tương tác gần nhất",
-      "gia_tri": 0.0477
-    },
-    {
-      "dac_trung": "Tuoi",
-      "ten": "Tuổi",
-      "gia_tri": 0.0336
+      "gia_tri": 0.0384
     },
     {
       "dac_trung": "KenhTiepCan",
       "ten": "Kênh tiếp cận",
-      "gia_tri": 0.0236
+      "gia_tri": 0.018
+    },
+    {
+      "dac_trung": "SoNgayTuLanLienLacDuocGanNhat",
+      "ten": "Ngày từ lần liên lạc được gần nhất",
+      "gia_tri": 0.0154
     },
     {
       "dac_trung": "SoNgayDenHanThi",
       "ten": "Số ngày đến hạn thi",
-      "gia_tri": 0.0213
-    },
-    {
-      "dac_trung": "DaLamTestDauVao",
-      "ten": "Đã làm test đầu vào",
-      "gia_tri": 0.0109
-    },
-    {
-      "dac_trung": "MucTieuBandDiem",
-      "ten": "Band điểm mục tiêu",
-      "gia_tri": 0.0085
+      "gia_tri": 0.008
     },
     {
       "dac_trung": "ThieuBandDiemHienTai",
       "ten": "Thiếu band điểm hiện tại",
-      "gia_tri": 0.0016
+      "gia_tri": 0.0057
+    },
+    {
+      "dac_trung": "SoLanKhongNgheMayLienTiep",
+      "ten": "Số lần không nghe máy liên tiếp",
+      "gia_tri": 0.0051
+    },
+    {
+      "dac_trung": "DaLamTestDauVao",
+      "ten": "Đã làm test đầu vào",
+      "gia_tri": 0.004
+    },
+    {
+      "dac_trung": "MucTieuBandDiem",
+      "ten": "Band điểm mục tiêu",
+      "gia_tri": 0.0007
     },
     {
       "dac_trung": "DaTungLaKhachHang",
       "ten": "Từng là khách hàng",
-      "gia_tri": -0.0006
+      "gia_tri": 0.0003
+    },
+    {
+      "dac_trung": "KhachHangQuayLai",
+      "ten": "Khách hàng quay lại",
+      "gia_tri": -0.0002
+    },
+    {
+      "dac_trung": "Tuoi",
+      "ten": "Tuổi",
+      "gia_tri": -0.0003
     },
     {
       "dac_trung": "BandDiemHienTai",
       "ten": "Band điểm hiện tại",
-      "gia_tri": -0.0009
+      "gia_tri": -0.002
     }
   ],
-  "he_so_logistic": {},
+  "he_so_logistic": {
+    "BandDiemHienTai": 0.0215,
+    "MucTieuBandDiem": 0.0,
+    "Tuoi": 0.0,
+    "SoNgayDenHanThi": -0.1739,
+    "SoNgayTuLanLienLacDuocGanNhat": -0.1637,
+    "SoLanKhongNgheMayLienTiep": -0.0798,
+    "DaTungLaKhachHang": 0.0376,
+    "DaLamTestDauVao": 0.0401,
+    "ThieuBandDiemHienTai": -0.0691,
+    "KhachHangQuayLai": 0.0,
+    "NguonLead_Ads": -0.2354,
+    "NguonLead_Fanpage": 0.0,
+    "NguonLead_Giới thiệu": 0.5195,
+    "NguonLead_Walk-in": 0.0,
+    "NguonLead_Website": 0.0,
+    "KenhTiepCan_Form website": -0.4006,
+    "KenhTiepCan_Hotline": 0.0,
+    "KenhTiepCan_Không xác định": 0.0,
+    "KenhTiepCan_Messenger": -0.0142,
+    "KenhTiepCan_Trực tiếp": 0.0,
+    "KenhTiepCan_Zalo": 0.0
+  },
   "ten_cot_sau_tien_xu_ly": [
     "BandDiemHienTai",
     "MucTieuBandDiem",
     "Tuoi",
     "SoNgayDenHanThi",
-    "SoNgayTuLanTuongTacGanNhat",
+    "SoNgayTuLanLienLacDuocGanNhat",
+    "SoLanKhongNgheMayLienTiep",
     "DaTungLaKhachHang",
     "DaLamTestDauVao",
     "ThieuBandDiemHienTai",
+    "KhachHangQuayLai",
     "NguonLead_Ads",
     "NguonLead_Fanpage",
     "NguonLead_Giới thiệu",
@@ -239,6 +279,6 @@
     "KenhTiepCan_Trực tiếp",
     "KenhTiepCan_Zalo"
   ],
-  "thoi_diem_huan_luyen": "2026-12-16T20:06:48",
+  "thoi_diem_huan_luyen": "2026-12-16T23:51:04",
   "ghi_chu": "Huấn luyện trên dữ liệu MÔ PHỎNG, chỉ dùng để kiểm tra quy trình."
 }

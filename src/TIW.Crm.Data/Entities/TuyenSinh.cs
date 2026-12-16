@@ -42,6 +42,8 @@ public class ChiTietLead
     public string NguonLead { get; set; } = "";
     public string? KenhTiepCan { get; set; }
     public bool DaTungLaKhachHang { get; set; }
+    /// <summary>Khách hàng quay lại (có/không): họ tên + SĐT trùng khách hàng cũ hoặc lead đã kết thúc (UC_07). Đặc trưng của mô hình v3.0.</summary>
+    public bool KhachHangQuayLai { get; set; }
     public bool DaLamTestDauVao { get; set; }
     public decimal? BandDiemHienTai { get; set; }
     public decimal? MucTieuBandDiem { get; set; }
@@ -49,7 +51,12 @@ public class ChiTietLead
     public int? Tuoi { get; set; }
     public int? SoNgayDenHanThi { get; set; }
     public int SoLanTuongTac { get; set; }
+    /// <summary>Số ngày từ lần tương tác gần nhất (mọi kết quả): dùng để cảnh báo tư vấn viên, không đưa vào mô hình.</summary>
     public int? SoNgayTuLanTuongTacGanNhat { get; set; }
+    /// <summary>Số ngày từ lần liên lạc được gần nhất (kết quả khác "Không nghe máy", "Không liên lạc được"); chưa liên lạc được lần nào thì tính từ ngày tạo.</summary>
+    public int SoNgayTuLanLienLacDuocGanNhat { get; set; }
+    /// <summary>Số lần không liên lạc được liên tiếp tính từ lần tương tác gần nhất trở về trước.</summary>
+    public int SoLanKhongNgheMayLienTiep { get; set; }
     public int SoNgayTuKhiTaoLead { get; set; }
     /// <summary>Thời điểm quan sát: lần gần nhất các đặc trưng được tính lại (cố định khi lead đã có kết quả).</summary>
     public DateTime NgayCapNhat { get; set; }

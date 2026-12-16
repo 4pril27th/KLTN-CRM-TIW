@@ -36,8 +36,8 @@
     <div class="card card-pad">
         <h3 class="mb-8">Học viên đang học theo band hiện tại</h3>
         <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.TheoBand.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "học viên"))" />
-        <h3 class="mt-16 mb-8">Thanh toán học phí (lớp đang học, sắp khai giảng)</h3>
-        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.ThanhToan.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lượt ghi danh"))" />
+        <h3 class="mt-16 mb-8">Lượt ghi danh theo loại (lớp đang học, sắp khai giảng)</h3>
+        <partial name="_BieuDoNgang" model="@(new BieuDoNgang(Model.LoaiGhiDanh.Select(x => new ThanhNgang(x.Ten, x.So)).ToList(), "lượt ghi danh"))" />
     </div>
     <div class="card card-pad">
         <h3 class="mb-8">Lớp sắp khai giảng</h3>

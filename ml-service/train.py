@@ -26,13 +26,14 @@ from sklearn.metrics import (accuracy_score, f1_score, precision_recall_curve, p
                              recall_score, roc_auc_score)
 from sklearn.model_selection import ParameterGrid
 from sklearn.pipeline import Pipeline as SkPipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
 from app.features import (BIN_COLS, CAT_COLS, DEADLINE_MAX, DEADLINE_MIN, FEATURES_MODEL, FEATURES_RAW,
-                          FLAG_THIEU_BAND, LOAI_LECH_THOI_DIEM, NUM_COLS, PRECISION_FLOOR_FACTOR, RANDOM_STATE, TARGET,
-                          TARGET_RECALL, TEN_HIEN_THI, TRAIN_RATIO, VAL_RATIO, chuan_bi_dac_trung)
+                          FLAG_THIEU_BAND, LOAI_KHOI_MO_HINH, NUM_COLS, ORD_CATEGORIES, ORD_COLS, PRECISION_FLOOR_FACTOR,
+                          RANDOM_STATE, TARGET, TARGET_RECALL, TEN_HIEN_THI, TRAIN_RATIO, VAL_RATIO, chuan_bi_dac_trung,
+                          dac_trung_lien_lac)
 
 warnings.filterwarnings("ignore")
 sys.stdout.reconfigure(encoding="utf-8")   # in được tiếng Việt trên console Windows
@@ -40,9 +41,10 @@ BASE = Path(__file__).resolve().parent
 # phiên bản mô hình = tên viết tắt của mô hình được chọn + số phiên bản dữ liệu huấn luyện
 # (v1.0: 1 cơ sở; v2.0: 3 cơ sở, lịch sử chăm sóc theo quy định không quá 3 ngày chưa liên hệ;
 #  dữ liệu giảm còn tối đa 8 lần tương tác/lead vẫn cho đúng mô hình này vì SoLanTuongTac không đưa vào mô hình;
-#  v2.1: cùng dữ liệu v2.0, bỏ SoNgayTuKhiTaoLead do lệch thời điểm huấn luyện - dự đoán)
+#  v2.1: cùng dữ liệu v2.0, bỏ SoNgayTuKhiTaoLead do lệch thời điểm huấn luyện - dự đoán;
+#  v3.0: thêm KhachHangQuayLai, SoNgayTuLanLienLacDuocGanNhat, SoLanKhongNgheMayLienTiep; bỏ SoNgayTuLanTuongTacGanNhat khỏi mô hình)
 VIET_TAT = {"Logistic Regression": "LogReg", "Decision Tree": "DTree", "Random Forest": "RF", "XGBoost": "XGB"}
-PHIEN_BAN_DU_LIEU = "v2.1"
+PHIEN_BAN_DU_LIEU = "v3.0"
 
 
 def log(msg):
@@ -73,10 +75,18 @@ def main(data_path: Path, out_dir: Path):
     tinh["SoLanTuongTac"] = df_raw["MaLead"].map(agg["so_lan"]).fillna(0)
     tinh["SoNgayTuLanTuongTacGanNhat"] = (obs - df_raw["MaLead"].map(agg["gan_nhat"]).dt.normalize()).dt.days
     tinh["SoNgayTuKhiTaoLead"] = (obs - df_raw["NgayTao"].dt.normalize()).dt.days
+    # đặc trưng liên lạc: không tính lần tương tác chốt kết quả (app/features.py::dac_trung_lien_lac)
+    lich = lichsu.sort_values(["MaLead", "NgayTuongTac", "MaLichSu"])
+    theo_lead = {k: list(zip(g["NgayTuongTac"], g["KetQua"])) for k, g in lich.groupby("MaLead")}
+    lien_lac = [dac_trung_lien_lac(theo_lead.get(m, []), q, t, chot=True)
+                for m, q, t in zip(df_raw["MaLead"], df_raw["NgayCapNhat"], df_raw["NgayTao"])]
+    tinh["SoNgayTuLanLienLacDuocGanNhat"] = [a for a, _ in lien_lac]
+    tinh["SoLanKhongNgheMayLienTiep"] = [b for _, b in lien_lac]
     lech = {c: int((tinh[c].astype(float).fillna(-999) != df_raw[c].astype(float).fillna(-999)).sum()) for c in tinh.columns}
     log(f"Số dòng lệch giữa đặc trưng tính lại và ChiTietLead: {lech}")
 
-    nguon = df_raw[["NguonLead", "KenhTiepCan", "DoiTuong", "BandDiemHienTai", "MucTieuBandDiem", "DaLamTestDauVao"]].join(tinh)
+    nguon = df_raw[["NguonLead", "KenhTiepCan", "DoiTuong", "BandDiemHienTai", "MucTieuBandDiem", "DaLamTestDauVao",
+                    "KhachHangQuayLai"]].join(tinh)
     data = chuan_bi_dac_trung(nguon)
     data["NgayTao"] = df_raw["NgayTao"].values
     data[TARGET] = df_raw[TARGET].values
@@ -99,8 +109,11 @@ def main(data_path: Path, out_dir: Path):
     oh_tmp = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
     oh_arr = oh_tmp.fit_transform(train[CAT_COLS].fillna("Không xác định"))
     oh_names = oh_tmp.get_feature_names_out(CAT_COLS)
-    train_enc = pd.concat([train[NUM_COLS + BIN_COLS].reset_index(drop=True), pd.DataFrame(oh_arr, columns=oh_names)], axis=1)
-    nhom_goc = {c: c for c in NUM_COLS + BIN_COLS}
+    ord_tmp = OrdinalEncoder(categories=ORD_CATEGORIES).fit(train[ORD_COLS])
+    ord_arr = ord_tmp.transform(train[ORD_COLS])
+    train_enc = pd.concat([train[NUM_COLS + BIN_COLS].reset_index(drop=True), pd.DataFrame(ord_arr, columns=ORD_COLS),
+                           pd.DataFrame(oh_arr, columns=oh_names)], axis=1)
+    nhom_goc = {c: c for c in NUM_COLS + BIN_COLS + ORD_COLS}
     nhom_goc.update({nm: next(c for c in CAT_COLS if nm.startswith(c + "_")) for nm in oh_names})
     corr = train_enc.corr()
     cols = list(train_enc.columns)
@@ -111,12 +124,13 @@ def main(data_path: Path, out_dir: Path):
     knn_k_tmp = 5
     X_mi = X_train.copy()
     _sc = StandardScaler().fit(X_train[NUM_COLS])
-    _M = np.hstack([_sc.transform(X_train[NUM_COLS]), X_train[BIN_COLS].values, oh_arr])
+    _M = np.hstack([_sc.transform(X_train[NUM_COLS]), X_train[BIN_COLS].values, ord_arr, oh_arr])
     _M = KNNImputer(n_neighbors=knn_k_tmp, weights="distance").fit_transform(_M)
     X_mi[NUM_COLS] = _M[:, :len(NUM_COLS)]
+    X_mi[ORD_COLS] = ord_arr
     for c in CAT_COLS:
         X_mi[c] = X_mi[c].fillna("Không xác định").astype("category").cat.codes
-    roi_rac = [c in CAT_COLS + BIN_COLS for c in X_mi.columns]
+    roi_rac = [c in CAT_COLS + BIN_COLS + ORD_COLS for c in X_mi.columns]
     mi = pd.Series(mutual_info_classif(X_mi, y_train, discrete_features=roi_rac, random_state=RANDOM_STATE), index=X_mi.columns)
 
     to_drop = set()
@@ -124,14 +138,15 @@ def main(data_path: Path, out_dir: Path):
         va, vb = nhom_goc[a], nhom_goc[b]
         to_drop.add(va if mi[va] < mi[vb] else vb)
     ly_do_loai = {c: "tương quan cao (|r| > 0,8), information gain thấp hơn" for c in to_drop}
-    # loại thêm đặc trưng lệch thời điểm giữa huấn luyện và dự đoán (xem LOAI_LECH_THOI_DIEM trong app/features.py)
-    for c in LOAI_LECH_THOI_DIEM:
+    # loại thêm đặc trưng không đưa vào mô hình (lệch thời điểm / không phân biệt liên lạc được - xem LOAI_KHOI_MO_HINH)
+    for c, ly_do in LOAI_KHOI_MO_HINH.items():
         to_drop.add(c)
-        ly_do_loai[c] = "lệch thời điểm: lúc huấn luyện là cả vòng đời lead đến khi chốt, lúc dự đoán là tuổi hiện tại"
-    log(f"Loại thêm do lệch thời điểm huấn luyện - dự đoán: {LOAI_LECH_THOI_DIEM}")
+        ly_do_loai[c] = ly_do
+    log(f"Loại thêm (không đưa vào mô hình): {list(LOAI_KHOI_MO_HINH)}")
     features_final = [c for c in FEATURES_MODEL if c not in to_drop]
     num_used = [c for c in NUM_COLS if c in features_final]
     bin_used = [c for c in BIN_COLS if c in features_final]
+    ord_used = [c for c in ORD_COLS if c in features_final]
     cat_used = [c for c in CAT_COLS if c in features_final]
     X_train, X_val, X_test = X_train[features_final], X_val[features_final], X_test[features_final]
     log(f"Cặp tương quan cao: {cap_cao} -> loại {sorted(to_drop)}; dùng {len(features_final)} đặc trưng")
@@ -141,6 +156,7 @@ def main(data_path: Path, out_dir: Path):
         return ColumnTransformer([
             ("num", StandardScaler(), num_used),
             ("bin", "passthrough", bin_used),
+            ("ord", OrdinalEncoder(categories=[ORD_CATEGORIES[ORD_COLS.index(c)] for c in ord_used]), ord_used),
             ("cat", SkPipeline([("imp", SimpleImputer(strategy="constant", fill_value="Không xác định")),
                                 ("oh", OneHotEncoder(handle_unknown="ignore", sparse_output=False))]), cat_used),
         ])

@@ -76,6 +76,11 @@ namespace TIW.Crm.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<bool>("KhachHangQuayLai")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<decimal?>("MucTieuBandDiem")
                         .HasPrecision(2, 1)
                         .HasColumnType("decimal(2,1)");
@@ -90,6 +95,11 @@ namespace TIW.Crm.Data.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int>("SoLanKhongNgheMayLienTiep")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<int>("SoLanTuongTac")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -100,6 +110,11 @@ namespace TIW.Crm.Data.Migrations
 
                     b.Property<int>("SoNgayTuKhiTaoLead")
                         .HasColumnType("int");
+
+                    b.Property<int>("SoNgayTuLanLienLacDuocGanNhat")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<int?>("SoNgayTuLanTuongTacGanNhat")
                         .HasColumnType("int");
@@ -114,6 +129,8 @@ namespace TIW.Crm.Data.Migrations
                             t.HasCheckConstraint("CK_ChiTietLead_BandHienTai", "[BandDiemHienTai] BETWEEN 0 AND 9");
 
                             t.HasCheckConstraint("CK_ChiTietLead_DoiTuong", "[DoiTuong] IN (N'Học sinh', N'Sinh viên', N'Người đi làm')");
+
+                            t.HasCheckConstraint("CK_ChiTietLead_LienLac", "[SoNgayTuLanLienLacDuocGanNhat] >= 0 AND [SoLanKhongNgheMayLienTiep] >= 0");
 
                             t.HasCheckConstraint("CK_ChiTietLead_MucTieu", "[MucTieuBandDiem] BETWEEN 0 AND 9");
 
@@ -181,8 +198,10 @@ namespace TIW.Crm.Data.Migrations
 
                     b.Property<string>("TrangThaiThanhToan")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Đã thanh toán");
 
                     b.HasKey("MaGhiDanh");
 
@@ -193,7 +212,7 @@ namespace TIW.Crm.Data.Migrations
 
                     b.ToTable("GhiDanh", null, t =>
                         {
-                            t.HasCheckConstraint("CK_GhiDanh_TrangThaiThanhToan", "[TrangThaiThanhToan] IN (N'Chưa thanh toán', N'Đã thanh toán')");
+                            t.HasCheckConstraint("CK_GhiDanh_TrangThaiThanhToan", "[TrangThaiThanhToan] IN (N'Đã thanh toán')");
                         });
                 });
 

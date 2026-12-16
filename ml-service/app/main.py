@@ -1,8 +1,8 @@
 """Dịch vụ dự đoán tỉ lệ chuyển đổi lead (mục 3.4.7 khóa luận) - FastAPI.
 
 Endpoint chính:  POST /predict   (Bảng 3.45)
-Phụ trợ:         POST /explain   (đóng góp của từng đặc trưng vào điểm của một lead: theo đường đi trên cây với Decision Tree / Random Forest,
-                                  theo hệ số với Logistic Regression)
+Phụ trợ:         POST /explain   (đóng góp của từng đặc trưng vào điểm của một lead, đơn vị điểm %: theo hệ số với Logistic Regression,
+                                  theo đường đi trên cây với Decision Tree / Random Forest)
                  GET  /model-info, GET /health
 
 Chạy:  .venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8000
@@ -44,11 +44,12 @@ app = FastAPI(title="TIW CRM - Dịch vụ dự đoán chuyển đổi lead", ve
 
 
 class LeadFeatures(BaseModel):
-    """Bản ghi ChiTietLead gồm 12 đặc trưng gốc (FEATURES_RAW). Trường không có giá trị mặc định là bắt buộc."""
+    """Bản ghi ChiTietLead gồm 15 đặc trưng gốc (FEATURES_RAW). Trường không có giá trị mặc định là bắt buộc."""
     MaLead: str = Field(..., max_length=10)
     NguonLead: str = Field(..., min_length=1, max_length=30)
     KenhTiepCan: Optional[str] = Field(None, max_length=30)
     DaTungLaKhachHang: int = Field(..., ge=0, le=1)
+    KhachHangQuayLai: Literal["Có", "Không"]
     BandDiemHienTai: Optional[float] = Field(None, ge=0, le=9)
     MucTieuBandDiem: Optional[float] = Field(None, ge=0, le=9)
     DaLamTestDauVao: int = Field(..., ge=0, le=1)
@@ -57,6 +58,8 @@ class LeadFeatures(BaseModel):
     SoNgayDenHanThi: Optional[float] = None
     SoLanTuongTac: int = Field(..., ge=0)
     SoNgayTuLanTuongTacGanNhat: Optional[float] = Field(None, ge=0)
+    SoNgayTuLanLienLacDuocGanNhat: int = Field(..., ge=0)
+    SoLanKhongNgheMayLienTiep: int = Field(..., ge=0)
     SoNgayTuKhiTaoLead: int = Field(..., ge=0)
 
 
@@ -139,12 +142,32 @@ def _dong_gop_cay(cay_list, z):
     return goc / len(cay_list), dong_gop / len(cay_list)
 
 
+def _trung_binh_huan_luyen(model):
+    """Giá trị trung bình của từng cột (sau chuẩn hóa, mã hóa) trên tập huấn luyện, lấy từ dữ liệu KNNImputer đã học."""
+    if "z_tb" not in STATE:
+        STATE["z_tb"] = np.nanmean(np.asarray(model.named_steps["imp"]._fit_X, dtype=float), axis=0)
+    return STATE["z_tb"]
+
+
+def _dong_gop_tuyen_tinh(clf, z, z_tb):
+    """Đóng góp (theo xác suất) của từng cột với Logistic Regression, so với lead trung bình của tập huấn luyện.
+    c_i = hệ số_i x (z_i - trung bình_i) là đóng góp theo log-odds; chênh lệch xác suất p - p_nền được chia cho các cột
+    theo tỉ lệ c_i. Tỉ số (p - p_nền) / tổng c_i là độ dốc trung bình của hàm sigmoid trên đoạn đó (luôn dương, <= 0,25),
+    nên mỗi đóng góp giữ đúng dấu của c_i và các đóng góp cộng lại đúng bằng p - p_nền."""
+    coef = clf.coef_.ravel()
+    sig = lambda x: 1.0 / (1.0 + np.exp(-x))
+    nen = float(clf.intercept_[0] + np.dot(coef, z_tb))
+    c = coef * (z - z_tb)
+    p0, p = sig(nen), sig(nen + c.sum())
+    doc = (p - p0) / c.sum() if abs(c.sum()) > 1e-12 else p0 * (1 - p0)
+    return p0, p, c * doc
+
+
 @app.post("/explain")
 def explain(lead: LeadFeatures):
-    """Đóng góp của từng đặc trưng vào điểm của MỘT lead.
-    - Decision Tree / Random Forest (mô hình đang triển khai là Decision Tree): đóng góp theo đường đi trên (các) cây,
-      đơn vị là điểm phần trăm xác suất (gốc + tổng đóng góp = điểm dự đoán).
-    - Logistic Regression: hệ số x giá trị đã chuẩn hóa (log-odds)."""
+    """Đóng góp của từng đặc trưng vào điểm của MỘT lead, đơn vị điểm phần trăm xác suất (gốc + tổng đóng góp = điểm dự đoán).
+    - Logistic Regression (mô hình đang triển khai): so với "lead trung bình" của tập huấn luyện, xem _dong_gop_tuyen_tinh.
+    - Decision Tree / Random Forest: đóng góp theo đường đi trên (các) cây."""
     model = STATE["model"]
     clf = model.named_steps["clf"]
     X = _to_frame([lead])
@@ -156,8 +179,7 @@ def explain(lead: LeadFeatures):
         return {"ho_tro": True, "don_vi": "điểm %", "phuong_phap": "duong_di_cay", "goc": round(goc * 100, 2),
                 "xac_suat": round((goc + dg.sum()) * 100, 2), "dong_gop": _gop_theo_dac_trung(names, dg * 100)}
     if hasattr(clf, "coef_"):
-        coef = clf.coef_.ravel()
-        log_odds = float(clf.intercept_[0] + np.dot(coef, z))
-        return {"ho_tro": True, "don_vi": "log-odds", "phuong_phap": "he_so_tuyen_tinh", "goc": round(float(clf.intercept_[0]), 4),
-                "xac_suat": round(100 / (1 + np.exp(-log_odds)), 2), "dong_gop": _gop_theo_dac_trung(names, coef * z)}
+        goc, p, dg = _dong_gop_tuyen_tinh(clf, z, _trung_binh_huan_luyen(model))
+        return {"ho_tro": True, "don_vi": "điểm %", "phuong_phap": "he_so_tuyen_tinh", "goc": round(goc * 100, 2),
+                "xac_suat": round(p * 100, 2), "dong_gop": _gop_theo_dac_trung(names, dg * 100)}
     return {"ho_tro": False, "dong_gop": []}

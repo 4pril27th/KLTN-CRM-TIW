@@ -16,11 +16,13 @@
     var ketThuc = TrangThaiLead.DaKetThuc(Model.TrangThai);
     // gợi ý hành động theo quy tắc nghiệp vụ
     var soNgay = c.SoNgayTuLanTuongTacGanNhat;
+    var llDuoc = c.SoNgayTuLanLienLacDuocGanNhat;
     var conHan = Model.ThoiHanThi is { } th ? (int)(th.Date - now.Date).TotalDays : (int?)null;
     string goiY = ketThuc ? $"Lead đã kết thúc ({Model.TrangThai}). Điểm được giữ tại thời điểm chốt kết quả."
         : c.SoLanTuongTac == 0 ? "Lead chưa được liên hệ lần nào, nên gọi điện giới thiệu và tìm hiểu nhu cầu trong hôm nay."
+        : c.SoLanKhongNgheMayLienTiep >= 2 ? $"Đã {c.SoLanKhongNgheMayLienTiep} lần liên tiếp không liên lạc được - mỗi lần gọi không được làm điểm giảm; thử đổi kênh (nhắn Zalo/Messenger) hoặc gọi vào khung giờ khác."
         : muc == MucDiem.Cao && soNgay >= 2 ? $"Lead điểm cao và đã {soNgay} ngày chưa tương tác, nên liên hệ trong hôm nay."
-        : soNgay >= 3 ? $"Đã {soNgay} ngày chưa tương tác - khoảng cách tương tác là yếu tố làm điểm giảm mạnh nhất, nên liên hệ lại sớm."
+        : soNgay >= 3 ? $"Đã {soNgay} ngày chưa tương tác{(llDuoc > soNgay ? $", {llDuoc} ngày chưa liên lạc được" : "")} - càng lâu không liên lạc được thì điểm càng giảm, nên liên hệ lại sớm."
         : !c.DaLamTestDauVao && Model.TrangThai == TrangThaiLead.DangTuVan ? "Mời khách làm bài test đầu vào để tư vấn lộ trình phù hợp."
         : conHan is > 0 and <= 60 ? $"Hạn thi chỉ còn {conHan} ngày, ưu tiên chốt lộ trình và lịch khai giảng gần nhất."
         : "Tiếp tục chăm sóc theo kịch bản tư vấn, ghi nhận mọi tương tác để điểm được cập nhật.";
@@ -121,14 +123,14 @@
         <h3>Dữ liệu đầu vào của mô hình</h3>
         <div class="muted small mb-16">Các đặc trưng của lead tại lần tính điểm gần nhất</div>
         <dl class="kv kv-4">
-            <dt>Nguồn lead</dt><dd>@c.NguonLead</dd><dt>Số lần tương tác</dt><dd>@c.SoLanTuongTac</dd>
-            <dt>Kênh tiếp cận</dt><dd>@(c.KenhTiepCan ?? "Không xác định")</dd><dt>Ngày từ lần tương tác gần nhất</dt><dd>@(c.SoNgayTuLanTuongTacGanNhat?.ToString() ?? "—")</dd>
-            <dt>Đối tượng</dt><dd>@c.DoiTuong</dd><dt>Ngày từ khi tạo lead</dt><dd>@c.SoNgayTuKhiTaoLead</dd>
+            <dt>Nguồn lead</dt><dd>@c.NguonLead</dd><dt>Ngày từ lần liên lạc được gần nhất</dt><dd>@c.SoNgayTuLanLienLacDuocGanNhat</dd>
+            <dt>Kênh tiếp cận</dt><dd>@(c.KenhTiepCan ?? "Không xác định")</dd><dt>Số lần không nghe máy liên tiếp</dt><dd>@c.SoLanKhongNgheMayLienTiep</dd>
             <dt>Tuổi</dt><dd>@(c.Tuoi?.ToString() ?? "—")</dd><dt>Ngày đến hạn thi</dt><dd>@(c.SoNgayDenHanThi?.ToString() ?? "—")</dd>
             <dt>Band điểm hiện tại</dt><dd>@Fmt.Band(c.BandDiemHienTai)</dd><dt>Từng là khách hàng</dt><dd>@(c.DaTungLaKhachHang ? "Có" : "Không")</dd>
-            <dt>Band điểm mục tiêu</dt><dd>@Fmt.Band(c.MucTieuBandDiem)</dd><dt>Đã làm test đầu vào</dt><dd>@(c.DaLamTestDauVao ? "Có" : "Chưa")</dd>
-            <dt>Thời điểm quan sát</dt><dd>@Fmt.NgayNgan(c.NgayCapNhat)</dd>
+            <dt>Band điểm mục tiêu</dt><dd>@Fmt.Band(c.MucTieuBandDiem)</dd><dt>Khách hàng quay lại</dt><dd>@(c.KhachHangQuayLai ? "Có" : "Không")</dd>
+            <dt>Đã làm test đầu vào</dt><dd>@(c.DaLamTestDauVao ? "Có" : "Chưa")</dd><dt>Thời điểm quan sát</dt><dd>@Fmt.NgayNgan(c.NgayCapNhat)</dd>
         </dl>
+        <p class="muted small" style="margin:8px 0 0">Thông tin tham khảo, không đưa vào mô hình: đối tượng @c.DoiTuong · @c.SoLanTuongTac lần tương tác · @(c.SoNgayTuLanTuongTacGanNhat is int ngTt ? $"{ngTt} ngày từ lần tương tác gần nhất (dùng để nhắc liên hệ)" : "chưa tương tác") · @c.SoNgayTuKhiTaoLead ngày từ khi tạo lead.</p>
         @if (giaiThich?.HoTro == true && giaiThich.DongGop.Count > 0)
         {
             var maxDg = giaiThich.DongGop.Max(d => Math.Abs(d.DongGop));
@@ -139,7 +141,7 @@
             }
             else
             {
-                <div class="muted small mb-8">Đóng góp (điểm %) của từng đặc trưng theo đường đi của lead trên cây quyết định của mô hình@(giaiThich.Goc is { } g ? $": xuất phát từ mức nền {g:0.0}%, cộng các đóng góp ra điểm của lead" : ""); màu đỏ là làm giảm điểm.</div>
+                <div class="muted small mb-8">Đóng góp (điểm %) của từng đặc trưng @(giaiThich.PhuongPhap == "he_so_tuyen_tinh" ? "theo hệ số của mô hình Logistic Regression, so với một lead trung bình" : "theo đường đi của lead trên cây quyết định của mô hình")@(giaiThich.Goc is { } g ? $": xuất phát từ mức nền {g:0.0}%, cộng các đóng góp ra điểm của lead" : ""); màu đỏ là làm giảm điểm.</div>
             }
             <div class="bars">
                 @foreach (var d in giaiThich.DongGop)

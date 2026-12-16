@@ -48,7 +48,7 @@ public sealed record BaoCao02(KyBaoCao Ky, string TenDonVi, List<DongTuVan> Dong
 public sealed record DongMucDiem(string Ten, string MaSo, int SoLead, int DaChuyenDoi, decimal? TyLeThucTe);
 public sealed record BaoCao03(KyBaoCao Ky, string TenDonVi, List<DongMucDiem> PhanBo, DongMucDiem Tong, int CaoDangTheoDoi, int CaoRoiBo,
     int CaoQuaHan, string? PhienBanModel, DateTime? CapNhatGanNhat, string LichCapNhat, decimal NguongCao, decimal NguongThap, DateTime NgayLap);
-public sealed record BaoCao04(KyBaoCao Ky, string TenDonVi, List<DongSo> TheoKhoaHoc, List<DongSo> TheoThanhToan, List<DongSo> ChiTieuKhac, DateTime NgayLap);
+public sealed record BaoCao04(KyBaoCao Ky, string TenDonVi, List<DongSo> TheoKhoaHoc, List<DongSo> TheoLoaiGhiDanh, List<DongSo> ChiTieuKhac, DateTime NgayLap);
 public sealed record DongCoSoBaoCao(int Stt, string MaCoSo, string TenCoSo, int LeadTiepNhan, int DaChuyenDoi, decimal TyLe, int LuotGhiDanh,
     decimal DoanhThu, decimal DoanhThuKyTruoc, decimal? TangGiam, decimal TyTrong, int HocVienDangHoc);
 public sealed record BaoCao05(KyBaoCao Ky, string TenDonVi, List<DongCoSoBaoCao> Dong, DongCoSoBaoCao Tong, DateTime NgayLap);
@@ -174,7 +174,8 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
             $"Mỗi ngày lúc {o.GioCapNhatHangNgay} và khi lead có thay đổi", o.NguongCao, o.NguongThap, clock.Now);
     }
 
-    /// <summary>BC_04 - Doanh thu: học phí (đơn giá khóa học) của các lượt ghi danh trong kỳ, theo khóa học và tình trạng thanh toán.</summary>
+    /// <summary>BC_04 - Doanh thu: học phí (đơn giá khóa học) của các lượt ghi danh trong kỳ, theo khóa học và theo loại ghi danh
+    /// (mọi lượt ghi danh đều đã thanh toán toàn bộ học phí).</summary>
     public async Task<BaoCao04> BaoCao04Async(UserScope u, KyBaoCao ky, string? maCoSo, CancellationToken ct = default)
     {
         var cs = CoSoBaoCao(u, maCoSo);
@@ -183,8 +184,8 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
             .Where(g => g.NgayDangKy >= truoc.Tu && g.NgayDangKy < ky.Den && (cs == null || g.LopHoc!.MaCoSo == cs))
             .Select(g => new
             {
-                g.NgayDangKy, g.TrangThaiThanhToan, g.LopHoc!.MaKhoaHoc, g.LopHoc.KhoaHoc!.DonGia,
-                // ghi danh lần đầu của học viên (lượt chuyển đổi lead mới) hay học tiếp / chuyển lớp
+                g.NgayDangKy, g.LopHoc!.MaKhoaHoc, g.LopHoc.KhoaHoc!.DonGia,
+                // ghi danh lần đầu của học viên (lượt chuyển đổi lead mới) hay học viên cũ học tiếp khóa mới
                 LanDau = !db.GhiDanhs.Any(x => x.MaHocVien == g.MaHocVien
                                               && (x.NgayDangKy < g.NgayDangKy || (x.NgayDangKy == g.NgayDangKy && string.Compare(x.MaGhiDanh, g.MaGhiDanh) < 0))),
             }).ToListAsync(ct);
@@ -194,20 +195,21 @@ public sealed class ReportService(CrmDbContext db, IClock clock, IOptions<DuDoan
         var theoKhoa = khoa.Select((k, i) => new DongSo($"{i + 1}. {k.TenKhoaHoc}", (110 + i * 10).ToString(),
             a.Where(g => g.MaKhoaHoc == k.MaKhoaHoc).Sum(g => g.DonGia), b.Where(g => g.MaKhoaHoc == k.MaKhoaHoc).Sum(g => g.DonGia))).ToList();
         theoKhoa.Add(new DongSo($"TỔNG DOANH THU (100 = {string.Join("+", theoKhoa.Select(x => x.MaSo))})", "100", a.Sum(g => g.DonGia), b.Sum(g => g.DonGia), true));
-        string[] thuTuTt = [TrangThaiThanhToan.DaThanhToan, TrangThaiThanhToan.ChuaThanhToan];
-        var theoTt = thuTuTt.Select((t, i) => new DongSo($"{i + 1}. {t}", (210 + i * 10).ToString(),
-            a.Where(g => g.TrangThaiThanhToan == t).Sum(g => g.DonGia), b.Where(g => g.TrangThaiThanhToan == t).Sum(g => g.DonGia))).ToList();
-        theoTt.Add(new DongSo("TỔNG THEO TÌNH TRẠNG THANH TOÁN (200 = 210+220)", "200", theoTt.Sum(x => x.KyNay), theoTt.Sum(x => x.KyTruoc), true));
+        var theoLoai = new List<DongSo>
+        {
+            new("1. Học viên mới ghi danh lần đầu (chuyển đổi lead)", "210", a.Where(g => g.LanDau).Sum(g => g.DonGia), b.Where(g => g.LanDau).Sum(g => g.DonGia)),
+            new("2. Học viên cũ học tiếp khóa mới", "220", a.Where(g => !g.LanDau).Sum(g => g.DonGia), b.Where(g => !g.LanDau).Sum(g => g.DonGia)),
+        };
+        theoLoai.Add(new DongSo("TỔNG THEO LOẠI GHI DANH (200 = 210+220)", "200", theoLoai.Sum(x => x.KyNay), theoLoai.Sum(x => x.KyTruoc), true));
         var khac = new List<DongSo>
         {
             new("1. Số lượt ghi danh - khóa học bán được (310 = 311+312)", "310", a.Count, b.Count, true),
             new("   - Học viên mới ghi danh lần đầu", "311", a.Count(g => g.LanDau), b.Count(g => g.LanDau)),
-            new("   - Học viên cũ học tiếp, chuyển lớp", "312", a.Count(g => !g.LanDau), b.Count(g => !g.LanDau)),
+            new("   - Học viên cũ học tiếp khóa mới", "312", a.Count(g => !g.LanDau), b.Count(g => !g.LanDau)),
             new("2. Doanh thu bình quân một lượt ghi danh (320 = 100 / 310)", "320",
                 a.Count == 0 ? 0 : Math.Round(a.Sum(g => g.DonGia) / a.Count), b.Count == 0 ? 0 : Math.Round(b.Sum(g => g.DonGia) / b.Count)),
-            new("3. Tỷ lệ doanh thu đã thanh toán (%) (330 = 210 / 100 x 100)", "330", TyLe(theoTt[0].KyNay, theoKhoa[^1].KyNay), TyLe(theoTt[0].KyTruoc, theoKhoa[^1].KyTruoc), PhanTram: true),
         };
-        return new BaoCao04(ky, await TenDonViAsync(u, maCoSo, ct), theoKhoa, theoTt, khac, clock.Now);
+        return new BaoCao04(ky, await TenDonViAsync(u, maCoSo, ct), theoKhoa, theoLoai, khac, clock.Now);
     }
 
     /// <summary>BC_05 - Kết quả kinh doanh so sánh giữa các cơ sở (chỉ Ban Giám đốc).</summary>

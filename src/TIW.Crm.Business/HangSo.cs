@@ -48,10 +48,15 @@ public static class DanhMuc
     /// <summary>Kết quả cho thấy cần chủ động liên hệ lại (dùng cho nhắc lịch chăm sóc).</summary>
     public static readonly string[] KetQuaCanLienHeLai =
         ["Cần gọi lại", "Không nghe máy", "Hỏi ý kiến phụ huynh", "Đang cân nhắc học phí", "Quan tâm, cần tư vấn thêm", "Đã gửi bảng giá và lộ trình", "Đã gửi thông tin khóa học", "Hỏi học phí và lịch học"];
+    /// <summary>Kết quả không liên lạc được với lead: tính vào "số lần không nghe máy liên tiếp", không làm mới "lần liên lạc được gần nhất".</summary>
+    public static readonly string[] KetQuaKhongLienLac = ["Không nghe máy", "Không liên lạc được"];
+    /// <summary>Kết quả chốt lead (đăng ký hoặc rời bỏ). Khi chốt, lần tương tác cuối mang kết quả này không tính vào đặc trưng liên lạc
+    /// (cùng quy ước với dữ liệu huấn luyện, app/features.py::KET_QUA_CHOT).</summary>
+    public static readonly string[] KetQuaChot =
+        ["Đã đăng ký khóa học", "Chưa có nhu cầu", "Từ chối vì học phí", "Lịch học không phù hợp", "Chọn trung tâm khác", "Không liên lạc được"];
     public const string KetQuaHenTest = "Đã hẹn test";
     public const string KetQuaDaLamTest = "Đã làm test đầu vào";
     public static readonly decimal[] Band = [.. Enumerable.Range(0, 19).Select(i => i * 0.5m)];
-    public static readonly string[] TrangThaiThanhToan = ["Chưa thanh toán", "Đã thanh toán"];
     public static readonly string[] TrangThaiHocVien = ["Đang học", "Đã hoàn thành", "Bảo lưu"];
     public static readonly string[] HangThanhVien = ["Thường", "Thân thiết", "VIP"];
     public static readonly string[] QuanHeGiamHo = ["Cha", "Mẹ", "Người giám hộ"];
@@ -61,12 +66,10 @@ public static class DanhMuc
     public static readonly string[] CaHoc = ["08:30-11:30", "14:00-16:00", "14:00-17:00", "18:00-20:00", "19:30-21:30"];
 }
 
+/// <summary>Chỉ ghi danh khi học viên đã thanh toán toàn bộ học phí (không có thanh toán một phần, không ghi danh khi chưa thanh toán).</summary>
 public static class TrangThaiThanhToan
 {
-    public const string ChuaThanhToan = "Chưa thanh toán";
     public const string DaThanhToan = "Đã thanh toán";
-    /// <summary>Không còn hình thức thanh toán một phần: chuyển đổi lead chỉ được thực hiện khi học viên đã thanh toán toàn bộ học phí.</summary>
-    public static readonly string[] ChoPhepChuyenDoi = [DaThanhToan];
 }
 
 public static class TrangThaiYeuCau

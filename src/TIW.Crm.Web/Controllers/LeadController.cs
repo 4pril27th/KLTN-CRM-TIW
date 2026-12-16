@@ -53,16 +53,17 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
             hopLe = !t.TonTai, trung = t.TonTai, t.MaLead, t.HoTen, t.TenTuVan, t.TrangThai, t.CuaToi, t.MaKhachHang, t.TenKhachHang,
             thongDiep = t.TonTai
                 ? $"Đã tồn tại ở lead {t.MaLead} - {t.HoTen} (tư vấn viên: {t.TenTuVan}, trạng thái: {t.TrangThai})."
-                : "Số điện thoại hợp lệ, chưa có trong hệ thống.",
+                : "Số điện thoại hợp lệ, không trùng lead đang xử lý.",
         });
     }
 
-    /// <summary>Ô "Khách hàng đăng ký lại" (chỉ đọc): hệ thống tự đánh dấu khi họ tên và SĐT trùng khách hàng hoặc lead cũ.</summary>
+    /// <summary>Ô "Khách hàng quay lại" (chỉ đọc): hệ thống tự đánh dấu khi họ tên và SĐT trùng khách hàng hoặc lead cũ;
+    /// chỉ trùng SĐT (khác họ tên) thì trả về cảnh báo trùng.</summary>
     [HttpGet]
     public async Task<IActionResult> KiemTraDangKyLai(string? hoTen, string? sdt, string? ma)
     {
         var t = await leads.KiemTraDangKyLaiAsync(hoTen, sdt, ma);
-        return Json(new { la = t.La, maKhachHang = t.MaKhachHang, moTa = t.MoTa });
+        return Json(new { la = t.La, maKhachHang = t.MaKhachHang, moTa = t.MoTa, canhBao = t.CanhBao });
     }
 
     /// <summary>Nút "hiện số" trên danh sách lead (số mặc định được che): trả về số đầy đủ của lead trong phạm vi được xem.</summary>
@@ -91,6 +92,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
             // UAT_07: cảnh báo học viên chưa đủ 18 tuổi (khi chuyển đổi bắt buộc có người bảo hộ làm khách hàng)
             if (lead.NgaySinhHocVien is { } ns && KhachHangRules.TuoiDayDu(ns, lead.NgayTao) is var tuoi && tuoi < KhachHangRules.TuoiTruongThanh)
                 canhBao.Add($"Học viên {tuoi} tuổi, chưa đủ 18 tuổi: khi chuyển đổi cần nhập thông tin người bảo hộ làm khách hàng.");
+            if ((await leads.KiemTraDangKyLaiAsync(lead.HoTen, lead.SDT, lead.MaLead)).CanhBao is string trungSdt) canhBao.Add(trungSdt);
             if (kq.ThongBao != null) canhBao.Add(kq.ThongBao);
             if (canhBao.Count > 0) CanhBao(string.Join(" ", canhBao));
             return U.LaTVV ? RedirectToAction(nameof(Index), new { chon = lead.MaLead }) : RedirectToAction(nameof(ChiTiet), new { id = lead.MaLead });
@@ -198,7 +200,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         try
         {
             var kq = await conversion.ChuyenDoiAsync(U, id, input);
-            ThongBao($"Đã chuyển đổi lead {id} thành học viên {kq.MaHocVien} (khách hàng {kq.MaKhachHang}), ghi danh lớp {kq.MaLopHoc} ({kq.MaGhiDanh}, {kq.TrangThaiThanhToan.ToLower()}). Bộ phận CSKH đã nhận được thông báo.");
+            ThongBao($"Đã chuyển đổi lead {id} thành học viên {kq.MaHocVien} (khách hàng {kq.MaKhachHang}), ghi danh lớp {kq.MaLopHoc} ({kq.MaGhiDanh}, đã thanh toán). Bộ phận CSKH đã nhận được thông báo.");
             return RedirectToAction(nameof(ChiTiet), new { id });
         }
         catch (NghiepVuException ex)

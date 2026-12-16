@@ -74,15 +74,13 @@
     </div>
     <div class="form-section">
         <h3>4. Thanh toán học phí</h3>
-        <p class="muted">Học viên chỉ được chuyển đổi khi đã thanh toán toàn bộ học phí (không có hình thức thanh toán một phần). Trạng thái thanh toán được ghi vào phiếu ghi danh.</p>
+        <p class="muted">Học viên chỉ được chuyển đổi khi đã thanh toán toàn bộ học phí (không có hình thức thanh toán một phần). Phiếu ghi danh được ghi "Đã thanh toán".</p>
         <div class="form-grid">
             <div class="field"><label>Học phí khóa học</label><input type="text" readonly data-hoc-phi-out value="" placeholder="Chọn khóa học ở mục 1" /></div>
-            <div class="field @(Err("TrangThaiThanhToan") != null ? "invalid" : "")"><label>Tình trạng thanh toán <span class="req">*</span></label>
-                <select name="TrangThaiThanhToan" required><option value="">Chọn tình trạng</option>
-                    @foreach (var t in new[] { TrangThaiThanhToan.ChuaThanhToan, TrangThaiThanhToan.DaThanhToan })
-                    { <option selected="@(Model.TrangThaiThanhToan == t)">@t</option> }</select>
-                @if (Err("TrangThaiThanhToan") is string e3) { <div class="field-error">@e3</div> }
-                else { <div class="hint">"Chưa thanh toán" sẽ không chuyển đổi được.</div> }</div>
+            <div class="field @(Err("DaThanhToan") != null ? "invalid" : "")" style="align-self:end">
+                <label class="checkbox"><input type="checkbox" name="DaThanhToan" value="true" checked="@Model.DaThanhToan" /> Đã thanh toán toàn bộ học phí <span class="req">*</span></label>
+                @if (Err("DaThanhToan") is string e3) { <div class="field-error">@e3</div> }
+                else { <div class="hint">Chưa tick "Đã thanh toán" thì không chuyển đổi được.</div> }</div>
         </div>
     </div>
     <div class="form-actions"><a class="btn btn-outline" href="/Lead/ChiTiet/@l.MaLead">Hủy</a><button class="btn btn-primary" type="submit">Xác nhận thanh toán và chuyển đổi</button></div>

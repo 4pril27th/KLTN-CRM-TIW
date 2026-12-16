@@ -63,17 +63,40 @@ public static class LeadFeatureCalculator
     public static int? TuoiDacTrung(DateTime? ngaySinh, DateTime quanSat) =>
         ngaySinh is null ? null : (int)Math.Floor(Math.Floor((quanSat - ngaySinh.Value).TotalDays) / 365.25);
 
-    /// <summary>Cập nhật các cột dẫn xuất tại thời điểm quan sát <paramref name="quanSat"/>.</summary>
-    public static void TinhLai(ChiTietLead ct, Lead lead, IEnumerable<DateTime> ngayTuongTac, DateTime quanSat)
+    /// <summary>
+    /// Cập nhật các cột dẫn xuất tại thời điểm quan sát <paramref name="quanSat"/> (Bảng 3.21).
+    /// <paramref name="tuongTac"/>: lịch sử chăm sóc (thời điểm, kết quả) đã sắp theo thời gian.
+    /// <paramref name="chotKetQua"/> = true khi lead đang được chốt (chuyển đổi hoặc rời bỏ): lần tương tác cuối mang kết quả chốt
+    /// không tính vào hai đặc trưng liên lạc, như dữ liệu huấn luyện.
+    /// </summary>
+    public static void TinhLai(ChiTietLead ct, Lead lead, IEnumerable<(DateTime Ngay, string? KetQua)> tuongTac, DateTime quanSat, bool chotKetQua = false)
     {
-        var ds = ngayTuongTac.Where(d => d <= quanSat).ToList();
+        var ds = tuongTac.Where(t => t.Ngay <= quanSat).ToList();
         ct.DaTungLaKhachHang = lead.MaKhachHang != null;
+        ct.KhachHangQuayLai = ct.KhachHangQuayLai || lead.MaKhachHang != null;   // khách hàng cũ luôn là khách hàng quay lại
         ct.Tuoi = TuoiDacTrung(lead.NgaySinhHocVien, quanSat);
         ct.SoNgayDenHanThi = lead.ThoiHanThi is null ? null : (int)(lead.ThoiHanThi.Value.Date - lead.NgayTao.Date).TotalDays;
         ct.SoLanTuongTac = ds.Count;
-        ct.SoNgayTuLanTuongTacGanNhat = ds.Count == 0 ? null : (int)(quanSat.Date - ds.Max().Date).TotalDays;
+        ct.SoNgayTuLanTuongTacGanNhat = ds.Count == 0 ? null : (int)(quanSat.Date - ds.Max(t => t.Ngay).Date).TotalDays;
         ct.SoNgayTuKhiTaoLead = Math.Max(0, (int)(quanSat.Date - lead.NgayTao.Date).TotalDays);
+        (ct.SoNgayTuLanLienLacDuocGanNhat, ct.SoLanKhongNgheMayLienTiep) = DacTrungLienLac(ds, lead.NgayTao, quanSat, chotKetQua);
         ct.NgayCapNhat = quanSat;
+    }
+
+    /// <summary>
+    /// Hai đặc trưng liên lạc (cùng công thức với app/features.py::dac_trung_lien_lac):
+    /// số ngày từ lần liên lạc được gần nhất (chưa liên lạc được lần nào thì tính từ ngày tạo lead) và
+    /// số lần không liên lạc được liên tiếp tính từ lần tương tác gần nhất trở về trước.
+    /// </summary>
+    public static (int SoNgay, int LienTiep) DacTrungLienLac(IReadOnlyList<(DateTime Ngay, string? KetQua)> ds, DateTime ngayTao, DateTime quanSat, bool chotKetQua)
+    {
+        var xet = ds.Where(t => t.Ngay <= quanSat).ToList();
+        if (chotKetQua && xet.Count > 0 && DanhMuc.KetQuaChot.Contains(xet[^1].KetQua)) xet.RemoveAt(xet.Count - 1);
+        var lienTiep = 0;
+        for (var i = xet.Count - 1; i >= 0 && DanhMuc.KetQuaKhongLienLac.Contains(xet[i].KetQua); i--) lienTiep++;
+        var duoc = xet.Where(t => !DanhMuc.KetQuaKhongLienLac.Contains(t.KetQua)).Select(t => t.Ngay).ToList();
+        var moc = duoc.Count > 0 ? duoc.Max() : ngayTao;
+        return (Math.Max(0, (int)(quanSat.Date - moc.Date).TotalDays), lienTiep);
     }
 }
 

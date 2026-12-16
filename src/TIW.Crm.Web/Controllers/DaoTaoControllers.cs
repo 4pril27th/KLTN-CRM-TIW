@@ -72,9 +72,19 @@ public class HocVienController(DaoTaoService daoTao, ConversionService conversio
         if (U.LaCSKH)
         {
             ViewBag.LopSap = await conversion.LopSapKhaiGiangAsync(hv.MaCoSo, null);
+            ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
             ViewBag.MaKhoaHoc = hv.LopHoc?.MaKhoaHoc;
+            ViewBag.LopChuyen = await daoTao.LopChuyenDuocAsync(hv);
         }
         return View(hv);
+    }
+
+    /// <summary>Gợi ý học viên của cơ sở theo tên cho ô "Ghi danh mới" (kèm mã học viên, SĐT liên hệ).</summary>
+    [HttpGet, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> GoiY(string? q)
+    {
+        var ds = await daoTao.GoiYHocVienAsync(U, q);
+        return Json(ds.Select(h => new { ma = h.MaHocVien, nhan = $"{h.HoTen} · {h.MaHocVien} · {Fmt.Sdt(h.SDT)} · {h.TrangThai} ({h.MaLopHoc} - {h.TenKhoaHoc})" }));
     }
 
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
@@ -85,11 +95,21 @@ public class HocVienController(DaoTaoService daoTao, ConversionService conversio
         return RedirectToAction(nameof(ChiTiet), new { id });
     }
 
+    /// <summary>Ghi danh học viên (đã hoàn thành khóa) vào lớp mới: chọn khóa học, rồi lớp, tick "Đã thanh toán".</summary>
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
-    public async Task<IActionResult> GhiDanh(string id, string maLopHoc)
+    public async Task<IActionResult> GhiDanh(string id, string maLopHoc, bool daThanhToan)
     {
-        await daoTao.GhiDanhAsync(U, id, maLopHoc);
-        ThongBao($"Đã ghi danh học viên {id} vào lớp {maLopHoc} (trạng thái thanh toán: Chưa thanh toán).");
+        await daoTao.GhiDanhAsync(U, id, maLopHoc, daThanhToan);
+        ThongBao($"Đã ghi danh học viên {id} vào lớp {maLopHoc} (đã thanh toán).");
+        return RedirectToAction(nameof(ChiTiet), new { id });
+    }
+
+    /// <summary>Chuyển học viên đang học / bảo lưu sang lớp khác cùng khóa.</summary>
+    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
+    public async Task<IActionResult> ChuyenLop(string id, string maLopMoi)
+    {
+        await daoTao.ChuyenLopAsync(U, id, maLopMoi);
+        ThongBao($"Đã chuyển học viên {id} sang lớp {maLopMoi}.");
         return RedirectToAction(nameof(ChiTiet), new { id });
     }
 }
@@ -165,32 +185,29 @@ public class LopHocController(DaoTaoService daoTao) : CrmController
     }
 }
 
-/// <summary>UC_12 Quản lý ghi danh + cập nhật trạng thái thanh toán.</summary>
+/// <summary>UC_12 Quản lý ghi danh (chỉ ghi danh khi đã thanh toán toàn bộ học phí).</summary>
 [Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
 public class GhiDanhController(DaoTaoService daoTao, ConversionService conversion) : CrmController
 {
-    public async Task<IActionResult> Index(string? q, string? thanhToan, string? lop, BoLoc loc, int page = 1)
+    public async Task<IActionResult> Index(string? q, string? lop, BoLoc loc, int page = 1)
     {
-        ViewBag.Q = q; ViewBag.ThanhToan = thanhToan; ViewBag.Lop = lop;
-        if (U.LaCSKH) ViewBag.LopConCho = await conversion.LopConChoAsync(U.MaCoSo, null);
+        ViewBag.Q = q; ViewBag.Lop = lop;
+        if (U.LaCSKH)
+        {
+            ViewBag.LopConCho = await conversion.LopConChoAsync(U.MaCoSo, null);
+            ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
+        }
         await NapBoLocAsync(loc, VaiTroMa.TuVanVien);
-        ViewBag.TongHocPhi = await daoTao.TongHocPhiAsync(U, q, thanhToan, lop, loc);
-        return View(await daoTao.GhiDanhAsync(U, q, thanhToan, lop, page, loc: loc));
+        ViewBag.TongHocPhi = await daoTao.TongHocPhiAsync(U, q, lop, loc);
+        return View(await daoTao.GhiDanhAsync(U, q, lop, page, loc: loc));
     }
 
+    /// <summary>"Ghi danh mới": chọn học viên từ gợi ý theo tên (mã học viên gửi qua ô ẩn), chọn khóa học rồi lớp, tick "Đã thanh toán".</summary>
     [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
-    public async Task<IActionResult> Tao(string maHocVien, string maLopHoc)
+    public async Task<IActionResult> Tao(string? maHocVien, string maLopHoc, bool daThanhToan)
     {
-        await daoTao.GhiDanhAsync(U, maHocVien?.Split(' ')[0] ?? "", maLopHoc);
-        ThongBao($"Đã ghi danh học viên vào lớp {maLopHoc}.");
+        await daoTao.GhiDanhAsync(U, maHocVien?.Trim() ?? "", maLopHoc, daThanhToan);
+        ThongBao($"Đã ghi danh học viên {maHocVien} vào lớp {maLopHoc} (đã thanh toán).");
         return RedirectToAction(nameof(Index));
-    }
-
-    [HttpPost, Authorize(Roles = VaiTroMa.Cskh)]
-    public async Task<IActionResult> ThanhToan(string id, string trangThai)
-    {
-        await daoTao.CapNhatThanhToanAsync(U, id, trangThai);
-        ThongBao($"Đã cập nhật trạng thái thanh toán của {id}: {trangThai}.");
-        return QuayLai(Url.Action(nameof(Index))!);
     }
 }

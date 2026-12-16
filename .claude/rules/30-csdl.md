@@ -23,11 +23,12 @@ Khóa chính là `VARCHAR(10)`, sinh bằng SEQUENCE (ví dụ `LD00001`). Khóa
 - `LichSuChamSoc.HinhThuc IN ('Gọi điện','Nhắn tin','Gặp trực tiếp')`.
 - `ChiTietLead.DoiTuong IN ('Học sinh','Sinh viên','Người đi làm')`.
 - `BandDiemHienTai` và `MucTieuBandDiem` nằm trong khoảng 0–9. `Tuoi >= 0`.
+- `ChiTietLead.SoNgayTuLanLienLacDuocGanNhat >= 0`, `SoLanKhongNgheMayLienTiep >= 0` (`CK_ChiTietLead_LienLac`); `KhachHangQuayLai` BIT mặc định 0.
 - `ChiTietLead.NguonLead` lấy từ danh mục cố định (Website, Fanpage, Ads, Giới thiệu, cùng các nguồn BGD thêm); không nhập tự do.
 - `ChiTietLead.KenhTiepCan` thuộc danh sách: Trực tiếp, Hotline, Zalo, Messenger, Form website.
 - `YeuCauHoTro.TrangThai IN ('Mới','Đang xử lý','Đã giải quyết')`, mặc định 'Mới'; `NgayGiaiQuyet >= NgayTao`.
 - `LichSuXuLyYeuCau.TrangThaiMoi IN ('Đang xử lý','Đã giải quyết')`.
-- `GhiDanh.TrangThaiThanhToan` thuộc: Chưa thanh toán, Đã thanh toán (đã bỏ "Thanh toán một phần"; migration `BoThanhToanMotPhan` chuyển dữ liệu cũ sang "Đã thanh toán").
+- `GhiDanh.TrangThaiThanhToan` chỉ nhận 'Đã thanh toán' (mặc định 'Đã thanh toán'): đã bỏ "Thanh toán một phần" (migration `BoThanhToanMotPhan`) và "Chưa thanh toán" (migration `BoSungDacTrungLienLacVaBoChuaThanhToan`), dữ liệu cũ được chuyển sang "Đã thanh toán".
 - `KhachHang.QuanHeVoiHocVien` thuộc: Bản thân, Cha, Mẹ, Người giám hộ.
 - `HocVien.TrangThai` thuộc: Đang học, Đã hoàn thành, Bảo lưu.
 - Hạng thành viên: Thường, Thân thiết, VIP.
@@ -45,6 +46,12 @@ Các cột này do lớp Business tính, người dùng **không nhập**:
 | `SoLanTuongTac` | số bản ghi lịch sử có `NgayTuongTac <= NgayCapNhat` |
 | `SoNgayTuLanTuongTacGanNhat` | số ngày từ lần tương tác gần nhất đến `NgayCapNhat` |
 | `SoNgayTuKhiTaoLead` | số ngày từ `NgayTao` đến `NgayCapNhat` |
+| `KhachHangQuayLai` | 1 nếu `Lead.MaKhachHang` khác NULL, hoặc lúc tạo lead họ tên + SĐT trùng lead cũ đã kết thúc |
+| `SoNgayTuLanLienLacDuocGanNhat` | số ngày từ lần tương tác có kết quả liên lạc được (khác "Không nghe máy", "Không liên lạc được") gần nhất đến `NgayCapNhat`; chưa liên lạc được lần nào thì tính từ `NgayTao` |
+| `SoLanKhongNgheMayLienTiep` | số lần "Không nghe máy" / "Không liên lạc được" liên tiếp tính từ lần tương tác gần nhất trở về trước |
+
+- `SoNgayTuLanTuongTacGanNhat` vẫn được tính và lưu để nhắc TVV liên hệ (danh sách ưu tiên, cảnh báo quá 3 ngày) nhưng **không đưa vào mô hình** (xem `40-mo-hinh-du-doan.md`).
+- Lead vừa kết thúc: hai cột liên lạc **không tính lần tương tác chốt kết quả** (Đã đăng ký khóa học, Chưa có nhu cầu, Từ chối vì học phí, Lịch học không phù hợp, Chọn trung tâm khác, Không liên lạc được), cùng công thức `dac_trung_lien_lac` của `ml-service/app/features.py` và `QuyTac.DacTrungLienLac`.
 
 - Tính lại khi: ghi nhận tương tác, sửa lead, hoặc trước khi gọi dịch vụ dự đoán.
 - Lead đã kết thúc (Đã chuyển đổi, Rời bỏ): **giữ cố định `NgayCapNhat`** tại thời điểm chốt.
@@ -62,7 +69,8 @@ Các cột này do lớp Business tính, người dùng **không nhập**:
   - "Bắt đầu xử lý" thêm bản ghi `LichSuXuLyYeuCau` đầu tiên và chuyển sang 'Đang xử lý';
   - QLCS điều chuyển thì đổi `MaNguoiDung` (yêu cầu chưa giải quyết) và gửi `ThongBao` cho người cũ, người mới;
   - khi "Đã giải quyết" thì `NgayGiaiQuyet = NgayXuLy`.
-- **Chuyển đổi:** `HocVien`, `KhachHang`, `GhiDanh` (kèm `TrangThaiThanhToan` khác 'Chưa thanh toán') và `LopHoc.SiSo + 1` ghi trong cùng giao dịch với việc đặt lead 'Đã chuyển đổi'.
+- **Chuyển đổi:** `HocVien`, `KhachHang`, `GhiDanh` (`TrangThaiThanhToan` = 'Đã thanh toán') và `LopHoc.SiSo + 1` ghi trong cùng giao dịch với việc đặt lead 'Đã chuyển đổi'.
+- **Chuyển lớp cùng khóa:** sửa `GhiDanh.MaLopHoc` của lượt ghi danh hiện tại và `HocVien.MaLopHoc`, `SiSo` lớp cũ − 1, lớp mới + 1 trong một giao dịch (không thêm lượt ghi danh mới).
 - **Tri ân:**
   - `LichSuTriAn` có mã riêng, không UNIQUE trên cặp (khách hàng, hoạt động), để một khách hàng có thể nhận cùng một loại tri ân nhiều lần;
   - lần tri ân gần nhất lấy bằng `MAX(NgayThucHien)`.
@@ -83,7 +91,8 @@ Danh sách nằm trong README mục "Ghi chú thiết kế CSDL":
 - bảng `DanhMucNguonLead`;
 - `Lead.MaKhoaHoc`, `Lead.MaLopHoc`; chỉ mục UNIQUE có lọc trên `Lead.SDT`;
 - `LopHoc.SiSo`, `LopHoc.NgayKetThucDuKien`; `HocVien.BandDiemHienTai`; `YeuCauHoTro.MaNguoiDung` NOT NULL;
-- bảng `ThongBao`.
+- bảng `ThongBao`;
+- `ChiTietLead.KhachHangQuayLai`, `SoNgayTuLanLienLacDuocGanNhat`, `SoLanKhongNgheMayLienTiep`; `GhiDanh.TrangThaiThanhToan` chỉ còn 'Đã thanh toán'.
 
 Các cột/bảng thêm ở đợt chỉnh sửa khóa luận (khóa học, lớp dự kiến, sĩ số, band học viên, thông báo) đã được đưa vào bảng mô tả CSDL của bản khóa luận chỉnh sửa.
 

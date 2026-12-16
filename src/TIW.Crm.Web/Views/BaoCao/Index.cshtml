@@ -9,10 +9,15 @@
     string Pt(decimal v) => Fmt.Pt(v);
     string Gt(DongSo d, decimal v) => d.PhanTram ? Fmt.Pt(v) : Fmt.So(v);
     var tenMau = loai switch { "bc02" => "BC-02", "bc03" => "BC-03", "bc04" => "BC-04", "bc05" => "BC-05", "bc06" => "BC-06", _ => "BC-01" };
+    // tên file PDF tải về: mẫu báo cáo, cơ sở (nếu chọn), kỳ báo cáo
+    var tenFile = $"{tenMau}_{((string?)ViewBag.CoSo ?? (u.LaBGD ? "ToanHeThong" : u.MaCoSo))}_{ky.Tu:dd-MM-yyyy}_{ky.DenNgay:dd-MM-yyyy}.pdf";
 }
 <div class="page-head no-print">
     <div><h1>Báo cáo - thống kê</h1><p>Số liệu tổng hợp tự động từ hệ thống theo thời gian thực.</p></div>
-    <button class="btn btn-outline" onclick="window.print()">@Icon.Svg("print", 16) In / Lưu PDF</button>
+    <div class="row">
+        <button class="btn btn-primary" type="button" data-tai-pdf=".report" data-ten-file="@tenFile" data-ngang="@(loai == "bc05" ? "true" : "false")">@Icon.Svg("download", 16) Tải PDF</button>
+        <button class="btn btn-outline" type="button" data-in-trang>@Icon.Svg("print", 16) In</button>
+    </div>
 </div>
 <nav class="tabs no-print">
     <a class="@(loai == "bc01" ? "active" : "")" href="@Ui.Url(Context.Request, ("loai", "bc01"))">BC_01 Tiếp nhận & chuyển đổi lead</a>
@@ -148,8 +153,8 @@ else if (Model is BaoCao04 b4)
         <tbody>
             <tr class="sec"><td colspan="4">I. DOANH THU THEO KHÓA HỌC</td></tr>
             @foreach (var d in b4.TheoKhoaHoc) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
-            <tr class="sec"><td colspan="4">II. DOANH THU THEO TÌNH TRẠNG THANH TOÁN</td></tr>
-            @foreach (var d in b4.TheoThanhToan) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
+            <tr class="sec"><td colspan="4">II. DOANH THU THEO LOẠI GHI DANH</td></tr>
+            @foreach (var d in b4.TheoLoaiGhiDanh) { <tr class="@(d.Dam ? "b" : "")"><td>@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
             <tr class="sec"><td colspan="4">III. CHỈ TIÊU KHÁC</td></tr>
             @foreach (var d in b4.ChiTieuKhac) { <tr class="@(d.Dam ? "b" : "")"><td style="white-space:pre">@d.Ten</td><td class="c"><b>@d.MaSo</b></td><td class="n">@Gt(d, d.KyNay)</td><td class="n">@Gt(d, d.KyTruoc)</td></tr> }
         </tbody>
@@ -158,7 +163,7 @@ else if (Model is BaoCao04 b4)
     <div class="note"><b><i>Ghi chú:</i></b><br />
         <i>(1) Doanh thu ghi nhận theo học phí (đơn giá khóa học) của các lượt ghi danh có ngày đăng ký trong kỳ, tại lớp học thuộc cơ sở báo cáo.</i><br />
         <i>(2) Chỉ tiêu mã số 200 phải bằng chỉ tiêu mã số 100; mã số 310 = 311 + 312.</i><br />
-        <i>(3) Lượt ghi danh "Chưa thanh toán" là học viên học tiếp đã giữ chỗ, chưa nộp học phí; ghi danh khi chuyển đổi lead luôn đã thanh toán toàn bộ học phí.</i></div>
+        <i>(3) Mọi lượt ghi danh đều đã thanh toán toàn bộ học phí; chuyển lớp cùng khóa không phát sinh lượt ghi danh mới.</i></div>
 }
 else if (Model is BaoCao05 b5)
 {

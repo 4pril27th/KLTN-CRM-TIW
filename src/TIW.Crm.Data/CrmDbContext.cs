@@ -117,6 +117,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
                 t.HasCheckConstraint("CK_ChiTietLead_MucTieu", "[MucTieuBandDiem] BETWEEN 0 AND 9");
                 t.HasCheckConstraint("CK_ChiTietLead_DoiTuong", "[DoiTuong] IN (N'Học sinh', N'Sinh viên', N'Người đi làm')");
                 t.HasCheckConstraint("CK_ChiTietLead_Tuoi", "[Tuoi] >= 0");
+                t.HasCheckConstraint("CK_ChiTietLead_LienLac", "[SoNgayTuLanLienLacDuocGanNhat] >= 0 AND [SoLanKhongNgheMayLienTiep] >= 0");
             });
             e.HasKey(x => x.MaLead);
             Ma(e.Property(x => x.MaLead));
@@ -126,6 +127,9 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             e.Property(x => x.MucTieuBandDiem).HasPrecision(2, 1);
             e.Property(x => x.DoiTuong).HasMaxLength(30).IsRequired();
             e.Property(x => x.SoLanTuongTac).HasDefaultValue(0);
+            e.Property(x => x.KhachHangQuayLai).HasDefaultValue(false);
+            e.Property(x => x.SoNgayTuLanLienLacDuocGanNhat).HasDefaultValue(0);
+            e.Property(x => x.SoLanKhongNgheMayLienTiep).HasDefaultValue(0);
             e.Property(x => x.NgayCapNhat).HasColumnType("datetime").HasDefaultValueSql("GETDATE()");
         });
 
@@ -186,11 +190,11 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
         b.Entity<GhiDanh>(e =>
         {
             e.ToTable("GhiDanh", t => t.HasCheckConstraint("CK_GhiDanh_TrangThaiThanhToan",
-                "[TrangThaiThanhToan] IN (N'Chưa thanh toán', N'Đã thanh toán')"));
+                "[TrangThaiThanhToan] IN (N'Đã thanh toán')"));   // chỉ ghi danh khi đã thanh toán toàn bộ học phí
             e.HasKey(x => x.MaGhiDanh);
             Ma(e.Property(x => x.MaGhiDanh));
             e.Property(x => x.NgayDangKy).HasColumnType("date");
-            e.Property(x => x.TrangThaiThanhToan).HasMaxLength(20).IsRequired();
+            e.Property(x => x.TrangThaiThanhToan).HasMaxLength(20).IsRequired().HasDefaultValue("Đã thanh toán");
             Ma(e.Property(x => x.MaHocVien));
             Ma(e.Property(x => x.MaLopHoc));
             e.HasIndex(x => new { x.MaHocVien, x.MaLopHoc }).IsUnique();   // một học viên ghi danh một lớp một lần

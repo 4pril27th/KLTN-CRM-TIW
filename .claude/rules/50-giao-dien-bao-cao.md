@@ -18,7 +18,7 @@
   - lựa chọn "Người liên hệ là phụ huynh";
   - họ tên và ngày sinh học viên;
   - nguồn, kênh, đối tượng, band hiện tại, band mục tiêu, thời hạn thi;
-  - ô "Khách hàng đăng ký lại" bị khóa, tự tick khi họ tên + SĐT trùng khách hàng/lead cũ (kèm dòng mô tả khách hàng trùng);
+  - ô "Khách hàng quay lại" bị khóa, tự tick khi họ tên + SĐT trùng khách hàng/lead cũ (kèm dòng mô tả khách hàng trùng); chỉ trùng SĐT (khác họ tên) thì hiện cảnh báo trùng số điện thoại dưới ô SĐT;
   - mục "Khóa học và lớp học dự kiến": khóa học bắt buộc; ô lớp chỉ hiện lớp của khóa đã chọn, mỗi lớp ghi "(sĩ số x/y)", lớp kín chỗ bị khóa;
   - cảnh báo khi học viên dưới 18 tuổi;
   - lỗi hiển thị **tại từng trường**, dữ liệu đã nhập ở các trường khác được giữ nguyên.
@@ -35,7 +35,10 @@
   - chỉ số hoạt động trong tháng;
   - khung "Cần tri ân sắp tới" ưu tiên ngày gần nhất; nút "Ghi nhận" mở form với khách hàng đã chọn sẵn.
 - Tổng quan quản lý có chỉ số kinh doanh (doanh thu, số khóa học bán được) theo tháng.
-- **Chuyển đổi lead** (3.26): mục "Thanh toán học phí" (học phí khóa học, tình trạng thanh toán bắt buộc); nút "Xác nhận thanh toán và chuyển đổi".
+- **Chuyển đổi lead** (3.26): mục "Thanh toán học phí" (học phí khóa học, ô tick bắt buộc "Đã thanh toán toàn bộ học phí"); nút "Xác nhận thanh toán và chuyển đổi".
+- **Chi tiết học viên** (CSKH): học viên đang học / bảo lưu có form "Chuyển lớp cùng khóa"; học viên đã hoàn thành có form "Ghi danh lớp mới" (chọn khóa học rồi lớp, ô tick "Đã thanh toán", hiện học phí).
+- **Ghi danh** (CSKH): nút "Ghi danh mới" mở hộp thoại gõ tên học viên có gợi ý (tên · mã học viên · SĐT · trạng thái, lớp), chọn khóa học rồi lớp, ô tick "Đã thanh toán". Danh sách chỉ hiện nhãn thanh toán, không còn bộ lọc hay ô đổi tình trạng thanh toán.
+- **Chương trình tri ân** (CSKH): mục riêng trên thanh điều hướng, danh mục chỉ để xem (không có nút sửa, form thêm).
 - **Tổng quan CSKH**: yêu cầu hỗ trợ của chính nhân viên đó và khung "Học viên mới ghi danh" (band, lớp, thanh toán). Danh sách học viên có thẻ "Học viên mới (7 ngày)" và cột band hiện tại.
 - **Thông báo**: chuông trên thanh trên cùng hiện số chưa đọc, danh sách thông báo mới nhất, "Đánh dấu đã đọc", "Xem tất cả" (`/ThongBao`), phần "Việc cần làm".
 - **Điều chuyển** (QLCS, 3.28): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu.
@@ -68,7 +71,7 @@
   - phần đầu: đơn vị, địa chỉ, "Mẫu số BC-0x – CRM", tiêu đề, kỳ, đơn vị tính;
   - phần ký tên: Người lập biểu, Trưởng bộ phận tuyển sinh (BC_04, BC_05: Kế toán trưởng; BC_06: Trưởng bộ phận CSKH), Ban giám đốc;
   - ghi chú;
-  - nút In / Lưu PDF.
+  - nút **Tải PDF** (`data-tai-pdf`, dựng PDF ngay trong trình duyệt bằng `wwwroot/lib/html2pdf`, tải về mục Tải xuống của trình duyệt với tên `BC-0x_<cơ sở>_<dd-MM-yyyy>_<dd-MM-yyyy>.pdf`; BC_05 khổ ngang) và nút **In** (`data-in-trang`).
 - **Kỳ chưa phát sinh dữ liệu** (UAT_30): hiển thị thông báo "Không có dữ liệu trong khoảng thời gian đã chọn". Không báo lỗi và không hiển thị bảng số liệu toàn số 0.
 
 ### BC_01 — Tình hình tiếp nhận và chuyển đổi lead
@@ -99,8 +102,8 @@
 
 ### BC_04 — Doanh thu (bổ sung)
 - Doanh thu = học phí (`KhoaHoc.DonGia`) của các lượt ghi danh có ngày đăng ký trong kỳ, tại lớp thuộc cơ sở báo cáo. Cột kỳ này / kỳ trước.
-- I. Theo khóa học 110, 120… → **100**. II. Theo tình trạng thanh toán 210 (Đã thanh toán), 220 (Một phần), 230 (Chưa thanh toán) → **200 = 100**.
-- III. 310 lượt ghi danh = 311 (học viên mới ghi danh lần đầu) + 312 (học tiếp, chuyển lớp); 320 doanh thu bình quân = 100 / 310; 330 tỷ lệ đã thanh toán đủ = 210 / 100.
+- I. Theo khóa học 110, 120… → **100**. II. Theo loại ghi danh 210 (học viên mới ghi danh lần đầu - chuyển đổi lead), 220 (học viên cũ học tiếp khóa mới) → **200 = 100** (mọi lượt ghi danh đều đã thanh toán toàn bộ).
+- III. 310 lượt ghi danh = 311 (học viên mới ghi danh lần đầu) + 312 (học viên cũ học tiếp khóa mới); 320 doanh thu bình quân = 100 / 310. Chuyển lớp cùng khóa không tạo lượt ghi danh mới nên không được tính lại.
 
 ### BC_05 — Kết quả kinh doanh theo cơ sở (bổ sung, chỉ BGD)
 - Mỗi cơ sở kinh doanh một dòng (không tính văn phòng trung tâm): lead tiếp nhận, đã chuyển đổi, tỷ lệ, lượt ghi danh, doanh thu kỳ này / kỳ trước, tăng giảm %, tỷ trọng doanh thu, học viên đang học.

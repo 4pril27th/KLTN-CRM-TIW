@@ -57,11 +57,13 @@ xl = pd.read_excel(ROOT / "ml-service" / "data" / "Du_lieu_mo_phong_lead_TIW.xls
 lx, cx, hx = xl["Lead"], xl["ChiTietLead"], xl["LichSuChamSoc"]
 for d in (lx, cx, hx):
     d["MaLead"] = d["MaLead"].map(lambda i: f"LD{int(i):05d}")
+cx["KhachHangQuayLai"] = (cx["KhachHangQuayLai"] == "Có").astype(int)      # file lưu Có/Không, CSDL lưu bit
 
 ld = sql("SELECT MaLead, CONVERT(varchar(19), NgayTao, 126) NgayTao, CONVERT(varchar(10), NgaySinhHocVien, 23) NgaySinh, "
          "CONVERT(varchar(10), ThoiHanThi, 23) ThoiHanThi, TrangThai, MaNguoiDung, MaCoSo, MaKhachHang, DiemDuDoan FROM Lead")
 ct = sql("SELECT MaLead, NguonLead, KenhTiepCan, CAST(DaTungLaKhachHang AS int) DaTungLaKhachHang, CAST(DaLamTestDauVao AS int) DaLamTestDauVao, "
          "BandDiemHienTai, MucTieuBandDiem, DoiTuong, Tuoi, SoNgayDenHanThi, SoLanTuongTac, SoNgayTuLanTuongTacGanNhat, SoNgayTuKhiTaoLead, "
+         "CAST(KhachHangQuayLai AS int) KhachHangQuayLai, SoNgayTuLanLienLacDuocGanNhat, SoLanKhongNgheMayLienTiep, "
          "CONVERT(varchar(19), NgayCapNhat, 126) NgayCapNhat FROM ChiTietLead")
 ls = sql("SELECT MaLead, CONVERT(varchar(19), NgayTuongTac, 126) NgayTuongTac, HinhThuc, NoiDung, KetQua FROM LichSuChamSoc")
 print(f"CSDL: {len(ld)} lead, {len(ls)} lần tương tác | Excel: {len(lx)} lead, {len(hx)} lần tương tác\n")
@@ -82,7 +84,8 @@ print("2. Lead đã có kết quả trong file: giữ nguyên trạng thái và 
 dong = m[m.TrangThaiPipeline.isin(["Đã chuyển đổi", "Rời bỏ"])]
 kiem((dong.TrangThaiPipeline == dong.TrangThai).all(), f"{len(dong)} lead giữ nguyên trạng thái")
 FEAT = ["NguonLead", "KenhTiepCan", "DaTungLaKhachHang", "DaLamTestDauVao", "BandDiemHienTai", "MucTieuBandDiem", "DoiTuong",
-        "Tuoi", "SoNgayDenHanThi", "SoLanTuongTac", "SoNgayTuLanTuongTacGanNhat", "SoNgayTuKhiTaoLead"]
+        "Tuoi", "SoNgayDenHanThi", "SoLanTuongTac", "SoNgayTuLanTuongTacGanNhat", "SoNgayTuKhiTaoLead",
+        "KhachHangQuayLai", "SoNgayTuLanLienLacDuocGanNhat", "SoLanKhongNgheMayLienTiep"]
 cm = cx.merge(ct, on="MaLead", suffixes=("_x", ""))
 cm_dong = cm[cm.MaLead.isin(dong.MaLead)]
 
@@ -96,7 +99,7 @@ def bang(a, b):
 
 
 sai = [f for f in FEAT if not bang(cm_dong[f + "_x"], cm_dong[f]).all()]
-kiem(not sai, f"12 đặc trưng ChiTietLead của {len(cm_dong)} lead trùng khớp" + (f" (lệch: {sai})" if sai else ""))
+kiem(not sai, f"{len(FEAT)} đặc trưng ChiTietLead của {len(cm_dong)} lead trùng khớp" + (f" (lệch: {sai})" if sai else ""))
 kiem((d(cm_dong.NgayCapNhat_x, "%Y-%m-%dT%H:%M:%S").values == cm_dong.NgayCapNhat.values).all(), "thời điểm chốt (NgayCapNhat) giữ nguyên")
 
 print("3. Lead đang xử lý trong file: hồ sơ nhu cầu học giữ nguyên")
@@ -116,7 +119,7 @@ print("5. Điểm dự đoán = mô hình đã huấn luyện")
 model = joblib.load(ROOT / "ml-service" / "models" / "mo_hinh_chuyen_doi.joblib")
 cfg = json.loads((ROOT / "ml-service" / "models" / "cau_hinh_mo_hinh.json").read_text(encoding="utf-8"))
 x = ct[["MaLead"] + cfg["dac_trung_dau_vao_api"]].copy()
-for c in ("DaTungLaKhachHang", "DaLamTestDauVao"):
+for c in ("DaTungLaKhachHang", "DaLamTestDauVao", "KhachHangQuayLai"):
     x[c] = x[c].astype(int)
 x["KenhTiepCan"] = x["KenhTiepCan"].replace("", np.nan)
 p = model.predict_proba(chuan_bi_dac_trung(x)[cfg["dac_trung_dua_vao_mo_hinh"]])[:, 1]

@@ -8,13 +8,15 @@ using TIW.Crm.Data.Entities;
 
 namespace TIW.Crm.Business.Prediction;
 
-/// <summary>Bản ghi đặc trưng gửi sang dịch vụ dự đoán (12 đặc trưng gốc - Bảng 3.45).</summary>
+/// <summary>Bản ghi đặc trưng gửi sang dịch vụ dự đoán (15 đặc trưng gốc - Bảng 3.45).</summary>
 public sealed class LeadFeatureDto
 {
     public string MaLead { get; set; } = "";
     public string NguonLead { get; set; } = "";
     public string? KenhTiepCan { get; set; }
     public int DaTungLaKhachHang { get; set; }
+    /// <summary>"Có" / "Không" (mã hóa thứ bậc OrdinalEncoder ở dịch vụ dự đoán).</summary>
+    public string KhachHangQuayLai { get; set; } = "Không";
     public double? BandDiemHienTai { get; set; }
     public double? MucTieuBandDiem { get; set; }
     public int DaLamTestDauVao { get; set; }
@@ -23,6 +25,8 @@ public sealed class LeadFeatureDto
     public double? SoNgayDenHanThi { get; set; }
     public int SoLanTuongTac { get; set; }
     public double? SoNgayTuLanTuongTacGanNhat { get; set; }
+    public int SoNgayTuLanLienLacDuocGanNhat { get; set; }
+    public int SoLanKhongNgheMayLienTiep { get; set; }
     public int SoNgayTuKhiTaoLead { get; set; }
 
     public static LeadFeatureDto Tu(ChiTietLead c, string? ma = null) => new()
@@ -31,6 +35,7 @@ public sealed class LeadFeatureDto
         NguonLead = c.NguonLead,
         KenhTiepCan = c.KenhTiepCan,
         DaTungLaKhachHang = c.DaTungLaKhachHang ? 1 : 0,
+        KhachHangQuayLai = c.KhachHangQuayLai ? "Có" : "Không",
         BandDiemHienTai = (double?)c.BandDiemHienTai,
         MucTieuBandDiem = (double?)c.MucTieuBandDiem,
         DaLamTestDauVao = c.DaLamTestDauVao ? 1 : 0,
@@ -39,6 +44,8 @@ public sealed class LeadFeatureDto
         SoNgayDenHanThi = c.SoNgayDenHanThi,
         SoLanTuongTac = c.SoLanTuongTac,
         SoNgayTuLanTuongTacGanNhat = c.SoNgayTuLanTuongTacGanNhat,
+        SoNgayTuLanLienLacDuocGanNhat = c.SoNgayTuLanLienLacDuocGanNhat,
+        SoLanKhongNgheMayLienTiep = c.SoLanKhongNgheMayLienTiep,
         SoNgayTuKhiTaoLead = c.SoNgayTuKhiTaoLead,
     };
 }
@@ -46,9 +53,11 @@ public sealed class LeadFeatureDto
 public sealed record KetQuaDuDoan(string MaLead, double XacSuatChuyenDoi, bool UuTien);
 public sealed record PhanHoiDuDoan(string PhienBanModel, double NguongPhanLoai, List<KetQuaDuDoan> KetQua);
 public sealed record DongGopDacTrung([property: JsonPropertyName("dac_trung")] string DacTrung, [property: JsonPropertyName("ten")] string Ten, [property: JsonPropertyName("dong_gop")] double DongGop);
-/// <summary>Đóng góp từng đặc trưng vào điểm của một lead. DonVi: "điểm %" (Decision Tree / Random Forest, theo đường đi trên cây) hoặc "log-odds" (Logistic Regression).</summary>
+/// <summary>Đóng góp từng đặc trưng vào điểm của một lead, DonVi "điểm %": theo hệ số (Logistic Regression, so với lead trung bình của tập huấn luyện)
+/// hoặc theo đường đi trên cây (Decision Tree / Random Forest). PhuongPhap: "he_so_tuyen_tinh" / "duong_di_cay".</summary>
 public sealed record GiaiThichDuDoan([property: JsonPropertyName("ho_tro")] bool HoTro, [property: JsonPropertyName("dong_gop")] List<DongGopDacTrung> DongGop,
-    [property: JsonPropertyName("don_vi")] string? DonVi = null, [property: JsonPropertyName("goc")] double? Goc = null);
+    [property: JsonPropertyName("don_vi")] string? DonVi = null, [property: JsonPropertyName("goc")] double? Goc = null,
+    [property: JsonPropertyName("phuong_phap")] string? PhuongPhap = null);
 public sealed record MucQuanTrong([property: JsonPropertyName("dac_trung")] string DacTrung, [property: JsonPropertyName("ten")] string Ten, [property: JsonPropertyName("gia_tri")] double GiaTri);
 
 public sealed class ThongTinMoHinh

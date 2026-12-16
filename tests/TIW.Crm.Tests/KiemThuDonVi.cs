@@ -59,13 +59,59 @@ public class KiemThuDonVi
         // Lead 1: tạo 01/01/2026 09:02, hạn thi 07/10/2026, không có ngày sinh; 2 tương tác ngày 01/01; quan sát 06/01/2026 18:00
         var lead = new Lead { MaLead = "LD00001", NgayTao = new DateTime(2026, 1, 1, 9, 2, 0), ThoiHanThi = new DateTime(2026, 10, 7) };
         var ct = new ChiTietLead();
-        LeadFeatureCalculator.TinhLai(ct, lead, [new DateTime(2026, 1, 1, 9, 50, 0), new DateTime(2026, 1, 1, 16, 22, 0)], new DateTime(2026, 1, 6, 18, 0, 0));
+        LeadFeatureCalculator.TinhLai(ct, lead, [(new DateTime(2026, 1, 1, 9, 50, 0), "Quan tâm, cần tư vấn thêm"), (new DateTime(2026, 1, 1, 16, 22, 0), "Đã gửi thông tin khóa học")],
+            new DateTime(2026, 1, 6, 18, 0, 0));
         Assert.Null(ct.Tuoi);
         Assert.Equal(279, ct.SoNgayDenHanThi);
         Assert.Equal(2, ct.SoLanTuongTac);
         Assert.Equal(5, ct.SoNgayTuLanTuongTacGanNhat);
         Assert.Equal(5, ct.SoNgayTuKhiTaoLead);
+        Assert.Equal(5, ct.SoNgayTuLanLienLacDuocGanNhat);
+        Assert.Equal(0, ct.SoLanKhongNgheMayLienTiep);
         Assert.False(ct.DaTungLaKhachHang);
+        Assert.False(ct.KhachHangQuayLai);
+    }
+
+    // Lead 90 trong file dữ liệu: tạo 08/01/2026, liên lạc được 2 lần ngày 08/01, không nghe máy 11/01 và 16/01, chốt "Lịch học không phù hợp" 18/01
+    private static readonly (DateTime, string?)[] TuongTacLead90 =
+    [
+        (new DateTime(2026, 1, 8, 14, 28, 0), "Đã gửi thông tin khóa học"), (new DateTime(2026, 1, 8, 14, 50, 0), "Đã làm test đầu vào"),
+        (new DateTime(2026, 1, 11, 16, 13, 0), "Không nghe máy"), (new DateTime(2026, 1, 16, 13, 38, 0), "Không nghe máy"),
+        (new DateTime(2026, 1, 18, 11, 19, 0), "Lịch học không phù hợp"),
+    ];
+
+    [Fact(DisplayName = "Đặc trưng liên lạc khớp dữ liệu huấn luyện: bỏ lần tương tác chốt, đếm số lần không nghe máy liên tiếp")]
+    public void DacTrungLienLac_KhopDuLieu()
+    {
+        var lead = new Lead { NgayTao = new DateTime(2026, 1, 8, 13, 39, 0) };
+        var ct = new ChiTietLead();
+        LeadFeatureCalculator.TinhLai(ct, lead, TuongTacLead90, new DateTime(2026, 1, 18, 18, 0, 0), chotKetQua: true);
+        Assert.Equal(10, ct.SoNgayTuLanLienLacDuocGanNhat);   // khớp ChiTietLead của lead 90
+        Assert.Equal(2, ct.SoLanKhongNgheMayLienTiep);
+        Assert.Equal(5, ct.SoLanTuongTac);                    // cột cảnh báo vẫn tính mọi lần tương tác
+        Assert.Equal(0, ct.SoNgayTuLanTuongTacGanNhat);
+        // lead đang xử lý (chưa có lần chốt): gọi không nghe máy không làm mới "lần liên lạc được gần nhất"
+        var dangXuLy = new ChiTietLead();
+        LeadFeatureCalculator.TinhLai(dangXuLy, lead, TuongTacLead90, new DateTime(2026, 1, 17, 6, 0, 0));
+        Assert.Equal(1, dangXuLy.SoNgayTuLanTuongTacGanNhat);
+        Assert.Equal(9, dangXuLy.SoNgayTuLanLienLacDuocGanNhat);
+        Assert.Equal(2, dangXuLy.SoLanKhongNgheMayLienTiep);
+    }
+
+    [Fact(DisplayName = "Đặc trưng liên lạc: liên lạc được thì đặt lại số lần không nghe máy; chưa liên lạc được lần nào thì tính từ ngày tạo")]
+    public void DacTrungLienLac_DatLai()
+    {
+        var lead = new Lead { NgayTao = new DateTime(2026, 1, 8, 13, 39, 0) };
+        var ct = new ChiTietLead();
+        LeadFeatureCalculator.TinhLai(ct, lead, [.. TuongTacLead90.Take(4), (new DateTime(2026, 1, 17, 9, 0, 0), "Quan tâm, cần tư vấn thêm")], new DateTime(2026, 1, 17, 18, 0, 0));
+        Assert.Equal(0, ct.SoNgayTuLanLienLacDuocGanNhat);
+        Assert.Equal(0, ct.SoLanKhongNgheMayLienTiep);
+        var chuaLienLac = new ChiTietLead();
+        LeadFeatureCalculator.TinhLai(chuaLienLac, lead, [(new DateTime(2026, 1, 9, 9, 0, 0), "Không nghe máy"), (new DateTime(2026, 1, 10, 9, 0, 0), "Không liên lạc được")],
+            new DateTime(2026, 1, 12, 6, 0, 0));
+        Assert.Equal(4, chuaLienLac.SoNgayTuLanLienLacDuocGanNhat);
+        Assert.Equal(2, chuaLienLac.SoLanKhongNgheMayLienTiep);
+        Assert.Equal(2, chuaLienLac.SoNgayTuLanTuongTacGanNhat);
     }
 
     [Fact(DisplayName = "Chỉ đếm tương tác không muộn hơn thời điểm quan sát; khách cũ -> DaTungLaKhachHang = 1")]
@@ -73,10 +119,11 @@ public class KiemThuDonVi
     {
         var lead = new Lead { NgayTao = new DateTime(2026, 3, 1), MaKhachHang = "KH00013", NgaySinhHocVien = new DateTime(2008, 3, 10) };
         var ct = new ChiTietLead();
-        LeadFeatureCalculator.TinhLai(ct, lead, [new DateTime(2026, 3, 2), new DateTime(2026, 3, 20)], new DateTime(2026, 3, 10, 6, 0, 0));
+        LeadFeatureCalculator.TinhLai(ct, lead, [(new DateTime(2026, 3, 2), "Cần gọi lại"), (new DateTime(2026, 3, 20), "Không nghe máy")], new DateTime(2026, 3, 10, 6, 0, 0));
         Assert.Equal(1, ct.SoLanTuongTac);
         Assert.Equal(8, ct.SoNgayTuLanTuongTacGanNhat);
         Assert.True(ct.DaTungLaKhachHang);
+        Assert.True(ct.KhachHangQuayLai);   // khách hàng cũ luôn là khách hàng quay lại
         Assert.Equal(17, ct.Tuoi);   // floor(6574 ngày / 365,25) = 17 (cách tính của notebook)
     }
 
@@ -99,10 +146,10 @@ public class KiemThuDonVi
     public void HangThanhVien(int soKhoa, string hang) => Assert.Equal(hang, KhachHangRules.HangThanhVien(soKhoa, new NghiepVuOptions()));
 
     // ---------------- UT_03: chuyển trạng thái lead -> sinh HocVien + KhachHang ----------------
-    private static ChuyenDoiInput ChuyenDoi20Tuoi(string? thanhToan = TrangThaiThanhToan.DaThanhToan, string lop = "LH9001") => new()
+    private static ChuyenDoiInput ChuyenDoi20Tuoi(bool daThanhToan = true, string lop = "LH9001") => new()
     {
         MaKhoaHoc = "KHOA03", MaLopHoc = lop, HoTenHocVien = "Trần Văn An", GioiTinhHocVien = "Nam", NgaySinhHocVien = new DateTime(2006, 5, 1),
-        SdtKhachHang = "0912345678", CccdKhachHang = "001206012345", TrangThaiThanhToan = thanhToan,
+        SdtKhachHang = "0912345678", CccdKhachHang = "001206012345", DaThanhToan = daThanhToan,
     };
 
     [Fact(DisplayName = "UT_03 Chuyển đổi lead học viên 20 tuổi đã thanh toán: tạo KhachHang 'Bản thân' + HocVien + GhiDanh, lead Đã chuyển đổi, báo CSKH")]
@@ -134,27 +181,19 @@ public class KiemThuDonVi
         Assert.Equal(new[] { "ND007", "ND008" }, nhan);
     }
 
-    [Fact(DisplayName = "UT_04 Chuyển đổi: chưa thanh toán học phí thì không chuyển đổi được, không phát sinh học viên")]
+    [Fact(DisplayName = "UT_04 Chuyển đổi: chưa tick \"Đã thanh toán\" thì không chuyển đổi được, báo lỗi tại ô thanh toán, không phát sinh học viên")]
     public async Task ChuyenDoi_ChuaThanhToan_BiTuChoi()
     {
         using var mt = new MoiTruong();
         mt.TaoLead("LD90011", TrangThaiLead.DangTuVan, new DateTime(2006, 5, 1));
-        foreach (var tt in new[] { TrangThaiThanhToan.ChuaThanhToan, null })
-        {
-            var ex = await Assert.ThrowsAsync<NghiepVuException>(() => mt.Conversion.ChuyenDoiAsync(mt.TuVan, "LD90011", ChuyenDoi20Tuoi(tt)));
-            Assert.Equal(nameof(ChuyenDoiInput.TrangThaiThanhToan), ex.Truong);
-            mt.Db.ChangeTracker.Clear();
-        }
+        var ex = await Assert.ThrowsAsync<NghiepVuException>(() => mt.Conversion.ChuyenDoiAsync(mt.TuVan, "LD90011", ChuyenDoi20Tuoi(daThanhToan: false)));
+        Assert.Equal(nameof(ChuyenDoiInput.DaThanhToan), ex.Truong);
+        mt.Db.ChangeTracker.Clear();
         Assert.False(await mt.Db.HocViens.AnyAsync());
         Assert.False(await mt.Db.GhiDanhs.AnyAsync());
         Assert.Equal(TrangThaiLead.DangTuVan, (await mt.Db.Leads.SingleAsync(l => l.MaLead == "LD90011")).TrangThai);
-        // không còn hình thức thanh toán một phần: giá trị cũ bị từ chối như trạng thái không hợp lệ
-        var loi = await Assert.ThrowsAsync<NghiepVuException>(() => mt.Conversion.ChuyenDoiAsync(mt.TuVan, "LD90011", ChuyenDoi20Tuoi("Thanh toán một phần")));
-        Assert.Equal(nameof(ChuyenDoiInput.TrangThaiThanhToan), loi.Truong);
-        mt.Db.ChangeTracker.Clear();
-        Assert.False(await mt.Db.GhiDanhs.AnyAsync());
         // đã thanh toán toàn bộ học phí thì được chuyển đổi
-        var kq = await mt.Conversion.ChuyenDoiAsync(mt.TuVan, "LD90011", ChuyenDoi20Tuoi(TrangThaiThanhToan.DaThanhToan));
+        var kq = await mt.Conversion.ChuyenDoiAsync(mt.TuVan, "LD90011", ChuyenDoi20Tuoi(daThanhToan: true));
         Assert.Equal(TrangThaiThanhToan.DaThanhToan, (await mt.Db.GhiDanhs.SingleAsync()).TrangThaiThanhToan);
         Assert.Equal(TrangThaiThanhToan.DaThanhToan, kq.TrangThaiThanhToan);
     }
@@ -177,7 +216,7 @@ public class KiemThuDonVi
         var input = new ChuyenDoiInput
         {
             MaKhoaHoc = "KHOA03", MaLopHoc = "LH9001", HoTenHocVien = "Lê Bảo Châu", GioiTinhHocVien = "Nữ", NgaySinhHocVien = new DateTime(2011, 5, 1),
-            SdtKhachHang = "0987654321", CccdKhachHang = "001185012345", TrangThaiThanhToan = TrangThaiThanhToan.DaThanhToan,
+            SdtKhachHang = "0987654321", CccdKhachHang = "001185012345", DaThanhToan = true,
         };
         var ex = await Assert.ThrowsAsync<NghiepVuException>(() => mt.Conversion.ChuyenDoiAsync(mt.TuVan, "LD90002", input));
         Assert.Contains("người giám hộ", ex.Message);
@@ -289,8 +328,15 @@ public class KiemThuDonVi
         var co = await mt.Leads.KiemTraDangKyLaiAsync("  " + cu.HoTen + " ", cu.SDT);
         Assert.True(co.La);
         Assert.Contains("LD90021", co.MoTa);
-        Assert.False((await mt.Leads.KiemTraDangKyLaiAsync("Người khác", cu.SDT)).La);
-        Assert.False((await mt.Leads.KiemTraDangKyLaiAsync(cu.HoTen, "0999999999")).La);
+        Assert.Null(co.CanhBao);
+        // chỉ trùng SĐT (khác họ tên): không tính là khách hàng quay lại nhưng có cảnh báo trùng
+        var chiSdt = await mt.Leads.KiemTraDangKyLaiAsync("Người khác", cu.SDT);
+        Assert.False(chiSdt.La);
+        Assert.Contains("Cảnh báo trùng số điện thoại", chiSdt.CanhBao);
+        Assert.Contains("LD90021", chiSdt.CanhBao);
+        var khongTrung = await mt.Leads.KiemTraDangKyLaiAsync(cu.HoTen, "0999999999");
+        Assert.False(khongTrung.La);
+        Assert.Null(khongTrung.CanhBao);
         // tạo lead mới cùng SĐT với lead đã kết thúc: được phép (chống trùng chỉ áp dụng lead đang xử lý)
         var (moi, _) = await mt.Leads.TaoAsync(mt.TuVan, new LeadInput
         {
@@ -299,6 +345,93 @@ public class KiemThuDonVi
         });
         Assert.Null(moi.MaKhachHang);
         Assert.Equal("LH9001", moi.MaLopHoc);
+        Assert.True((await mt.Db.ChiTietLeads.SingleAsync(c => c.MaLead == moi.MaLead)).KhachHangQuayLai);   // đặc trưng KhachHangQuayLai = Có
+        // lead chỉ trùng SĐT với lead cũ (khác họ tên) thì KhachHangQuayLai = Không
+        var cu2 = mt.TaoLead("LD90022", TrangThaiLead.RoiBo, null);
+        var (moi2, _) = await mt.Leads.TaoAsync(mt.TuVan, new LeadInput
+        {
+            HoTen = "Một người khác", SDT = cu2.SDT, NguonLead = "Fanpage", DoiTuong = "Học sinh", MaKhoaHoc = "KHOA03", MaLopHoc = "LH9001",
+        });
+        Assert.False((await mt.Db.ChiTietLeads.SingleAsync(c => c.MaLead == moi2.MaLead)).KhachHangQuayLai);
+    }
+
+    // ---------------- UC_12: ghi danh lớp mới (bắt buộc đã thanh toán), chuyển lớp cùng khóa, gợi ý học viên theo tên ----------------
+    /// <summary>Học viên HV90101 đang học lớp LH9001 (KHOA03); thêm lớp LH9003 cùng khóa còn chỗ và lớp LH9004 của khóa KHOA04.</summary>
+    private static void NapHocVienDangHoc(MoiTruong mt, string trangThai = "Đang học")
+    {
+        mt.Db.KhoaHocs.Add(new KhoaHoc { MaKhoaHoc = "KHOA04", TenKhoaHoc = "IELTS Advanced", DonGia = 10900000 });
+        mt.Db.LopHocs.AddRange(
+            new LopHoc { MaLopHoc = "LH9003", MaKhoaHoc = "KHOA03", MaCoSo = "CS01", NgayBatDau = MoiTruong.Now.Date.AddDays(20), NgayKetThucDuKien = MoiTruong.Now.Date.AddDays(104), SiSoToiDa = 20, CaHoc = "19:30-21:30", NgayTrongTuan = "T3-T5" },
+            new LopHoc { MaLopHoc = "LH9004", MaKhoaHoc = "KHOA04", MaCoSo = "CS01", NgayBatDau = MoiTruong.Now.Date.AddDays(15), NgayKetThucDuKien = MoiTruong.Now.Date.AddDays(99), SiSoToiDa = 20, CaHoc = "18:00-20:00", NgayTrongTuan = "T2-T4" });
+        mt.Db.KhachHangs.Add(new KhachHang
+        {
+            MaKhachHang = "KH90101", HoTen = "Ngô Thị Lan", GioiTinh = "Nữ", SDT = "0933000101", CCCD = "001190090101", QuanHeVoiHocVien = "Mẹ",
+            NgayDangKyLanDau = new DateTime(2026, 9, 1), SoKhoaHocDaDK = 1, HangThanhVien = "Thường",
+        });
+        mt.Db.HocViens.Add(new HocVien
+        {
+            MaHocVien = "HV90101", HoTen = "Ngô Minh Quân", GioiTinh = "Nam", NgaySinh = new DateTime(2010, 4, 2), MaKhachHang = "KH90101", MaCoSo = "CS01",
+            MaLopHoc = "LH9001", SoKhoaDaHoc = 1, TrangThai = trangThai,
+        });
+        mt.Db.GhiDanhs.Add(new GhiDanh { MaGhiDanh = "GD90101", MaHocVien = "HV90101", MaLopHoc = "LH9001", NgayDangKy = new DateTime(2026, 9, 1), TrangThaiThanhToan = TrangThaiThanhToan.DaThanhToan });
+        mt.Db.LopHocs.Find("LH9001")!.SiSo = 1;
+        mt.Db.SaveChanges();
+        mt.Db.ChangeTracker.Clear();
+    }
+
+    [Fact(DisplayName = "UC_12 Chuyển lớp cùng khóa: lượt ghi danh chuyển sang lớp mới, sĩ số lớp cũ giảm, lớp mới tăng, không phát sinh doanh thu mới")]
+    public async Task ChuyenLop_CungKhoa()
+    {
+        using var mt = new MoiTruong();
+        NapHocVienDangHoc(mt);
+        await mt.DaoTao.ChuyenLopAsync(mt.Cskh, "HV90101", "LH9003");
+        mt.Db.ChangeTracker.Clear();
+        var gd = await mt.Db.GhiDanhs.SingleAsync();
+        Assert.Equal("LH9003", gd.MaLopHoc);
+        Assert.Equal(new DateTime(2026, 9, 1), gd.NgayDangKy);                   // giữ ngày đăng ký, học phí đã thu
+        Assert.Equal(0, (await mt.Db.LopHocs.FindAsync("LH9001"))!.SiSo);
+        Assert.Equal(1, (await mt.Db.LopHocs.FindAsync("LH9003"))!.SiSo);
+        var hv = await mt.Db.HocViens.Include(h => h.KhachHang).SingleAsync();
+        Assert.Equal("LH9003", hv.MaLopHoc);
+        Assert.Equal(1, hv.SoKhoaDaHoc);
+        Assert.Equal(1, hv.KhachHang!.SoKhoaHocDaDK);
+        // khác khóa, lớp kín chỗ, người không phải CSKH: bị từ chối
+        var khacKhoa = await Assert.ThrowsAsync<NghiepVuException>(() => mt.DaoTao.ChuyenLopAsync(mt.Cskh, "HV90101", "LH9004"));
+        Assert.Contains("cùng khóa", khacKhoa.Message);
+        mt.Db.ChangeTracker.Clear();
+        var kin = await Assert.ThrowsAsync<NghiepVuException>(() => mt.DaoTao.ChuyenLopAsync(mt.Cskh, "HV90101", "LH9002"));
+        Assert.Contains("LH9001", kin.Message);                                  // gợi ý lớp cùng khóa còn chỗ
+        mt.Db.ChangeTracker.Clear();
+        await Assert.ThrowsAsync<KhongCoQuyenException>(() => mt.DaoTao.ChuyenLopAsync(mt.TuVan, "HV90101", "LH9001"));
+    }
+
+    [Fact(DisplayName = "UC_12 Ghi danh lớp mới cho học viên đã hoàn thành khóa: bắt buộc tick \"Đã thanh toán\"; đang học cùng khóa thì phải chuyển lớp")]
+    public async Task GhiDanh_BatBuocDaThanhToan()
+    {
+        using var mt = new MoiTruong();
+        NapHocVienDangHoc(mt);
+        // đang học KHOA03: ghi danh thêm lớp cùng khóa bị từ chối, hướng dẫn dùng "Chuyển lớp cùng khóa"
+        var cungKhoa = await Assert.ThrowsAsync<NghiepVuException>(() => mt.DaoTao.GhiDanhAsync(mt.Cskh, "HV90101", "LH9003", true));
+        Assert.Contains("Chuyển lớp", cungKhoa.Message);
+        mt.Db.ChangeTracker.Clear();
+        (await mt.Db.HocViens.FindAsync("HV90101"))!.TrangThai = "Đã hoàn thành";
+        await mt.Db.SaveChangesAsync();
+        mt.Db.ChangeTracker.Clear();
+        var chuaTt = await Assert.ThrowsAsync<NghiepVuException>(() => mt.DaoTao.GhiDanhAsync(mt.Cskh, "HV90101", "LH9004", false));
+        Assert.Equal("daThanhToan", chuaTt.Truong);
+        mt.Db.ChangeTracker.Clear();
+        Assert.Equal(1, await mt.Db.GhiDanhs.CountAsync());
+        await mt.DaoTao.GhiDanhAsync(mt.Cskh, "HV90101", "LH9004", true);
+        mt.Db.ChangeTracker.Clear();
+        var moi = await mt.Db.GhiDanhs.SingleAsync(g => g.MaLopHoc == "LH9004");
+        Assert.Equal(TrangThaiThanhToan.DaThanhToan, moi.TrangThaiThanhToan);
+        Assert.Equal(MoiTruong.Now.Date, moi.NgayDangKy);
+        Assert.Equal(1, (await mt.Db.LopHocs.FindAsync("LH9004"))!.SiSo);
+        var hv = await mt.Db.HocViens.Include(h => h.KhachHang).SingleAsync();
+        Assert.Equal(("Đang học", "LH9004", 2, 2), (hv.TrangThai, hv.MaLopHoc, hv.SoKhoaDaHoc, hv.KhachHang!.SoKhoaHocDaDK));
+        // gợi ý học viên theo tên: kèm mã học viên và SĐT liên hệ
+        var goiY = await mt.DaoTao.GoiYHocVienAsync(mt.Cskh, "Minh Quân");
+        Assert.Equal(("HV90101", "0933000101"), (goiY.Single().MaHocVien, goiY.Single().SDT));
     }
 
     [Fact(DisplayName = "UT_05 Tạo lead: bắt buộc khóa học dự kiến; lớp dự kiến phải thuộc khóa học và còn chỗ")]
@@ -405,7 +538,7 @@ public class KiemThuDonVi
     private static ReportService DichVuBaoCao(MoiTruong mt) => new(mt.Db, mt.Clock,
         Microsoft.Extensions.Options.Options.Create(new DuDoanOptions()), Microsoft.Extensions.Options.Options.Create(new NghiepVuOptions()));
 
-    /// <summary>CS01: 1 ghi danh tháng 10 (lần đầu, đã thanh toán), 2 ghi danh tháng 11 (học tiếp chưa thanh toán + học viên mới đã thanh toán);
+    /// <summary>CS01: 1 ghi danh tháng 10 (lần đầu), 2 ghi danh tháng 11 (học viên cũ học tiếp + học viên mới); mọi lượt đều đã thanh toán;
     /// CS02: 1 ghi danh tháng 11. Yêu cầu hỗ trợ, tri ân của khách hàng hai cơ sở.</summary>
     private static void NapDuLieuBaoCao(MoiTruong mt)
     {
@@ -430,7 +563,7 @@ public class KiemThuDonVi
         mt.Db.HocViens.AddRange(Hv("HV90001", "KH90001", "CS01", "LH9001"), Hv("HV90002", "KH90002", "CS01", "LH9001"), Hv("HV90003", "KH90003", "CS02", "LH9101"));
         mt.Db.GhiDanhs.AddRange(
             Gd("GD90001", "HV90001", "LH9001", new(2026, 10, 5), TrangThaiThanhToan.DaThanhToan),
-            Gd("GD90002", "HV90001", "LH9001", new(2026, 11, 2), TrangThaiThanhToan.ChuaThanhToan),
+            Gd("GD90002", "HV90001", "LH9001", new(2026, 11, 2), TrangThaiThanhToan.DaThanhToan),
             Gd("GD90003", "HV90002", "LH9001", new(2026, 11, 3), TrangThaiThanhToan.DaThanhToan),
             Gd("GD90004", "HV90003", "LH9101", new(2026, 11, 4), TrangThaiThanhToan.DaThanhToan));
         mt.Db.HoatDongTriAns.Add(new HoatDongTriAn { MaHoatDong = "HD01", TenHoatDong = "Tặng quà sinh nhật", DieuKienApDung = "Sinh nhật", TrangThai = "Đang áp dụng" });
@@ -445,7 +578,7 @@ public class KiemThuDonVi
 
     private static DongSo Ma(IEnumerable<DongSo> ds, string ma) => ds.Single(d => d.MaSo == ma);
 
-    [Fact(DisplayName = "BC_04 Doanh thu theo khóa học và tình trạng thanh toán: 100 = 200, 310 = 311 + 312, quản lý chỉ thấy cơ sở mình")]
+    [Fact(DisplayName = "BC_04 Doanh thu theo khóa học và theo loại ghi danh: 100 = 200, 310 = 311 + 312, quản lý chỉ thấy cơ sở mình")]
     public async Task BC04_DoanhThu()
     {
         using var mt = new MoiTruong();
@@ -454,11 +587,12 @@ public class KiemThuDonVi
         var b = await bc.BaoCao04Async(mt.QuanLy, Thang11, "CS02");          // quản lý CS01 chọn CS02 vẫn chỉ ra CS01
         Assert.Equal(17_800_000m, Ma(b.TheoKhoaHoc, "100").KyNay);
         Assert.Equal(8_900_000m, Ma(b.TheoKhoaHoc, "100").KyTruoc);
-        Assert.Equal(Ma(b.TheoKhoaHoc, "100").KyNay, Ma(b.TheoThanhToan, "200").KyNay);
-        Assert.Equal(new[] { "210", "220", "200" }, b.TheoThanhToan.Select(d => d.MaSo));   // chỉ còn Đã thanh toán / Chưa thanh toán
-        Assert.Equal(8_900_000m, Ma(b.TheoThanhToan, "210").KyNay);          // đã thanh toán (toàn bộ)
-        Assert.Equal(8_900_000m, Ma(b.TheoThanhToan, "220").KyNay);          // chưa thanh toán
-        Assert.Equal(50m, Ma(b.ChiTieuKhac, "330").KyNay);
+        Assert.Equal(Ma(b.TheoKhoaHoc, "100").KyNay, Ma(b.TheoLoaiGhiDanh, "200").KyNay);
+        Assert.Equal(Ma(b.TheoKhoaHoc, "100").KyTruoc, Ma(b.TheoLoaiGhiDanh, "200").KyTruoc);
+        Assert.Equal(new[] { "210", "220", "200" }, b.TheoLoaiGhiDanh.Select(d => d.MaSo));
+        Assert.Equal(8_900_000m, Ma(b.TheoLoaiGhiDanh, "210").KyNay);        // học viên mới ghi danh lần đầu
+        Assert.Equal(8_900_000m, Ma(b.TheoLoaiGhiDanh, "220").KyNay);        // học viên cũ học tiếp
+        Assert.DoesNotContain(b.ChiTieuKhac, d => d.MaSo == "330");         // không còn tỷ lệ đã thanh toán (luôn 100%)
         Assert.Equal(2m, Ma(b.ChiTieuKhac, "310").KyNay);
         Assert.Equal(1m, Ma(b.ChiTieuKhac, "311").KyNay);                    // học viên mới ghi danh lần đầu
         Assert.Equal(1m, Ma(b.ChiTieuKhac, "312").KyNay);                    // học viên cũ học tiếp
@@ -561,8 +695,8 @@ public class KiemThuDonVi
         Assert.Equal(new[] { "HV90003" }, cs02.Items.Select(h => h.MaHocVien));
         var qlcs = await mt.DaoTao.HocVienAsync(mt.QuanLy, null, null, false, 1, 50, new BoLoc { CoSo = "CS02" });
         Assert.Equal(2, qlcs.Total);                                         // vẫn chỉ trong CS01
-        var gd = await mt.DaoTao.GhiDanhAsync(BanGiamDoc, null, null, null, 1, 50, new BoLoc { CoSo = "CS01", Tu = "2026-11-01", Den = "30/11/2026" });
+        var gd = await mt.DaoTao.GhiDanhAsync(BanGiamDoc, null, null, 1, 50, new BoLoc { CoSo = "CS01", Tu = "2026-11-01", Den = "30/11/2026" });
         Assert.Equal(new[] { "GD90002", "GD90003" }, gd.Items.Select(g => g.MaGhiDanh).OrderBy(x => x));
-        Assert.Equal(17_800_000m, await mt.DaoTao.TongHocPhiAsync(BanGiamDoc, null, null, null, new BoLoc { CoSo = "CS01", Tu = "2026-11-01", Den = "2026-11-30" }));
+        Assert.Equal(17_800_000m, await mt.DaoTao.TongHocPhiAsync(BanGiamDoc, null, null, new BoLoc { CoSo = "CS01", Tu = "2026-11-01", Den = "2026-11-30" }));
     }
 }

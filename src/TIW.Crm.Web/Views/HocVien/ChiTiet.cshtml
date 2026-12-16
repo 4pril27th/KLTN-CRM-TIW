@@ -8,6 +8,9 @@
     var dau = Model.GhiDanhs.OrderBy(g => g.NgayDangKy).FirstOrDefault();
     var laMoi = Model.MaLead != null && dau != null && dau.NgayDangKy >= Clock.Now.Date.AddDays(-DaoTaoService.SoNgayHocVienMoi);
     var daGhiDanh = Model.GhiDanhs.Select(g => g.MaLopHoc).ToHashSet();
+    var khoaHoc = ViewBag.KhoaHoc as List<KhoaHoc> ?? [];
+    var lopChuyen = ViewBag.LopChuyen as List<LopHoc> ?? [];
+    var dangHoc = Model.TrangThai is "Đang học" or "Bảo lưu";
 }
 <div class="crumb"><a href="/HocVien">Học viên</a> / @Model.MaHocVien</div>
 <div class="page-head">
@@ -22,19 +25,43 @@
     <div class="stack">
         @if (u.LaCSKH)
         {
-            <form method="post" asp-antiforgery="true" action="/HocVien/GhiDanh/@Model.MaHocVien" class="card" data-confirm="Ghi danh @Model.HoTen vào lớp đã chọn?" data-confirm-title="Ghi danh lớp mới" data-confirm-ok="Xác nhận ghi danh" data-confirm-note="Sĩ số lớp tăng thêm 1; tình trạng thanh toán ban đầu là “Chưa thanh toán”.">
-                <div class="form-section"><h3>Ghi danh lớp mới</h3><p class="muted">Dùng khi học viên học tiếp khóa sau hoặc chuyển lớp. Lớp kín chỗ không chọn được; nếu lớp vừa kín chỗ, hệ thống gợi ý lớp khác cùng khóa.</p>
-                    <div class="field"><label>Lớp học</label>
-                        <select name="maLopHoc" required>
-                            <option value="">Chọn lớp sắp khai giảng</option>
-                            @foreach (var l in lop.Where(l => !daGhiDanh.Contains(l.MaLopHoc)).OrderBy(l => l.MaKhoaHoc != maKhoa).ThenBy(l => l.NgayBatDau))
-                            {
-                                var kin = l.SiSo >= l.SiSoToiDa;
-                                <option value="@l.MaLopHoc" disabled="@kin">@l.MaLopHoc (sĩ số @l.SiSo/@l.SiSoToiDa@(kin ? " · kín chỗ" : "")) · @l.TenKhoaHoc · @l.NgayTrongTuan @l.CaHoc · KG @Fmt.Ngay(l.NgayBatDau)</option>
-                            }
-                        </select></div></div>
-                <div class="form-actions"><button class="btn btn-primary" type="submit">Xác nhận ghi danh</button></div>
-            </form>
+            @if (dangHoc)
+            {
+                <form method="post" asp-antiforgery="true" action="/HocVien/ChuyenLop/@Model.MaHocVien" class="card" data-confirm="Chuyển @Model.HoTen từ lớp @Model.MaLopHoc sang lớp đã chọn?" data-confirm-title="Chuyển lớp cùng khóa" data-confirm-ok="Chuyển lớp" data-confirm-note="Lượt ghi danh hiện tại chuyển sang lớp mới (giữ học phí đã thu); sĩ số lớp cũ giảm 1, lớp mới tăng 1.">
+                    <div class="form-section"><h3>Chuyển lớp cùng khóa</h3>
+                        <p class="muted">Học viên đang ở lớp <b>@Model.MaLopHoc</b> · @Model.LopHoc?.KhoaHoc?.TenKhoaHoc. Chỉ chuyển sang lớp cùng khóa, chưa kết thúc, còn chỗ.</p>
+                        <div class="field"><label>Lớp mới <span class="req">*</span></label>
+                            <select name="maLopMoi" required>
+                                <option value="">Chọn lớp cùng khóa</option>
+                                @foreach (var l in lopChuyen) { <option value="@l.MaLopHoc">@l.MaLopHoc (sĩ số @l.SiSo/@l.SiSoToiDa) · @l.NgayTrongTuan @l.CaHoc · KG @Fmt.Ngay(l.NgayBatDau)</option> }
+                            </select>
+                            @if (lopChuyen.Count == 0) { <div class="hint">Hiện không còn lớp cùng khóa còn chỗ.</div> }</div></div>
+                    <div class="form-actions"><button class="btn btn-primary" type="submit" disabled="@(lopChuyen.Count == 0)">Chuyển lớp</button></div>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-antiforgery="true" action="/HocVien/GhiDanh/@Model.MaHocVien" class="card" data-confirm="Ghi danh @Model.HoTen vào lớp đã chọn?" data-confirm-title="Ghi danh lớp mới" data-confirm-ok="Xác nhận ghi danh" data-confirm-note="Sĩ số lớp tăng thêm 1; phiếu ghi danh được ghi “Đã thanh toán”.">
+                    <div class="form-section"><h3>Ghi danh lớp mới</h3><p class="muted">Học viên đã hoàn thành khóa học: chọn khóa học, rồi lớp sắp khai giảng. Lớp kín chỗ không chọn được; nếu lớp vừa kín chỗ, hệ thống gợi ý lớp khác cùng khóa.</p>
+                        <div class="form-grid">
+                            <div class="field"><label>Khóa học <span class="req">*</span></label>
+                                <select name="maKhoaHoc" required data-loc-lop="#lopMoiHocVien"><option value="">Chọn khóa học</option>
+                                    @foreach (var k in khoaHoc) { <option value="@k.MaKhoaHoc" data-hoc-phi="@Fmt.Tien(k.DonGia)">@k.TenKhoaHoc · @Fmt.Tien(k.DonGia)</option> }</select></div>
+                            <div class="field"><label>Lớp học <span class="req">*</span></label>
+                                <select name="maLopHoc" id="lopMoiHocVien" required>
+                                    <option value="">Chọn lớp của khóa học đã chọn</option>
+                                    @foreach (var l in lop.Where(l => !daGhiDanh.Contains(l.MaLopHoc)).OrderBy(l => l.NgayBatDau))
+                                    {
+                                        var kin = l.SiSo >= l.SiSoToiDa;
+                                        <option value="@l.MaLopHoc" data-khoa="@l.MaKhoaHoc" disabled="@kin">@l.MaLopHoc (sĩ số @l.SiSo/@l.SiSoToiDa@(kin ? " · kín chỗ" : "")) · @l.NgayTrongTuan @l.CaHoc · KG @Fmt.Ngay(l.NgayBatDau)</option>
+                                    }
+                                </select></div>
+                            <div class="field full"><label class="checkbox"><input type="checkbox" name="daThanhToan" value="true" required /> Đã thanh toán toàn bộ học phí</label>
+                                <div class="hint">Học phí: <output data-hoc-phi-out>chọn khóa học</output>. Chưa thanh toán thì không ghi danh.</div></div>
+                        </div></div>
+                    <div class="form-actions"><button class="btn btn-primary" type="submit">Xác nhận ghi danh</button></div>
+                </form>
+            }
             <form method="post" asp-antiforgery="true" action="/HocVien/Sua/@Model.MaHocVien" class="card" data-confirm="Lưu thay đổi thông tin học viên @Model.HoTen (@Model.MaHocVien)?" data-confirm-title="Cập nhật học viên" data-confirm-ok="Lưu thay đổi">
                 <div class="form-section"><h3 class="mb-16">Thông tin học viên</h3>
                     <div class="form-grid">

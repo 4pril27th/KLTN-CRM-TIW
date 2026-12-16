@@ -22,7 +22,8 @@
             @if (Err("HoTen") is string e1) { <div class="field-error">@e1</div> }</div>
         <div class="@Inv("SDT")"><label>Số điện thoại <span class="req">*</span></label>
             <input type="tel" name="SDT" value="@Model.SDT" required data-check-sdt="@maLead" />
-            <div class="hint" data-sdt-hint>@(Err("SDT") ?? "Số điện thoại là khóa chống trùng lead.")</div></div>
+            <div class="hint" data-sdt-hint>@(Err("SDT") ?? "Số điện thoại là khóa chống trùng lead.")</div>
+            <div class="hint warn" data-sdt-canh-bao hidden></div></div>
         <div class="field"><label>Giới tính người liên hệ</label>
             <select name="GioiTinh"><option value="">—</option>@foreach (var g in DanhMuc.GioiTinh) { <option selected="@(Model.GioiTinh == g)">@g</option> }</select></div>
     </div>
@@ -62,7 +63,7 @@
             <div class="hint" data-han-thi-hint>@(Err("ThoiHanThi") ?? "")</div></div>
         <div class="field" style="align-self:end"><label class="checkbox"><input type="checkbox" name="DaLamTestDauVao" value="true" checked="@Model.DaLamTestDauVao" /> Lead đã làm bài test đầu vào tại trung tâm</label>
             <input type="hidden" name="DaLamTestDauVao" value="false" /></div>
-        <div class="field full"><label class="checkbox"><input type="checkbox" disabled checked="@(Model.MaKhachHang != null)" data-dang-ky-lai="@maLead" /> Khách hàng đăng ký lại</label>
+        <div class="field full"><label class="checkbox"><input type="checkbox" disabled checked="@(Model.MaKhachHang != null)" data-dang-ky-lai="@maLead" /> Khách hàng quay lại</label>
             <input type="hidden" name="MaKhachHang" value="@Model.MaKhachHang" />
             <div class="hint" data-dang-ky-lai-note>Hệ thống tự đánh dấu khi họ tên và số điện thoại trùng với khách hàng hoặc lead cũ (không đánh dấu tay được).</div></div>
     </div>

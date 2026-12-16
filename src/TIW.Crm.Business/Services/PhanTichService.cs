@@ -23,7 +23,7 @@ public sealed record PhanTichTuVan(KyBaoCao Ky, string HoTen, ChiSo LeadMoi, Chi
 
 public sealed record PhanTichCskh(KyBaoCao Ky, string HoTen, ChiSo TiepNhan, ChiSo DaGiaiQuyet, double? ThoiGianXuLyTb, double? ThoiGianXuLyTbCoSo,
     int DangMo, int QuaHan, ChiSo TriAn, int HocVienMoi, List<DiemThang> XuHuong, List<DongPhanBo> HangThanhVien,
-    List<DongPhanBo> TrangThaiHocVien, List<DongPhanBo> ThanhToan, List<DongPhanBo> LopSapKhaiGiang, List<DongPhanBo> TheoBand);
+    List<DongPhanBo> TrangThaiHocVien, List<DongPhanBo> LoaiGhiDanh, List<DongPhanBo> LopSapKhaiGiang, List<DongPhanBo> TheoBand);
 
 public sealed record DongNhanVienTuVan(string Ma, string HoTen, string TrangThai, int DangPhuTrach, int LeadMoi, int TuongTac, int Chot, int ChuyenDoi,
     decimal TyLe, int QuaHan, decimal DoanhThu);
@@ -55,7 +55,7 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
         string NguonLead, string? KenhTiepCan, string DoiTuong, decimal? Band, decimal? Diem, string? MaKhoaHoc, string? TenKhoaHoc, decimal DonGia,
         DateTime? Cuoi);
 
-    private sealed record GhiDanhDong(DateTime NgayDangKy, string MaCoSo, string MaKhoaHoc, decimal DonGia, string TrangThaiThanhToan, string? MaTuVan);
+    private sealed record GhiDanhDong(DateTime NgayDangKy, string MaCoSo, string MaKhoaHoc, decimal DonGia, string? MaTuVan);
 
     private static decimal TyLe(int x, int n) => n == 0 ? 0 : Math.Round(100m * x / n, 1);
     private static bool KetThuc(string tt) => TrangThaiLead.DaKetThuc(tt);
@@ -84,7 +84,7 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
 
     private Task<List<GhiDanhDong>> GhiDanhAsync(string? maCoSo, DateTime tu, CancellationToken ct) =>
         db.GhiDanhs.AsNoTracking().Where(g => g.NgayDangKy >= tu && (maCoSo == null || g.LopHoc!.MaCoSo == maCoSo))
-            .Select(g => new GhiDanhDong(g.NgayDangKy, g.LopHoc!.MaCoSo, g.LopHoc.MaKhoaHoc, g.LopHoc.KhoaHoc!.DonGia, g.TrangThaiThanhToan,
+            .Select(g => new GhiDanhDong(g.NgayDangKy, g.LopHoc!.MaCoSo, g.LopHoc.MaKhoaHoc, g.LopHoc.KhoaHoc!.DonGia,
                 g.HocVien!.Lead != null ? g.HocVien.Lead.MaNguoiDung : null))
             .ToListAsync(ct);
 
@@ -187,8 +187,9 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
         var hv = await daoTao.HocVienPhamVi(u).AsNoTracking().Select(h => new { h.TrangThai, h.BandDiemHienTai }).ToListAsync(ct);
         var homNay = clock.Now.Date;
         var dangHocTu = homNay.AddDays(-nv.Value.ThoiLuongKhoaHocNgay);
-        var thanhToan = await db.GhiDanhs.AsNoTracking().Where(g => g.LopHoc!.MaCoSo == u.MaCoSo && g.LopHoc.NgayBatDau >= dangHocTu)
-            .GroupBy(g => g.TrangThaiThanhToan).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N, ct);
+        // lượt ghi danh của lớp đang học / sắp khai giảng: ghi danh lần đầu (chuyển đổi lead) hay học viên cũ học tiếp
+        var lanDau = await db.GhiDanhs.AsNoTracking().Where(g => g.LopHoc!.MaCoSo == u.MaCoSo && g.LopHoc.NgayBatDau >= dangHocTu)
+            .Select(g => !db.GhiDanhs.Any(x => x.MaHocVien == g.MaHocVien && (x.NgayDangKy < g.NgayDangKy || (x.NgayDangKy == g.NgayDangKy && string.Compare(x.MaGhiDanh, g.MaGhiDanh) < 0)))).ToListAsync(ct);
         var lop = await db.LopHocs.AsNoTracking().Where(l => l.MaCoSo == u.MaCoSo && l.NgayBatDau >= homNay)
             .Select(l => new { l.SiSo, l.SiSoToiDa }).ToListAsync(ct);
         var xuHuong = CacThang(ky).Select(k => new DiemThang(NhanThang(k), cua.Count(y => Trong(y.NgayTao, k)),
@@ -205,7 +206,7 @@ public sealed class PhanTichService(CrmDbContext db, IClock clock, DaoTaoService
             xuHuong,
             DanhMuc.HangThanhVien.Select(h => new DongPhanBo(h, hang.GetValueOrDefault(h))).ToList(),
             DanhMuc.TrangThaiHocVien.Select(t => new DongPhanBo(t, hv.Count(h => h.TrangThai == t))).ToList(),
-            DanhMuc.TrangThaiThanhToan.Select(t => new DongPhanBo(t, thanhToan.GetValueOrDefault(t))).ToList(),
+            [new("Ghi danh lần đầu", lanDau.Count(x => x)), new("Học viên cũ học tiếp", lanDau.Count(x => !x))],
             [
                 new("Kín chỗ", lop.Count(l => l.SiSo >= l.SiSoToiDa)),
                 new("Còn chỗ", lop.Count(l => l.SiSo > 0 && l.SiSo < l.SiSoToiDa)),
