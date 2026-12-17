@@ -26,12 +26,12 @@ function Cai-Winget([string]$id, [string]$ten) {
 }
 
 # ---------------------------------------------------------------- .NET SDK 9
-$coDotnet9 = (Co-Lenh dotnet) -and ((dotnet --list-sdks) -match "^9\.")
-if (-not $coDotnet9) {
+function Sdk9 { if (Co-Lenh dotnet) { @(dotnet --list-sdks) | Where-Object { $_ -match "^9\." } | Select-Object -Last 1 } }
+if (-not (Sdk9)) {
     if ($CaiThieu) { Cai-Winget "Microsoft.DotNet.SDK.9" ".NET SDK 9" }
-    else { throw "Chưa có .NET SDK 9. Cài tại https://dotnet.microsoft.com/download/dotnet/9.0 hoặc chạy lại với -CaiThieu." }
+    if (-not (Sdk9)) { throw "Chưa có .NET SDK 9. Cài tại https://dotnet.microsoft.com/download/dotnet/9.0 hoặc chạy lại với -CaiThieu." }
 }
-Viet ".NET SDK: $((dotnet --list-sdks) -match '^9\.' | Select-Object -Last 1)" "Green"
+Viet ".NET SDK: $(Sdk9)" "Green"
 
 # ---------------------------------------------------------------- Python 3.12+ (gói ghim trong requirements.txt cần >= 3.12)
 function Tim-Python {
