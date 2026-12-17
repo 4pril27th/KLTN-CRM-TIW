@@ -23,6 +23,8 @@
   - mục "Khóa học và lớp học dự kiến": khóa học bắt buộc; ô lớp chỉ hiện lớp của khóa đã chọn, mỗi lớp ghi "(sĩ số x/y)", lớp kín chỗ bị khóa;
   - cảnh báo khi học viên dưới 18 tuổi;
   - lỗi hiển thị **tại từng trường**, dữ liệu đã nhập ở các trường khác được giữ nguyên.
+- **Chi tiết lead**: dòng "Khách hàng quay lại" ghi bằng chữ **Có / Không**, không hiện ô tick (ô tick khóa chỉ có ở form tạo lead).
+- **Sửa người dùng** (BGD/QLCS): có ô "Tên tài khoản" điền sẵn tên hiện tại, sửa được; trùng hoặc sai định dạng thì báo lỗi tại ô.
 - **Xem điểm dự đoán** (3.25): xem `40-mo-hinh-du-doan.md`.
 - **Yêu cầu hỗ trợ** (3.27):
   - ba cột Mới, Đang xử lý, Đã giải quyết;

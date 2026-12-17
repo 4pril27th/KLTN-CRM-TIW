@@ -531,6 +531,35 @@ public class KiemThuDonVi
         Assert.Equal("ND002", (await mt.Db.Leads.SingleAsync(l => l.MaLead == "LD90052")).MaNguoiDung);
         Assert.Contains(await mt.Db.ThongBaos.ToListAsync(), t => t.MaNguoiDung == "ND003" && t.NoiDung.Contains("Nguyễn Thu Hà"));
     }
+
+    // ---------------- Sửa người dùng: đổi tên tài khoản (UC_03) ----------------
+    [Fact(DisplayName = "Sửa người dùng: quản lý đổi được tên tài khoản; trùng tài khoản khác hoặc sai định dạng thì báo lỗi tại ô tên tài khoản, không lưu")]
+    public async Task SuaNguoiDung_DoiTenTaiKhoan()
+    {
+        using var mt = new MoiTruong();
+        var auth = new AuthService(mt.Db, new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+            Microsoft.Extensions.Options.Options.Create(new NghiepVuOptions()), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AuthService>.Instance);
+        var nd = new NguoiDungService(mt.Db, new IdGiaLap(), auth, mt.ThongBao);
+        NguoiDungInput Input(string tk) => new()
+        {
+            HoTen = "Nguyễn Thu Hà", GioiTinh = "Nữ", NgaySinh = new DateTime(1995, 5, 1), TaiKhoan = tk, CCCD = "001190000001", SDT = "0900000001",
+            DiaChi = "HN", MaVaiTro = VaiTroMa.TuVanVien, MaCoSo = "CS01",
+        };
+
+        var ex = await Assert.ThrowsAsync<NghiepVuException>(() => nd.CapNhatAsync(mt.QuanLy, "ND002", Input("quangvinh")));   // tài khoản của ND003
+        Assert.Equal(nameof(NguoiDungInput.TaiKhoan), ex.Truong);
+        mt.Db.ChangeTracker.Clear();
+        ex = await Assert.ThrowsAsync<NghiepVuException>(() => nd.CapNhatAsync(mt.QuanLy, "ND002", Input("thu hà")));
+        Assert.Equal(nameof(NguoiDungInput.TaiKhoan), ex.Truong);
+        mt.Db.ChangeTracker.Clear();
+        Assert.Equal("thuha", (await mt.Db.NguoiDungs.SingleAsync(n => n.MaNguoiDung == "ND002")).TaiKhoan);
+
+        await nd.CapNhatAsync(mt.QuanLy, "ND002", Input(" ThuHa.TVV "));
+        mt.Db.ChangeTracker.Clear();
+        Assert.Equal("thuha.tvv", (await mt.Db.NguoiDungs.SingleAsync(n => n.MaNguoiDung == "ND002")).TaiKhoan);
+        await nd.CapNhatAsync(mt.QuanLy, "ND002", Input("thuha.tvv"));                // giữ tên hiện tại của chính mình không bị coi là trùng
+    }
     // ---------------- Báo cáo bổ sung của Ban Giám đốc: BC_04 doanh thu, BC_05 so sánh cơ sở, BC_06 chăm sóc khách hàng ----------------
     private static readonly UserScope BanGiamDoc = new("ND009", "Hoàng Quốc Bảo", VaiTroMa.BanGiamDoc, "CS00");
     private static readonly KyBaoCao Thang11 = new(11, 2026);

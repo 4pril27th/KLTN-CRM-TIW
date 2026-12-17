@@ -33,6 +33,7 @@
 - **UC_03 Quản lý người dùng** (BGD toàn hệ thống, QLCS trong cơ sở)
   - Tạo tài khoản: hệ thống sinh tài khoản và mật khẩu tạm, đặt cờ `BatBuocDoiMatKhau`.
   - Trùng SĐT, tên tài khoản hoặc CCCD thì báo lỗi.
+  - Sửa hồ sơ: sửa được cả **tên tài khoản** (lưu vào `NguoiDung.TaiKhoan`): 3–20 ký tự gồm chữ không dấu, số, dấu chấm hoặc gạch dưới, lưu chữ thường, không trùng tài khoản khác; sai hoặc trùng thì báo lỗi tại ô, không lưu. Đổi tên thì người đó đăng nhập bằng tên mới, tên cũ không còn dùng được.
   - "Xóa" là **vô hiệu hóa** (khóa) sau khi người dùng xác nhận, không xóa vật lý; lịch sử chăm sóc của người đó được giữ nguyên.
   - Nhân viên còn lead đang xử lý hoặc yêu cầu hỗ trợ chưa giải quyết: **bắt buộc chọn người nhận thay** (đang hoạt động, cùng cơ sở, đúng vai trò, không phải chính người đó). Chưa chọn hoặc chọn sai thì báo lỗi tại ô chọn, tài khoản giữ nguyên. Hợp lệ thì trong một giao dịch: chuyển việc, gửi `ThongBao` cho người nhận, đổi trạng thái (Hình 3.7, UAT_33).
   - Đổi vai trò có hiệu lực ở lần đăng nhập sau; chức năng của vai trò cũ không còn truy cập được (UAT_32).

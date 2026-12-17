@@ -41,8 +41,7 @@
                 <dt>Thời hạn thi dự kiến</dt><dd>@Fmt.Ngay(Model.ThoiHanThi)</dd>
                 <dt>Khóa học dự kiến</dt><dd>@(Model.KhoaHoc != null ? $"{Model.KhoaHoc.TenKhoaHoc} · {Fmt.Tien(Model.KhoaHoc.DonGia)}" : "—")</dd>
                 <dt>Lớp học dự kiến</dt><dd>@(Model.LopHoc is { } lop ? $"{lop.MaLopHoc} · {lop.NgayTrongTuan} {lop.CaHoc} · KG {Fmt.Ngay(lop.NgayBatDau)} · sĩ số {lop.SiSo}/{lop.SiSoToiDa}" : "Chưa chọn")</dd>
-                <dt>Khách hàng quay lại</dt><dd><label class="checkbox"><input type="checkbox" disabled checked="@(c.KhachHangQuayLai || dkl.La || Model.KhachHang != null)" />
-                    @(dkl.La ? dkl.MoTa : Model.KhachHang != null ? $"Liên kết khách hàng cũ {Model.KhachHang.MaKhachHang} - {Model.KhachHang.HoTen}." : c.KhachHangQuayLai ? "Có (đánh dấu khi tạo lead)" : "Không")</label></dd>
+                <dt>Khách hàng quay lại</dt><dd>@(c.KhachHangQuayLai || dkl.La || Model.KhachHang != null ? "Có" : "Không")</dd>
             </dl>
         </div>
         <div class="card">

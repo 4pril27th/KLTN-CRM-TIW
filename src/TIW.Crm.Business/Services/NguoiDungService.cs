@@ -170,10 +170,7 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
     {
         if (!u.LaQuanLy) throw new KhongCoQuyenException();
         await KiemTraAsync(u, i, null, ct);
-        var tk = string.IsNullOrWhiteSpace(i.TaiKhoan) ? await GoiYTaiKhoanAsync(i.HoTen, ct) : i.TaiKhoan.Trim().ToLowerInvariant();
-        if (tk.Length is < 3 or > 20 || !tk.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_'))
-            throw new NghiepVuException("Tên tài khoản 3-20 ký tự, chỉ gồm chữ không dấu, số, dấu chấm hoặc gạch dưới.", nameof(i.TaiKhoan));
-        if (await db.NguoiDungs.AnyAsync(n => n.TaiKhoan == tk, ct)) throw new NghiepVuException("Tên tài khoản đã tồn tại.", nameof(i.TaiKhoan));
+        var tk = await KiemTraTaiKhoanAsync(string.IsNullOrWhiteSpace(i.TaiKhoan) ? await GoiYTaiKhoanAsync(i.HoTen, ct) : i.TaiKhoan, null, ct);
         var mk = string.IsNullOrWhiteSpace(i.MatKhauTam) ? auth.SinhMatKhauTam() : i.MatKhauTam;
         if (!Validate.MatKhauDuManh(mk)) throw new NghiepVuException("Mật khẩu tạm tối thiểu 8 ký tự, gồm cả chữ và số.", nameof(i.MatKhauTam));
         var nd = new NguoiDung
@@ -198,10 +195,23 @@ public sealed class NguoiDungService(CrmDbContext db, IIdGenerator ids, AuthServ
         if (nd.MaVaiTro == VaiTroMa.TuVanVien && i.MaVaiTro != VaiTroMa.TuVanVien
             && await db.Leads.AnyAsync(l => l.MaNguoiDung == ma && TrangThaiLead.DangXuLy.Contains(l.TrangThai), ct))
             throw new NghiepVuException("Tư vấn viên còn lead đang xử lý. Vui lòng chuyển lead cho người khác trước khi đổi vai trò.", nameof(i.MaVaiTro));
+        var tk = await KiemTraTaiKhoanAsync(i.TaiKhoan, ma, ct);
         nd.HoTen = i.HoTen!.Trim(); nd.GioiTinh = i.GioiTinh!; nd.NgaySinh = i.NgaySinh!.Value.Date; nd.CCCD = i.CCCD!.Trim();
         nd.SDT = Validate.ChuanHoaSdt(i.SDT); nd.DiaChi = i.DiaChi!.Trim(); nd.MaVaiTro = i.MaVaiTro!;
+        nd.TaiKhoan = tk;            // đổi tên tài khoản: từ lần đăng nhập sau người này dùng tên mới (phiên đăng nhập theo mã người dùng nên không bị ảnh hưởng)
         if (u.LaBGD) nd.MaCoSo = i.MaCoSo!;
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Chuẩn hóa và kiểm tra tên tài khoản: 3-20 ký tự gồm chữ không dấu, số, dấu chấm hoặc gạch dưới; không trùng tài khoản khác.</summary>
+    private async Task<string> KiemTraTaiKhoanAsync(string? taiKhoan, string? maNguoiDung, CancellationToken ct)
+    {
+        var tk = (taiKhoan ?? "").Trim().ToLowerInvariant();
+        if (tk.Length is < 3 or > 20 || !tk.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_'))
+            throw new NghiepVuException("Tên tài khoản 3-20 ký tự, chỉ gồm chữ không dấu, số, dấu chấm hoặc gạch dưới.", nameof(NguoiDungInput.TaiKhoan));
+        if (await db.NguoiDungs.AnyAsync(n => n.TaiKhoan == tk && n.MaNguoiDung != maNguoiDung, ct))
+            throw new NghiepVuException("Tên tài khoản đã tồn tại.", nameof(NguoiDungInput.TaiKhoan));
+        return tk;
     }
 
     public Task<int> DemYeuCauMoAsync(string maNguoiDung, CancellationToken ct = default) =>

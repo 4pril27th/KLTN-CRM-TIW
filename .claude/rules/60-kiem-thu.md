@@ -12,6 +12,7 @@
   - UT_07: trùng họ tên + SĐT với lead cũ thì đánh dấu khách hàng quay lại (`ChiTietLead.KhachHangQuayLai`); khác họ tên thì không nhưng có cảnh báo trùng SĐT; mã khách hàng do trình duyệt gửi bị bỏ qua;
   - UT_08: QLCS điều chuyển lead và yêu cầu hỗ trợ: người mới phụ trách, người cũ mất quyền, cả hai nhận thông báo; chuyển cho chính người đang phụ trách bị báo lỗi.
   - Bổ sung (UC_03, Hình 3.7): khóa tài khoản còn lead đang xử lý mà chưa chọn người nhận thì bị chặn; chọn sai vai trò bị từ chối; chọn đúng thì lead mở được chuyển, lead đã kết thúc giữ nguyên, người nhận có thông báo.
+  - Bổ sung (UC_03): sửa tên tài khoản trùng người khác hoặc sai định dạng bị từ chối tại ô `TaiKhoan`, tên cũ giữ nguyên; tên hợp lệ được lưu chữ thường; giữ nguyên tên của chính mình không bị coi là trùng.
   - Bổ sung (đặc trưng liên lạc): `DacTrungLienLac` khớp công thức Python (bỏ lần tương tác chốt, đếm không nghe máy liên tiếp, đặt lại khi liên lạc được).
   - Bổ sung (UC_12): chuyển lớp cùng khóa (sĩ số lớp cũ − 1, lớp mới + 1, không thêm lượt ghi danh; khác khóa bị từ chối); ghi danh chưa tick "Đã thanh toán" bị từ chối.
   - Bổ sung (báo cáo của Ban Giám đốc): BC_04 doanh thu (100 = 200 = 210 + 220 theo loại ghi danh, 310 = 311 + 312, QLCS chỉ thấy cơ sở mình), BC_05 so sánh cơ sở (chỉ BGD, dòng tổng, tỷ trọng 100%), BC_06 chăm sóc khách hàng (100 = 110 + 120 + 130, thời gian xử lý, tồn quá hạn).
@@ -70,7 +71,7 @@
 
 Ngoài danh sách UAT, `kiem_thu_e2e.py` kiểm tra thêm (không mang mã UAT vì không thuộc khóa luận):
 - BC_04–BC_06: cộng dồn mã số, dòng tổng, BC_05 chặn QLCS và có đủ 3 cơ sở, kỳ chưa có dữ liệu; nút "Tải PDF" và thư viện html2pdf;
-- UC_06: CSKH và TVV chỉ xem danh mục chương trình tri ân (TVV không mở được lịch sử tri ân); UC_07: bấm tên lead ở danh sách mở trang chi tiết; UC_12: hộp "Ghi danh mới" có gợi ý học viên (mã, SĐT), chọn khóa rồi lớp, ô tick "Đã thanh toán";
+- UC_06: CSKH và TVV chỉ xem danh mục chương trình tri ân (TVV không mở được lịch sử tri ân); UC_07: bấm tên lead ở danh sách mở trang chi tiết, chi tiết lead ghi "Khách hàng quay lại" bằng chữ Có/Không (không còn ô tick); UC_03: quản lý đổi tên tài khoản (trùng hoặc sai định dạng báo lỗi tại ô; đăng nhập được bằng tên mới, tên cũ bị từ chối; đổi lại được); UC_12: hộp "Ghi danh mới" có gợi ý học viên (mã, SĐT), chọn khóa rồi lớp, ô tick "Đã thanh toán";
 - MH_01: hai cuộc gọi "Không nghe máy" liên tiếp làm `SoLanKhongNgheMayLienTiep` = 2 và điểm dự đoán giảm.
 
 ## Tiêu chí chấp nhận

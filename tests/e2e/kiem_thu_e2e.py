@@ -293,7 +293,7 @@ if ma_moi:
     kiem("UAT_05 Lưu khóa học dự kiến và lớp học dự kiến của lead",
          re.search(r"Khóa học dự kiến</dt><dd>IELTS Pre-Intermediate", ct) is not None and re.search(r"Lớp học dự kiến</dt><dd>" + lop_dk + " · ", ct) is not None)
     kiem("UAT_38 Lead mới (họ tên + SĐT chưa từng có) không bị đánh dấu khách hàng đăng ký lại",
-         re.search(r'<input type="checkbox" disabled />\s*Không', ct) is not None)
+         re.search(r"<dt>Khách hàng quay lại</dt><dd>Không</dd>", ct) is not None and 'type="checkbox" disabled' not in ct)
 html = p.get("/Lead?Q=" + sdt[-6:])[1]
 kiem("UAT_06 Tìm theo một phần số điện thoại", ma_moi is not None and ma_moi in html and tong_hien_thi(html) >= 1, tong_hien_thi(html))
 
@@ -444,10 +444,12 @@ if ma15:
          j2.get("la") is False and "Cảnh báo trùng số điện thoại" in (j2.get("canhBao") or "") and "Phạm Minh Đức" in (j2.get("canhBao") or ""), js2[:200])
     ma38, st, html, loc = tao_lead(p, "Phạm Minh Đức", sdt15, GioiTinh="Nam", NgaySinhHocVien=ns20.isoformat(), MaKhachHang="")
     ct = p.get(f"/Lead/ChiTiet/{ma38}")[1] if ma38 else ""
-    kiem("UAT_38 Lead mới trùng họ tên + SĐT được tạo và tự tick 'Khách hàng đăng ký lại' (người dùng không tự tick)",
-         ma38 is not None and re.search(r'<input type="checkbox" disabled checked="checked" />\s*Trùng khách hàng', ct) is not None
+    kiem("UAT_38 Lead mới trùng họ tên + SĐT được tạo và tự đánh dấu 'Khách hàng quay lại' (ô ở form tạo bị khóa, người dùng không tự tick)",
+         ma38 is not None and re.search(r"<dt>Khách hàng quay lại</dt><dd>Có</dd>", ct) is not None
          and '<input type="checkbox" disabled data-dang-ky-lai="" />' in p.get("/Lead/Tao")[1],
          f"{st} {loc}")
+    kiem("Chi tiết lead ghi 'Khách hàng quay lại: Có/Không' bằng chữ, không còn ô tick",
+         'type="checkbox" disabled' not in ct and "Trùng khách hàng" not in ct)
     tao_html = p.get("/Lead/Tao")[1]
     kiem("UAT_38 Form tạo lead có ô 'Khách hàng quay lại' và chỗ hiện cảnh báo trùng SĐT",
          "Khách hàng quay lại</label>" in tao_html and "data-sdt-canh-bao" in tao_html)
@@ -810,7 +812,7 @@ if t31["tk"]:
          st == 302 and "Lead của tôi" in html and 'href="/YeuCau"' not in html and 'href="/BaoCao"' not in html, st)
     # UAT_32 đổi vai trò TVV -> CSKH
     if t31["ma"]:
-        st, html, _ = bgd.post(f"/NguoiDung/Sua/{t31['ma']}", {**t31["data"], "MaVaiTro": "CSKH"}, token_from=f"/NguoiDung/Sua/{t31['ma']}")
+        st, html, _ = bgd.post(f"/NguoiDung/Sua/{t31['ma']}", {**t31["data"], "MaVaiTro": "CSKH", "TaiKhoan": t31["tk"]}, token_from=f"/NguoiDung/Sua/{t31['ma']}")
         st_cu, _, loc_cu = nv31.get("/")
         nv32, st_dn, _, _ = dang_nhap(t31["tk"], mk31)
         html = nv32.get("/")[1]
@@ -819,6 +821,26 @@ if t31["tk"]:
              st == 302 and st_cu == 302 and st_dn == 302 and 'href="/YeuCau"' in html and "Lead của tôi" not in html, f"lưu={st} cũ={st_cu}")
         kiem("UAT_32 Chức năng của vai trò cũ (Lead của tôi) không còn truy cập được",
              st_lead == 403 or "KhongCoQuyen" in (loc_lead or ""), f"{st_lead} {loc_lead}")
+        # UC_03: quản lý sửa được tên tài khoản (duy nhất, 3-20 ký tự)
+        url31 = f"/NguoiDung/Sua/{t31['ma']}"
+        du31 = {**t31["data"], "MaVaiTro": "CSKH"}
+        sua31 = bgd.get(url31)[1]
+        kiem("UC_03 Trang sửa người dùng có ô 'Tên tài khoản' điền sẵn tên hiện tại",
+             f'name="TaiKhoan" value="{t31["tk"]}"' in sua31, url31)
+        st, html, _ = bgd.post(url31, {**du31, "TaiKhoan": "thuha"}, token_from=url31)
+        kiem("UC_03 Đổi sang tên tài khoản đã có -> báo lỗi tại ô, không lưu",
+             st == 200 and re.search(r'name="TaiKhoan"[^>]*>\s*<div class="field-error">Tên tài khoản đã tồn tại', html) is not None, st)
+        st, html, _ = bgd.post(url31, {**du31, "TaiKhoan": "kiem thu"}, token_from=url31)
+        kiem("UC_03 Tên tài khoản sai định dạng (có dấu cách) -> báo lỗi tại ô", st == 200 and "Tên tài khoản 3-20 ký tự" in html, st)
+        tk_moi = "kt" + ngau_nhien(6)
+        st, _, _ = bgd.post(url31, {**du31, "TaiKhoan": tk_moi.upper()}, token_from=url31)
+        _, st_moi, loc_moi, _ = dang_nhap(tk_moi, mk31)
+        _, st_cu, loc_cu, html_cu = dang_nhap(t31["tk"], mk31)
+        kiem("UC_03 Đổi tên tài khoản: lưu vào CSDL (chữ thường), đăng nhập bằng tên mới được, tên cũ không còn dùng được",
+             st == 302 and st_moi == 302 and "DangNhap" not in (loc_moi or "") and st_cu == 200 and "Đăng nhập không thành công" in html_cu,
+             f"lưu={st} mới={st_moi} {loc_moi} cũ={st_cu}")
+        st, _, _ = bgd.post(url31, {**du31, "TaiKhoan": t31["tk"]}, token_from=url31)
+        kiem("UC_03 Đổi lại tên tài khoản cũ được", st == 302 and dang_nhap(t31["tk"], mk31)[1] == 302, st)
 else:
     kiem("UAT_31 Lấy tên tài khoản vừa tạo", False)
 

@@ -31,4 +31,10 @@
         <div class="@Cls("MatKhauTam")"><label>Mật khẩu tạm</label><input type="text" name="MatKhauTam" value="@Model.MatKhauTam" placeholder="Để trống để hệ thống tự sinh" />
             <div class="hint">@(Err("MatKhauTam") ?? "Người dùng bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.")</div></div>
     }
+    else
+    {
+        <div class="@Cls("TaiKhoan")"><label>Tên tài khoản <span class="req">*</span></label><input type="text" name="TaiKhoan" value="@Model.TaiKhoan" maxlength="20" autocomplete="off" required />
+            @if (Err("TaiKhoan") is string e6) { <div class="field-error">@e6</div> }
+            else { <div class="hint">3-20 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới. Đổi tên thì người này đăng nhập bằng tên mới.</div> }</div>
+    }
 </div>

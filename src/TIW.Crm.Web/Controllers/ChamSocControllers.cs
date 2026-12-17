@@ -183,13 +183,7 @@ public class NguoiDungController(NguoiDungService nguoiDung, DanhMucService danh
     [HttpGet]
     public async Task<IActionResult> Sua(string id)
     {
-        var nd = await nguoiDung.LayAsync(U, id);
-        ViewBag.NguoiDung = nd;
-        ViewBag.SoLead = await nguoiDung.DemLeadDangXuLyAsync(id);
-        ViewBag.TuVanKhac = (await leads.TuVanVienAsync(nd.MaCoSo)).Where(t => t.MaNguoiDung != id).ToList();
-        ViewBag.SoYeuCau = await nguoiDung.DemYeuCauMoAsync(id);
-        ViewBag.CskhKhac = (await yeuCau.NhanVienCskhAsync(U, true)).Where(n => n.MaCoSo == nd.MaCoSo && n.MaNguoiDung != id).ToList();
-        await NapDanhMuc();
+        var nd = await NapTrangSuaAsync(id);
         return View(new NguoiDungInput
         {
             HoTen = nd.HoTen, GioiTinh = nd.GioiTinh, NgaySinh = nd.NgaySinh, TaiKhoan = nd.TaiKhoan, CCCD = nd.CCCD, SDT = nd.SDT,
@@ -197,12 +191,34 @@ public class NguoiDungController(NguoiDungService nguoiDung, DanhMucService danh
         });
     }
 
+    /// <summary>Sửa hồ sơ (kể cả tên tài khoản). Lỗi nhập liệu hiện tại từng ô, giữ nguyên dữ liệu đã nhập.</summary>
     [HttpPost]
     public async Task<IActionResult> Sua(string id, NguoiDungInput input)
     {
-        await nguoiDung.CapNhatAsync(U, id, input);
+        try
+        {
+            await nguoiDung.CapNhatAsync(U, id, input);
+        }
+        catch (NghiepVuException ex)
+        {
+            GhiLoi(ex);
+            await NapTrangSuaAsync(id);
+            return View(input);
+        }
         ThongBao("Đã cập nhật hồ sơ người dùng.");
         return RedirectToAction(nameof(Sua), new { id });
+    }
+
+    private async Task<TIW.Crm.Data.Entities.NguoiDung> NapTrangSuaAsync(string id)
+    {
+        var nd = await nguoiDung.LayAsync(U, id);
+        ViewBag.NguoiDung = nd;
+        ViewBag.SoLead = await nguoiDung.DemLeadDangXuLyAsync(id);
+        ViewBag.TuVanKhac = (await leads.TuVanVienAsync(nd.MaCoSo)).Where(t => t.MaNguoiDung != id).ToList();
+        ViewBag.SoYeuCau = await nguoiDung.DemYeuCauMoAsync(id);
+        ViewBag.CskhKhac = (await yeuCau.NhanVienCskhAsync(U, true)).Where(n => n.MaCoSo == nd.MaCoSo && n.MaNguoiDung != id).ToList();
+        await NapDanhMuc();
+        return nd;
     }
 
     [HttpPost]
