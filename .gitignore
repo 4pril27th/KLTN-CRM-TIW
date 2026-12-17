@@ -11,6 +11,9 @@ src/TIW.Crm.Web/logs/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+# File notebook ghi ra khi chạy lại trong ml-service/notebooks (mô hình triển khai nằm ở ml-service/models, do train.py tạo)
+ml-service/notebooks/*.joblib
+ml-service/notebooks/cau_hinh_mo_hinh.json
 
 ## IDE / OS
 .idea/
@@ -19,3 +22,4 @@ Thumbs.db
 
 ## Cấu hình riêng từng máy (scripts/cai-dat.ps1 tạo)
 src/TIW.Crm.Web/appsettings.Local.json
+.claude/settings.local.json

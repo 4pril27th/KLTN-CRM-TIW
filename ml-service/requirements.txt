@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
-# Phiên bản scikit-learn / imbalanced-learn phải khớp với lúc lưu mô hình (models/mo_hinh_chuyen_doi.joblib)
+# Gói Python cho dịch vụ dự đoán (FastAPI), train.py và các script trong tools/seed. Cần Python 3.12-3.14.
+# Ghim đúng phiên bản đã chạy và kiểm thử; scikit-learn / imbalanced-learn / numpy phải khớp với lúc lưu
+# mô hình (models/mo_hinh_chuyen_doi.joblib), đổi phiên bản thì phải huấn luyện lại (python train.py).
+# Cài: python -m venv .venv ; .venv\Scripts\python -m pip install -r requirements.txt
 scikit-learn==1.8.0
 imbalanced-learn==0.14.2
-pandas>=2.2,<4
-numpy>=2.0,<3
-xgboost>=3.0,<4
-openpyxl>=3.1,<4
-joblib>=1.4,<2
-fastapi>=0.115,<1
-uvicorn[standard]>=0.30
-pydantic>=2.7,<3
+pandas==3.1.1
+numpy==2.5.4
+xgboost==3.4.1
+openpyxl==3.1.5
+joblib==1.6.0
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+pydantic==2.14.3

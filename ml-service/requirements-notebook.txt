@@ -1,0 +1,9 @@
+# -*- coding: utf-8 -*-
+# Gói thêm để mở và chạy lại notebook notebooks/KLTN_mo_hinh_du_doan_chuyen_doi.ipynb (biểu đồ + Jupyter).
+# Cài: .venv\Scripts\python -m pip install -r requirements-notebook.txt   (hoặc .\scripts\cai-dat.ps1 -Notebook)
+# Mở: .venv\Scripts\jupyter lab notebooks\KLTN_mo_hinh_du_doan_chuyen_doi.ipynb   (VS Code: chọn kernel .venv)
+-r requirements.txt
+matplotlib==3.11.2
+seaborn==0.13.2
+ipykernel==7.4.0
+jupyterlab>=4.2,<5

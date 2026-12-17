@@ -57,28 +57,45 @@ Trình duyệt ──HTTP──▶ TIW.Crm.Web  (Tầng trình bày: ASP.NET Cor
 
 ## Chạy trên máy local
 
-**Cần có:** .NET SDK 9 (repo ghim bằng `global.json`), SQL Server (bản đầy đủ, Express hoặc LocalDB; hoặc Docker), Python 3.11–3.14.
+**Cần có sẵn:** Windows 10/11 có `winget` (App Installer) và Git. Các thành phần còn lại được script tự cài nếu máy chưa có: .NET SDK 9 (repo ghim bằng `global.json`), Python 3.12–3.14, SQL Server Express (hoặc dùng SQL Server/LocalDB có sẵn, hoặc Docker).
 
-### Máy mới vừa clone repo
+### Clone về và chạy
 
 ```powershell
-git clone https://github.com/4pril27th/KLTN-CRM-TIW.git; cd KLTN-CRM-TIW
-.\scripts\cai-dat.ps1            # kiểm tra công cụ, dò SQL Server, tạo cấu hình, cài gói .NET + Python
-.\scripts\cai-dat.ps1 -CaiThieu  # như trên và tự cài bằng winget những gì còn thiếu (.NET SDK 9, Python 3.12, SQL Server Express)
-.\scripts\cai-dat.ps1 -Docker    # máy không có SQL Server: chạy SQL Server trong Docker (docker-compose.yml)
+git clone https://github.com/4pril27th/KLTN-CRM-TIW.git
+cd KLTN-CRM-TIW
+.\Mo-TIW-CRM.cmd        # hoặc nháy đúp file Mo-TIW-CRM.cmd trong thư mục vừa clone
 ```
 
-Script tự dò SQL Server trên máy (instance mặc định → `SQLEXPRESS` → instance khác → LocalDB) rồi ghi chuỗi kết nối vào `src/TIW.Crm.Web/appsettings.Local.json` (riêng từng máy, không đưa lên git; mẫu ở `appsettings.Local.example.json`). Biến môi trường `ConnectionStrings__CrmDb` nếu có sẽ được ưu tiên. Lần đầu chạy `Mo-TIW-CRM.cmd` mà chưa có file cấu hình này thì script cài đặt cũng tự chạy. Công cụ `dotnet-ef` được ghim trong `.config/dotnet-tools.json` (`dotnet tool restore`); gói Python ghim trong `ml-service/requirements.txt` (scikit-learn 1.8.0, imbalanced-learn 0.14.2 khớp với file mô hình đã lưu). File mô hình `ml-service/models/mo_hinh_chuyen_doi.joblib`, dữ liệu Excel và dữ liệu seed đều có sẵn trong repo, nên không cần huấn luyện lại.
+Lần chạy đầu (chưa có `src/TIW.Crm.Web/appsettings.Local.json`), `Mo-TIW-CRM.cmd` tự chạy `scripts\cai-dat.ps1 -CaiThieu`:
+1. cài bằng winget những gì còn thiếu (.NET SDK 9, Python 3.12, SQL Server 2022 Express; có thể hiện hộp thoại xin quyền quản trị);
+2. dò SQL Server trên máy (instance mặc định → `SQLEXPRESS` → instance khác → LocalDB) và ghi chuỗi kết nối vào `appsettings.Local.json` (riêng từng máy, không đưa lên git; mẫu ở `appsettings.Local.example.json`);
+3. `dotnet tool restore` (công cụ `dotnet-ef` ghim trong `.config/dotnet-tools.json`) và build solution (gói NuGet tự tải);
+4. tạo `ml-service\.venv` và cài gói Python đã ghim phiên bản trong `ml-service/requirements.txt` (scikit-learn 1.8.0, imbalanced-learn 0.14.2, numpy 2.5.4 khớp với file mô hình đã lưu).
+
+Sau đó dịch vụ dự đoán và web được mở, CSDL `TIW_CRM` được tạo bằng EF migration và nạp dữ liệu mô phỏng (~1 phút). File mô hình `ml-service/models/mo_hinh_chuyen_doi.joblib`, dữ liệu Excel, dữ liệu seed và thư viện giao diện (`wwwroot/lib`) đều có sẵn trong repo, nên không cần huấn luyện lại hay tải thêm gì.
+
+Chạy riêng bước cài đặt (PowerShell, tại thư mục gốc repo):
+
+```powershell
+.\scripts\cai-dat.ps1            # chỉ kiểm tra công cụ (báo lỗi nếu thiếu), dò SQL Server, tạo cấu hình, cài gói .NET + Python
+.\scripts\cai-dat.ps1 -CaiThieu  # như trên và tự cài bằng winget những gì còn thiếu
+.\scripts\cai-dat.ps1 -Docker    # máy không có SQL Server: chạy SQL Server trong Docker (docker-compose.yml)
+.\scripts\cai-dat.ps1 -Notebook  # cài thêm gói để mở notebook mô hình (ml-service/requirements-notebook.txt)
+.\scripts\cai-dat.ps1 -GhiDe     # tạo lại appsettings.Local.json (ví dụ khi đổi SQL Server)
+```
+
+Biến môi trường `ConnectionStrings__CrmDb` nếu có sẽ được ưu tiên hơn `appsettings.Local.json`.
 
 ### Chạy ứng dụng
 
 **Cách nhanh nhất:** nháy đúp file **`Mo-TIW-CRM.cmd`** ở thư mục gốc dự án. Hoặc trong PowerShell (ở thư mục nào cũng được):
 
 ```powershell
-C:\Users\Admin\tiw-crm\scripts\chay-local.ps1      # hoặc .\scripts\chay-local.ps1 khi đang ở thư mục gốc
+<thư mục repo>\scripts\chay-local.ps1      # hoặc .\scripts\chay-local.ps1 khi đang ở thư mục gốc
 ```
 
-Script sẽ: tạo môi trường Python cho `ml-service` (nếu chưa có), mở dịch vụ dự đoán ở `http://127.0.0.1:8000` trong một cửa sổ riêng, chạy web ở **http://localhost:5080** và tự mở trình duyệt khi web sẵn sàng. Nếu app đang chạy sẵn, script chỉ mở trình duyệt (không chạy bản thứ hai, tránh lỗi trùng cổng). Lần chạy đầu ứng dụng tự tạo CSDL `TIW_CRM` (EF migration) và nạp dữ liệu mô phỏng (~1 phút). Dừng app: Ctrl+C trong cửa sổ web và đóng cửa sổ dịch vụ dự đoán.
+Script sẽ: tạo môi trường Python cho `ml-service` (nếu chưa có), mở dịch vụ dự đoán ở `http://127.0.0.1:8000` trong một cửa sổ riêng, chạy web ở **http://localhost:5080** và tự mở trình duyệt khi web sẵn sàng. Nếu app đang chạy sẵn, script chỉ mở trình duyệt (không chạy bản thứ hai, tránh lỗi trùng cổng). Dừng app: Ctrl+C trong cửa sổ web và đóng cửa sổ dịch vụ dự đoán.
 
 Lưu ý: nháy đúp trực tiếp file `.ps1` sẽ chỉ mở nó trong Notepad (mặc định của Windows), nên hãy dùng `Mo-TIW-CRM.cmd`.
 
@@ -87,7 +104,7 @@ Chạy thủ công từng phần:
 ```powershell
 # 1) dịch vụ dự đoán
 cd ml-service
-python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
+python -m venv .venv; .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m uvicorn app.main:app --port 8000      # tài liệu API: http://127.0.0.1:8000/docs
 
 # 2) ứng dụng web (cửa sổ khác, tại thư mục gốc)
@@ -96,8 +113,18 @@ dotnet run --project src\TIW.Crm.Web --launch-profile http
 
 Đổi SQL Server: sửa `src/TIW.Crm.Web/appsettings.Local.json` (hoặc chạy lại `.\scripts\cai-dat.ps1 -GhiDe`), không cần sửa `appsettings.json`.
 Khởi tạo lại dữ liệu ban đầu: dừng web rồi chạy `.\scripts\khoi-tao-lai-csdl.ps1`.
-Làm mới dữ liệu mô phỏng đến **thời điểm hiện tại** (nên chạy khi mở app sau nhiều ngày, để lead không bị "bỏ quên"): dừng web, chạy `.\scripts\lam-moi-du-lieu.ps1`, rồi chạy lại `.\scripts\chay-local.ps1`.
+Dữ liệu seed trong repo được sinh đến **18/12/2026 09:30**. Làm mới dữ liệu mô phỏng đến **thời điểm hiện tại** (nên chạy khi mở app sau nhiều ngày, để lead không bị "bỏ quên"): dừng web, chạy `.\scripts\lam-moi-du-lieu.ps1`, rồi chạy lại `.\scripts\chay-local.ps1`.
 Đối chiếu dữ liệu trong CSDL với file Excel và với mô hình: `ml-service\.venv\Scripts\python tools\seed\kiem_tra_du_lieu.py`.
+
+### Notebook mô hình và huấn luyện lại
+
+```powershell
+.\scripts\cai-dat.ps1 -Notebook                                                              # một lần
+ml-service\.venv\Scripts\jupyter lab ml-service\notebooks\KLTN_mo_hinh_du_doan_chuyen_doi.ipynb  # hoặc mở bằng VS Code, chọn kernel ml-service\.venv
+cd ml-service; .venv\Scripts\python train.py                                                  # huấn luyện lại mô hình triển khai (ghi đè ml-service/models)
+```
+
+Notebook tự đọc dữ liệu ở `ml-service/data/Du_lieu_mo_phong_lead_TIW.xlsx`; mô hình notebook lưu ra nằm trong `ml-service/notebooks` (không đưa lên git), mô hình ứng dụng dùng là bản trong `ml-service/models`.
 
 ### Tài khoản dùng thử (mật khẩu chung `Tiw@2026`)
 

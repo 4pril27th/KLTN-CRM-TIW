@@ -4,8 +4,10 @@
 #     .\scripts\cai-dat.ps1 -CaiThieu    # như trên, tự cài bằng winget những gì còn thiếu (.NET SDK 9, Python 3.12, SQL Server Express)
 #     .\scripts\cai-dat.ps1 -Docker      # dùng SQL Server chạy trong Docker (docker-compose.yml) thay cho SQL Server cài trên máy
 #     .\scripts\cai-dat.ps1 -GhiDe       # tạo lại appsettings.Local.json kể cả khi đã có
+#     .\scripts\cai-dat.ps1 -Notebook    # cài thêm gói để mở notebook mô hình (matplotlib, seaborn, Jupyter)
 # Xong thì nháy đúp Mo-TIW-CRM.cmd (hoặc chạy .\scripts\chay-local.ps1) để mở ứng dụng.
-param([switch]$CaiThieu, [switch]$Docker, [switch]$GhiDe)
+# Mo-TIW-CRM.cmd chạy lần đầu trên máy vừa clone (chưa có appsettings.Local.json) sẽ tự gọi script này với -CaiThieu.
+param([switch]$CaiThieu, [switch]$Docker, [switch]$GhiDe, [switch]$Notebook)
 $ErrorActionPreference = "Stop"
 $goc = Split-Path -Parent $PSScriptRoot
 Set-Location $goc
@@ -31,12 +33,12 @@ if (-not $coDotnet9) {
 }
 Viet ".NET SDK: $((dotnet --list-sdks) -match '^9\.' | Select-Object -Last 1)" "Green"
 
-# ---------------------------------------------------------------- Python 3.11+
+# ---------------------------------------------------------------- Python 3.12+ (gói ghim trong requirements.txt cần >= 3.12)
 function Tim-Python {
     foreach ($lenh in @("python", "py")) {
         if (Co-Lenh $lenh) {
             $ban = & $lenh --version 2>&1
-            if ($ban -match "Python 3\.(\d+)" -and [int]$Matches[1] -ge 11) { return $lenh }
+            if ($ban -match "Python 3\.(\d+)" -and [int]$Matches[1] -ge 12) { return $lenh }
         }
     }
     return $null
@@ -44,7 +46,7 @@ function Tim-Python {
 $py = Tim-Python
 if (-not $py) {
     if ($CaiThieu) { Cai-Winget "Python.Python.3.12" "Python 3.12"; $py = Tim-Python }
-    if (-not $py) { throw "Chưa có Python 3.11 trở lên. Cài tại https://www.python.org/downloads/ (tick 'Add python.exe to PATH') hoặc chạy lại với -CaiThieu." }
+    if (-not $py) { throw "Chưa có Python 3.12 trở lên. Cài tại https://www.python.org/downloads/ (tick 'Add python.exe to PATH') hoặc chạy lại với -CaiThieu." }
 }
 Viet "Python: $(& $py --version 2>&1)" "Green"
 
@@ -103,6 +105,13 @@ if (-not (Test-Path "$venv\Scripts\python.exe")) {
 }
 Viet "Cài gói Python (ml-service\requirements.txt)..."
 & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r ml-service\requirements.txt
+if ($LASTEXITCODE -ne 0) { throw "Cài gói Python không thành công (xem lỗi pip ở trên)." }
+if ($Notebook) {
+    Viet "Cài gói cho notebook (ml-service\requirements-notebook.txt)..."
+    & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r ml-service\requirements-notebook.txt
+    if ($LASTEXITCODE -ne 0) { throw "Cài gói notebook không thành công." }
+    Viet "Mở notebook: ml-service\.venv\Scripts\jupyter lab ml-service\notebooks\KLTN_mo_hinh_du_doan_chuyen_doi.ipynb (VS Code: chọn kernel ml-service\.venv)" "Green"
+}
 if (-not (Test-Path "ml-service\models\mo_hinh_chuyen_doi.joblib")) {
     Viet "Chưa có file mô hình, huấn luyện lại từ dữ liệu..."
     Push-Location ml-service; & "$venv\Scripts\python.exe" train.py; Pop-Location

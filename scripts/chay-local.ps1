@@ -1,6 +1,8 @@
 ﻿# Chạy TIW CRM trên máy local: dịch vụ dự đoán (FastAPI, cổng 8000) + ứng dụng web (ASP.NET Core, cổng 5080).
 # Cách dùng: nháy đúp file Mo-TIW-CRM.cmd ở thư mục gốc dự án, hoặc trong PowerShell (ở bất kỳ thư mục nào):
-#     C:\Users\Admin\tiw-crm\scripts\chay-local.ps1
+#     <thư mục repo>\scripts\chay-local.ps1
+# - Lần đầu chạy trên máy vừa clone: tự chạy scripts\cai-dat.ps1 -CaiThieu (cài .NET SDK 9, Python 3.12, SQL Server Express
+#   bằng winget nếu còn thiếu; tạo cấu hình; cài gói .NET + Python).
 # - App đang chạy sẵn thì script chỉ mở trình duyệt, không chạy bản thứ hai.
 # - Trình duyệt tự mở http://localhost:5080 khi web sẵn sàng. Mỗi lần mở app đều phải đăng nhập lại.
 # - Dừng app: Ctrl+C trong cửa sổ này; dịch vụ dự đoán chạy ở cửa sổ riêng, đóng cửa sổ đó để dừng.
@@ -17,13 +19,13 @@ function Test-CongDangMo([int]$cong) {
     try { return [bool](Get-NetTCPConnection -LocalPort $cong -State Listen -ErrorAction Stop) } catch { return $false }
 }
 
-if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw "Chưa cài .NET SDK 9 (không tìm thấy lệnh dotnet). Chạy .\scripts\cai-dat.ps1 -CaiThieu để cài." }
-
-# Lần đầu chạy trên máy mới (vừa clone): dò SQL Server, tạo cấu hình riêng, cài gói .NET + Python
+# Lần đầu chạy trên máy mới (vừa clone): cài công cụ còn thiếu, dò SQL Server, tạo cấu hình riêng, cài gói .NET + Python
 if (-not (Test-Path (Join-Path $goc "src\TIW.Crm.Web\appsettings.Local.json"))) {
-    Write-Host "==> Lần đầu chạy trên máy này: cài đặt môi trường (scripts\cai-dat.ps1)" -ForegroundColor Cyan
-    & (Join-Path $PSScriptRoot "cai-dat.ps1")
+    Write-Host "==> Lần đầu chạy trên máy này: cài đặt môi trường (scripts\cai-dat.ps1 -CaiThieu)" -ForegroundColor Cyan
+    & (Join-Path $PSScriptRoot "cai-dat.ps1") -CaiThieu
 }
+
+if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw "Chưa cài .NET SDK 9 (không tìm thấy lệnh dotnet). Chạy .\scripts\cai-dat.ps1 -CaiThieu để cài." }
 
 if (-not $BoQuaML) {
     if (Test-CongDangMo 8000) {
@@ -31,7 +33,7 @@ if (-not $BoQuaML) {
     } else {
         $venv = Join-Path $goc "ml-service\.venv"
         if ($CaiLaiPython -or -not (Test-Path "$venv\Scripts\python.exe")) {
-            if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Chưa cài Python 3.11+ (không tìm thấy lệnh python)." }
+            if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Chưa cài Python 3.12+ (không tìm thấy lệnh python). Chạy .\scripts\cai-dat.ps1 -CaiThieu để cài." }
             Write-Host "==> Tạo môi trường Python cho dịch vụ dự đoán..." -ForegroundColor Cyan
             python -m venv $venv
             & "$venv\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r ml-service\requirements.txt
