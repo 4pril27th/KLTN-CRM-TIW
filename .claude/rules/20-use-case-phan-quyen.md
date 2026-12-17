@@ -72,6 +72,7 @@
     - chuyển trạng thái nếu kết quả làm lead đổi giai đoạn ("Mới" → "Đang tư vấn"; kết quả "Đã hẹn test" → "Đã hẹn test");
     - tính lại `SoLanTuongTac`, `SoNgayTuLanTuongTacGanNhat`, `SoNgayTuLanLienLacDuocGanNhat`, `SoLanKhongNgheMayLienTiep`, `NgayCapNhat` (kết quả "Không nghe máy", "Không liên lạc được" là liên lạc không thành công).
 - **UC_09 Tra cứu** học viên, khách hàng, khóa học (TVV): chỉ đọc. Không có kết quả thì hiện đúng câu **"Không tìm thấy kết quả phù hợp"**.
+  - Danh mục khách hàng của TVV xem được số điện thoại: hiện dạng che, bấm biểu tượng mắt để hiện đủ (`/KhachHang/Sdt/{ma}`, trong phạm vi khách hàng của cơ sở).
 - **UC_10 Quản lý khách hàng** (CSKH)
   - Danh sách theo cơ sở, xem chi tiết, sửa thông tin.
   - Luồng phụ tri ân:
@@ -100,6 +101,9 @@
   - Điều chuyển yêu cầu hỗ trợ chưa giải quyết từ CSKH này sang CSKH khác.
   - Mỗi lần điều chuyển gửi thông báo (`ThongBao`) cho **cả người cũ và người mới**; chuông thông báo hiện số chưa đọc.
   - Khóa tài khoản còn lead/yêu cầu đang mở thì chọn người nhận thay.
+  - **Ban Giám đốc chỉ xem và tra cứu** lead và yêu cầu hỗ trợ: không tạo lead, phân công hay điều chuyển lead/yêu cầu.
+    - "Lead toàn hệ thống" không có nút "Tạo lead & phân công", ô chọn điều chuyển hay cột tick.
+    - Gõ URL `/Lead/Tao` hoặc gửi thẳng `/Lead/PhanCong`, `/YeuCau/DieuChuyen` đều bị chặn (controller chỉ cho QLCS, service kiểm tra `LaQLCS`).
 - **UC_16 Phân tích, báo cáo** (mọi vai trò, mục "Phân tích" trên thanh điều hướng, chọn kỳ "từ ngày … đến ngày …")
   - TVV: số liệu cá nhân (lead mới, tương tác, chuyển đổi, tỷ lệ, doanh thu, xu hướng 6 tháng) và hồ sơ khách hàng đang phụ trách.
   - CSKH: yêu cầu tiếp nhận/giải quyết, thời gian xử lý, tri ân; tình hình khách hàng, học viên, lớp sắp khai giảng của cơ sở.

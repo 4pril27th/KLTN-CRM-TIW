@@ -67,6 +67,7 @@ public sealed class MoiTruong : IDisposable
     public UserScope QuanLy { get; } = new("ND001", "Lê Hồng Vân", VaiTroMa.QuanLyCoSo, "CS01");
     public UserScope Cskh { get; } = new("ND007", "Phạm Minh Khoa", VaiTroMa.Cskh, "CS01");
     public UserScope Cskh2 { get; } = new("ND008", "Đỗ Mai Linh", VaiTroMa.Cskh, "CS01");
+    public UserScope BanGiamDoc { get; } = new("ND025", "Ngô Quốc Bảo", VaiTroMa.BanGiamDoc, "CS00");
 
     public MoiTruong(bool duDoanKhaDung = true)
     {

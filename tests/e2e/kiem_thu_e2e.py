@@ -259,6 +259,12 @@ kiem("UAT_13 Điểm ở danh sách và ở trang chi tiết là cùng một gi�
      diem_ds.group(1) if diem_ds else None)
 for path in ["/KhachHang", "/HocVien", "/KhoaHoc", "/Lead/Tao"]:
     trang_ok(p, path)
+# UC_09: tư vấn viên xem được số điện thoại khách hàng (dạng che, bấm biểu tượng mắt để hiện đủ)
+h_kh_tvv = p.get("/KhachHang")[1]
+ma_kh_tvv = re.search(r"data-sdt-url='/KhachHang/Sdt/(KH\d+)'", h_kh_tvv)
+st_sdt, j_sdt, _ = p.get(f"/KhachHang/Sdt/{ma_kh_tvv.group(1)}") if ma_kh_tvv else (None, "", None)
+kiem("UC_09 Tư vấn viên xem được số điện thoại khách hàng trong danh mục khách hàng (nút hiện số trả về số đầy đủ)",
+     ma_kh_tvv is not None and st_sdt == 200 and re.search(r'"sdt":"0\d{3} \d{3} \d{3}"', j_sdt) is not None, f"{st_sdt} {j_sdt[:80]}")
 
 # UAT_07 tạo lead mới (học viên 14 tuổi, phụ huynh liên hệ)
 tab_truoc = p.get("/Lead")[1]
@@ -793,6 +799,20 @@ kiem("Thẻ chỉ số bấm được và mở danh sách tương ứng", '<a cl
      and trang_ok(bgd, "/Lead?TrangThai=dangxuly") and "Lead đang xử lý ×" in bgd.get("/Lead?TrangThai=dangxuly")[1])
 st_dd, h_dd, loc_dd = bgd.get("/DuDoan")
 kiem("Ban Giám đốc không có mục 'Điểm dự đoán'", 'href="/DuDoan"' not in h_tq and (st_dd == 403 or "KhongCoQuyen" in (loc_dd or "")), st_dd)
+# UC_15: Ban Giám đốc chỉ xem và tra cứu lead, yêu cầu hỗ trợ (không tạo, phân công hay điều chuyển)
+h_lead_bgd = bgd.get("/Lead")[1]
+h_yc_bgd = bgd.get("/YeuCau")[1]
+st_tao, _, loc_tao = bgd.get("/Lead/Tao")
+ma_bgd = re.search(r'href="/Lead/ChiTiet/(LD\d+)"', h_lead_bgd)
+tv_truoc = re.search(r"Tư vấn viên ([^·<]+)", bgd.get(f"/Lead/ChiTiet/{ma_bgd.group(1)}")[1]) if ma_bgd else None
+st_pc, _, loc_pc = bgd.post("/Lead/PhanCong", {"maLeads": ma_bgd.group(1), "maTuVan": "ND003"}, token_from="/Lead") if ma_bgd else (None, "", None)
+tv_sau = re.search(r"Tư vấn viên ([^·<]+)", bgd.get(f"/Lead/ChiTiet/{ma_bgd.group(1)}")[1]) if ma_bgd else None
+kiem("UC_15 Ban Giám đốc chỉ xem và tra cứu lead, yêu cầu hỗ trợ: không có nút tạo lead, ô điều chuyển; gõ URL tạo lead hoặc gửi điều chuyển bị chặn",
+     'action="/Lead/PhanCong"' not in h_lead_bgd and 'href="/Lead/Tao"' not in h_lead_bgd and 'name="maLeads"' not in h_lead_bgd
+     and 'name="NguonLead"' in h_lead_bgd and 'action="/YeuCau/DieuChuyen"' not in h_yc_bgd and 'name="q"' in h_yc_bgd
+     and (st_tao == 403 or "KhongCoQuyen" in (loc_tao or "")) and (st_pc == 403 or "KhongCoQuyen" in (loc_pc or ""))
+     and tv_truoc is not None and tv_sau is not None and tv_truoc.group(1) == tv_sau.group(1),
+     f"tao={st_tao} {loc_tao} phancong={st_pc} {loc_pc}")
 # UAT_31
 t31 = tao_tai_khoan(bgd, "Trần Kiểm Thử", "TVV")
 dong31 = re.search(r"<tr>(?:(?!</tr>).)*?Trần Kiểm Thử.*?</tr>", t31["ds"], re.S)

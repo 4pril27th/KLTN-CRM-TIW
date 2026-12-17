@@ -36,8 +36,9 @@ public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCa
         return RedirectToAction(nameof(ChiTiet), new { id });
     }
 
-    /// <summary>Nút "hiện số" (số mặc định được che): CSKH và quản lý xem số đầy đủ của khách hàng trong phạm vi cơ sở; tư vấn viên không được.</summary>
-    [HttpGet, Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
+    /// <summary>Nút "hiện số" (số mặc định được che): xem số đầy đủ của khách hàng trong phạm vi được xem
+    /// (tư vấn viên, CSKH, quản lý cơ sở: khách hàng của cơ sở; Ban Giám đốc: toàn bộ).</summary>
+    [HttpGet]
     public async Task<IActionResult> Sdt(string id)
     {
         var kh = await daoTao.LayKhachHangAsync(U, id);
@@ -49,8 +50,7 @@ public class KhachHangController(DaoTaoService daoTao, TriAnService triAn, YeuCa
     public async Task<IActionResult> GoiY(string? q)
     {
         var ds = await daoTao.KhachHangAsync(U, q, null, 1, 12);
-        var xemSdt = U.LaCSKH || U.LaQuanLy;   // cùng quy tắc với nút hiện số: tư vấn viên chỉ thấy số đã che
-        return Json(ds.Items.Select(k => new { ma = k.MaKhachHang, nhan = $"{k.MaKhachHang} · {k.HoTen} · {(xemSdt ? k.SDT : Fmt.MaskSdt(k.SDT))} · HV: {k.HocVien}", k.HangThanhVien }));
+        return Json(ds.Items.Select(k => new { ma = k.MaKhachHang, nhan = $"{k.MaKhachHang} · {k.HoTen} · {k.SDT} · HV: {k.HocVien}", k.HangThanhVien }));
     }
 }
 

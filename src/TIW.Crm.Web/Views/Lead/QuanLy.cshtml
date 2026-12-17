@@ -10,10 +10,13 @@
     var now = Clock.Now;
     bool khaDung = ViewBag.DiemKhaDung ?? true;
     var req = Context.Request;
+    // Ban Giám đốc chỉ xem và tra cứu lead; tạo, phân công và điều chuyển lead do quản lý cơ sở thực hiện (UC_15)
+    var dieuChuyen = u.LaQLCS;
+    var soCot = 6 + (u.LaBGD ? 1 : 0) + (dieuChuyen ? 1 : 0);
 }
 <div class="page-head">
-    <div><h1>@ViewData["Title"]</h1><p>Theo dõi pipeline của tất cả tư vấn viên, phân công hoặc điều chuyển lead giữa các tư vấn viên.</p></div>
-    <a class="btn btn-primary" href="/Lead/Tao">@Icon.Svg("plus", 16) Tạo lead & phân công</a>
+    <div><h1>@ViewData["Title"]</h1><p>@(dieuChuyen ? "Theo dõi pipeline của tất cả tư vấn viên, phân công hoặc điều chuyển lead giữa các tư vấn viên." : "Theo dõi và tra cứu pipeline lead của tất cả cơ sở, tư vấn viên (chỉ xem).")</p></div>
+    @if (dieuChuyen) { <a class="btn btn-primary" href="/Lead/Tao">@Icon.Svg("plus", 16) Tạo lead & phân công</a> }
 </div>
 @if (!khaDung) { <div class="alert alert-warn">@Icon.Svg("alert", 16) <div>@ViewBag.ThongBaoDiem</div></div> }
 <nav class="tabs">
@@ -51,26 +54,18 @@
     @if (!string.IsNullOrEmpty(f.Q)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("Q", null))">Bỏ tìm "@f.Q" ×</a> }
     @if (!string.IsNullOrEmpty(f.Tu) || !string.IsNullOrEmpty(f.Den)) { <a class="btn btn-ghost" href="@Ui.Url(req, ("Tu", null), ("Den", null), ("tu", null), ("den", null), ("TheoNgay", null))">Bỏ lọc ngày ×</a> }
 </form>
-<form method="post" asp-antiforgery="true" action="/Lead/PhanCong" class="card" data-confirm="Điều chuyển các lead đã chọn sang tư vấn viên này?" data-confirm-note="Tư vấn viên cũ và tư vấn viên mới đều nhận được thông báo về việc điều chuyển.">
-    <div class="card-head">
-        <div class="muted">Chọn lead đang xử lý rồi chọn tư vấn viên để điều chuyển. Tư vấn viên cũ và mới đều được thông báo.</div>
-        <div class="row">
-            <select name="maTuVan" required style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
-                <option value="">Chọn tư vấn viên nhận lead</option>
-                @foreach (var t in tuVan) { <option value="@t.MaNguoiDung">@t.HoTen</option> }
-            </select>
-            <button class="btn btn-primary btn-sm" type="submit">Điều chuyển</button>
-        </div>
-    </div>
+@{
+    async Task BangLead()
+    {
     <div class="table-wrap">
     <table class="table">
-        <thead><tr><th style="width:36px"><input type="checkbox" data-check-all="maLeads" /></th><th>Lead</th>@if (u.LaBGD) { <th>Cơ sở</th> }<th>Tư vấn viên</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th>Ngày tạo</th></tr></thead>
+        <thead><tr>@if (dieuChuyen) { <th style="width:36px"><input type="checkbox" data-check-all="maLeads" /></th> }<th>Lead</th>@if (u.LaBGD) { <th>Cơ sở</th> }<th>Tư vấn viên</th><th>Trạng thái</th><th>Khả năng chuyển đổi</th><th>Tương tác gần nhất</th><th>Ngày tạo</th></tr></thead>
         <tbody>
         @foreach (var l in Model.Items)
         {
             var ketThuc = TrangThaiLead.DaKetThuc(l.TrangThai);
             <tr>
-                <td><input type="checkbox" name="maLeads" value="@l.MaLead" disabled="@ketThuc" /></td>
+                @if (dieuChuyen) { <td><input type="checkbox" name="maLeads" value="@l.MaLead" disabled="@ketThuc" /></td> }
                 <td><a class="lead-name" href="/Lead/ChiTiet/@l.MaLead">@l.HoTen</a><div class="lead-sub">@l.MaLead · @Ui.SdtChe(l.MaLead, l.SDT) · @l.NguonLead</div></td>
                 @if (u.LaBGD) { <td class="nowrap">@Fmt.TenCoSoNgan(l.TenCoSo)</td> }
                 <td>@l.TenTuVan</td>
@@ -80,9 +75,30 @@
                 <td class="muted">@Fmt.Ngay(l.NgayTao)</td>
             </tr>
         }
-        @if (Model.Total == 0) { <tr><td colspan="@(u.LaBGD ? 8 : 7)" class="empty">Không có lead phù hợp.</td></tr> }
+        @if (Model.Total == 0) { <tr><td colspan="@soCot" class="empty">Không có lead phù hợp.</td></tr> }
         </tbody>
     </table>
     </div>
     <partial name="_Pager" model='PagerModel.Tu(Model, "lead")' />
-</form>
+    }
+}
+@if (dieuChuyen)
+{
+    <form method="post" asp-antiforgery="true" action="/Lead/PhanCong" class="card" data-confirm="Điều chuyển các lead đã chọn sang tư vấn viên này?" data-confirm-note="Tư vấn viên cũ và tư vấn viên mới đều nhận được thông báo về việc điều chuyển.">
+        <div class="card-head">
+            <div class="muted">Chọn lead đang xử lý rồi chọn tư vấn viên để điều chuyển. Tư vấn viên cũ và mới đều được thông báo.</div>
+            <div class="row">
+                <select name="maTuVan" required style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;font:inherit">
+                    <option value="">Chọn tư vấn viên nhận lead</option>
+                    @foreach (var t in tuVan) { <option value="@t.MaNguoiDung">@t.HoTen</option> }
+                </select>
+                <button class="btn btn-primary btn-sm" type="submit">Điều chuyển</button>
+            </div>
+        </div>
+        @{ await BangLead(); }
+    </form>
+}
+else
+{
+    <div class="card">@{ await BangLead(); }</div>
+}

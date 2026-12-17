@@ -503,6 +503,25 @@ public class KiemThuDonVi
         await Assert.ThrowsAsync<KhongCoQuyenException>(() => mt.YeuCau.DieuChuyenAsync(mt.Cskh, [ma], "ND007"));
     }
 
+    [Fact(DisplayName = "UT_08 Ban Giám đốc chỉ xem và tra cứu: không điều chuyển lead, yêu cầu hỗ trợ và không tạo lead")]
+    public async Task BanGiamDoc_KhongDieuChuyen_KhongTaoLead()
+    {
+        using var mt = new MoiTruong();
+        mt.TaoLead("LD90051", TrangThaiLead.DangTuVan, null);
+        await Assert.ThrowsAsync<KhongCoQuyenException>(() => mt.Leads.PhanCongAsync(mt.BanGiamDoc, ["LD90051"], "ND003"));
+        await Assert.ThrowsAsync<KhongCoQuyenException>(() => mt.YeuCau.DieuChuyenAsync(mt.BanGiamDoc, ["YC00001"], "ND008"));
+        await Assert.ThrowsAsync<KhongCoQuyenException>(() => mt.Leads.TaoAsync(mt.BanGiamDoc, new LeadInput
+        {
+            HoTen = "Lê Văn Xem", SDT = "0912345678", NguonLead = "Fanpage", DoiTuong = "Sinh viên", MaKhoaHoc = "KHOA03", MaNguoiDung = "ND002",
+        }));
+        mt.Db.ChangeTracker.Clear();
+        Assert.Equal("ND002", (await mt.Db.Leads.SingleAsync(l => l.MaLead == "LD90051")).MaNguoiDung);
+        Assert.False(await mt.Db.Leads.AnyAsync(l => l.HoTen == "Lê Văn Xem"));
+        Assert.Empty(await mt.Db.ThongBaos.ToListAsync());
+        // Ban Giám đốc vẫn xem được lead
+        Assert.Equal("LD90051", (await mt.Leads.LayAsync(mt.BanGiamDoc, "LD90051")).MaLead);
+    }
+
     // ---------------- Khóa tài khoản còn việc đang mở (UC_03 luồng phụ 2) ----------------
     [Fact(DisplayName = "Khóa tài khoản còn lead đang xử lý: chưa chọn người nhận thì bị từ chối; chọn người nhận thì lead chuyển sang, người nhận được báo, tài khoản bị khóa")]
     public async Task KhoaTaiKhoan_ConViec_PhaiChonNguoiNhan()

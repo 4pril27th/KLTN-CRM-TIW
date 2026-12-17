@@ -7,10 +7,14 @@ using TIW.Crm.Web.Infrastructure;
 
 namespace TIW.Crm.Web.Controllers;
 
-/// <summary>UC_07 Quản lý lead, UC_08 Ghi nhận lịch sử chăm sóc, phân công lead (QLCS), chuyển đổi lead.</summary>
+/// <summary>UC_07 Quản lý lead, UC_08 Ghi nhận lịch sử chăm sóc, phân công và điều chuyển lead (QLCS), chuyển đổi lead.
+/// Ban Giám đốc chỉ xem và tra cứu lead (không tạo, sửa, đổi trạng thái hay điều chuyển).</summary>
 [Authorize(Roles = VaiTroMa.XemLead)]
 public class LeadController(LeadService leads, ConversionService conversion, DaoTaoService daoTao) : CrmController
 {
+    /// <summary>Vai trò được ghi dữ liệu lead: tư vấn viên (lead của mình) và quản lý cơ sở.</summary>
+    private const string GhiLead = VaiTroMa.TuVanVien + "," + VaiTroMa.QuanLyCoSo;
+
     public async Task<IActionResult> Index(LeadFilter f, BoLoc loc, string? chon)
     {
         var u = U;
@@ -74,14 +78,14 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         return Json(new { sdt = Fmt.Sdt(lead.SDT) });
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = GhiLead)]
     public async Task<IActionResult> Tao()
     {
         await NapDanhMuc();
         return View(new LeadInput { DoiTuong = "Học sinh" });
     }
 
-    [HttpPost]
+    [HttpPost, Authorize(Roles = GhiLead)]
     public async Task<IActionResult> Tao(LeadInput input)
     {
         try
@@ -110,12 +114,12 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         var lead = await leads.LayAsync(U, id);
         ViewBag.LichSu = await leads.LichSuAsync(id);
         ViewBag.DangKyLai = await leads.KiemTraDangKyLaiAsync(lead.HoTen, lead.SDT, lead.MaLead);
-        if (U.LaQuanLy && !TrangThaiLead.DaKetThuc(lead.TrangThai))
+        if (U.LaQLCS && !TrangThaiLead.DaKetThuc(lead.TrangThai))
             ViewBag.TuVan = (await leads.TuVanVienAsync(lead.MaCoSo)).Where(t => t.MaNguoiDung != lead.MaNguoiDung).ToList();
         return View(lead);
     }
 
-    [HttpGet]
+    [HttpGet, Authorize(Roles = GhiLead)]
     public async Task<IActionResult> Sua(string id)
     {
         var l = await leads.LayAsync(U, id);
@@ -131,7 +135,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         });
     }
 
-    [HttpPost]
+    [HttpPost, Authorize(Roles = GhiLead)]
     public async Task<IActionResult> Sua(string id, LeadInput input)
     {
         try
@@ -151,7 +155,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         }
     }
 
-    [HttpPost]
+    [HttpPost, Authorize(Roles = GhiLead)]
     public async Task<IActionResult> DoiTrangThai(string id, string trangThai)
     {
         await leads.DoiTrangThaiAsync(U, id, trangThai);
@@ -159,7 +163,7 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         return QuayLai(Url.Action(nameof(Index), new { chon = id })!);
     }
 
-    [HttpPost]
+    [HttpPost, Authorize(Roles = VaiTroMa.TuVanVien)]
     public async Task<IActionResult> GhiNhanTuongTac(string id, TuongTacInput input)
     {
         var kq = await leads.GhiNhanTuongTacAsync(U, id, input);
@@ -168,7 +172,8 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
         return QuayLai(Url.Action(nameof(Index), new { chon = id })!);
     }
 
-    [HttpPost, Authorize(Roles = VaiTroMa.QuanLy)]
+    /// <summary>UC_15 - Quản lý cơ sở điều chuyển lead sang tư vấn viên khác trong cơ sở.</summary>
+    [HttpPost, Authorize(Roles = VaiTroMa.QuanLyCoSo)]
     public async Task<IActionResult> PhanCong(List<string> maLeads, string maTuVan)
     {
         var n = await leads.PhanCongAsync(U, maLeads, maTuVan);
@@ -226,9 +231,9 @@ public class LeadController(LeadService leads, ConversionService conversion, Dao
     private async Task NapDanhMuc(string? maCoSoLead = null)
     {
         ViewBag.Nguon = await leads.NguonLeadAsync();
-        ViewBag.TuVan = U.LaTVV ? [] : await leads.TuVanVienAsync(U.LaBGD ? null : U.MaCoSo);
+        ViewBag.TuVan = U.LaTVV ? [] : await leads.TuVanVienAsync(U.MaCoSo);
         ViewBag.KhoaHoc = await daoTao.KhoaHocAsync();
-        // lớp dự kiến: lớp sắp khai giảng của cơ sở phụ trách lead (BGD: mọi cơ sở)
-        ViewBag.LopDuKien = await leads.LopDuKienAsync(maCoSoLead ?? (U.LaBGD ? null : U.MaCoSo), null);
+        // lớp dự kiến: lớp sắp khai giảng của cơ sở phụ trách lead
+        ViewBag.LopDuKien = await leads.LopDuKienAsync(maCoSoLead ?? U.MaCoSo, null);
     }
 }

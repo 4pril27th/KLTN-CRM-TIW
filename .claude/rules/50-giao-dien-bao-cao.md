@@ -44,7 +44,7 @@
 - **Chương trình tri ân** (CSKH, TVV): mục riêng trên thanh điều hướng, danh mục chỉ để xem (không có nút sửa, form thêm).
 - **Tổng quan CSKH**: yêu cầu hỗ trợ của chính nhân viên đó và khung "Học viên mới ghi danh" (band, lớp, thanh toán). Danh sách học viên có thẻ "Học viên mới (7 ngày)" và cột band hiện tại.
 - **Thông báo**: chuông trên thanh trên cùng hiện số chưa đọc, danh sách thông báo mới nhất, "Đánh dấu đã đọc", "Xem tất cả" (`/ThongBao`), phần "Việc cần làm".
-- **Điều chuyển** (QLCS, 3.28): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu.
+- **Điều chuyển** (QLCS, 3.28): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu. Ban Giám đốc không có các mục này: "Lead toàn hệ thống" và "Yêu cầu hỗ trợ" chỉ để xem và tra cứu (không có nút "Tạo lead & phân công").
 - **Phân tích** (`/PhanTich`, UC_16): KPI có so sánh kỳ trước (▲/▼ %), biểu đồ cột 6 tháng (SVG, một trục, chú giải khi ≥ 2 chuỗi, rê chuột xem số, "Xem bảng số liệu"), thanh ngang phân bổ. Màu chuỗi `#00897b` / `#d28e05` (đã kiểm tra mù màu).
 - Logo The IELTS Workshop (`wwwroot/img/logo-tiw.svg`, `logo-tiw-mark.svg`) ở thanh điều hướng, trang đăng nhập và favicon.
 
@@ -60,7 +60,7 @@
 - Thanh điều hướng hiển thị họ tên và vai trò người dùng (UAT_01).
 - Số điện thoại hiển thị dạng che (`09xx xxx 123`), có nút hình con mắt để xem đủ.
   - Lead: TVV phụ trách và quản lý được xem.
-  - Khách hàng: CSKH và quản lý được xem. TVV luôn thấy dạng che.
+  - Khách hàng: mọi vai trò được bấm xem trong phạm vi khách hàng được xem (TVV, CSKH, QLCS: khách hàng của cơ sở; BGD: toàn bộ).
 - Ngày theo `dd/MM/yyyy`, kể cả ô nhập ngày.
 - Danh sách rỗng hiển thị một dòng thông báo. Với tra cứu thì dùng câu "Không tìm thấy kết quả phù hợp".
 

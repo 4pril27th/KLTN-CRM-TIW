@@ -52,7 +52,7 @@ public static class Ui
     /// <summary>Số điện thoại lead dạng che kèm nút hiện nhanh: số đầy đủ chỉ tải khi bấm (GET /Lead/Sdt/{ma}, kiểm tra phạm vi xem lead).</summary>
     public static IHtmlContent SdtChe(string maLead, string? sdt) => SdtCheUrl("/Lead/Sdt/" + Uri.EscapeDataString(maLead), sdt);
 
-    /// <summary>Số điện thoại khách hàng dạng che kèm nút hiện nhanh (GET /KhachHang/Sdt/{ma}: CSKH và quản lý, trong phạm vi cơ sở).</summary>
+    /// <summary>Số điện thoại khách hàng dạng che kèm nút hiện nhanh (GET /KhachHang/Sdt/{ma}: mọi vai trò, trong phạm vi khách hàng được xem).</summary>
     public static IHtmlContent SdtCheKhachHang(string maKhachHang, string? sdt) => SdtCheUrl("/KhachHang/Sdt/" + Uri.EscapeDataString(maKhachHang), sdt);
 
     private static IHtmlContent SdtCheUrl(string url, string? sdt) =>

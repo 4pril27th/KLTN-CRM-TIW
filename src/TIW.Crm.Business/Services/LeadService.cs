@@ -320,10 +320,12 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
         c.DaLamTestDauVao = i.DaLamTestDauVao;
     }
 
-    /// <summary>UC_07 luồng phụ 1 - Tạo lead mới: ghi đồng thời Lead + ChiTietLead trong một giao dịch, rồi chấm điểm.</summary>
+    /// <summary>UC_07 luồng phụ 1 - Tạo lead mới (tư vấn viên, hoặc quản lý cơ sở tạo và phân công): ghi đồng thời Lead + ChiTietLead
+    /// trong một giao dịch, rồi chấm điểm. Ban Giám đốc chỉ xem và tra cứu lead.</summary>
     public async Task<(Lead Lead, KetQuaChamDiem ChamDiem)> TaoAsync(UserScope u, LeadInput i, CancellationToken ct = default)
     {
-        if (!(u.LaTVV || u.LaQuanLy)) throw new KhongCoQuyenException();
+        if (u.LaBGD) throw new KhongCoQuyenException("Ban Giám đốc chỉ xem và tra cứu lead, không tạo hay phân công lead.");
+        if (!(u.LaTVV || u.LaQLCS)) throw new KhongCoQuyenException();
         string maTuVan, maCoSo;
         if (u.LaTVV) { maTuVan = u.MaNguoiDung; maCoSo = u.MaCoSo; }
         else
@@ -427,12 +429,12 @@ public sealed class LeadService(CrmDbContext db, IIdGenerator ids, IClock clock,
     }
 
     /// <summary>
-    /// UC_15 - Điều chuyển lead giữa các tư vấn viên (Quản lý cơ sở, Ban Giám đốc - UAT_25). Trong cùng giao dịch: đổi người phụ trách,
-    /// gửi thông báo cho tư vấn viên mới (lead được giao) và tư vấn viên cũ (lead đã chuyển đi).
+    /// UC_15 - Quản lý cơ sở điều chuyển lead giữa các tư vấn viên trong cơ sở (UAT_25); Ban Giám đốc chỉ xem và tra cứu.
+    /// Trong cùng giao dịch: đổi người phụ trách, gửi thông báo cho tư vấn viên mới (lead được giao) và tư vấn viên cũ (lead đã chuyển đi).
     /// </summary>
     public async Task<int> PhanCongAsync(UserScope u, IReadOnlyList<string> maLeads, string maTuVan, CancellationToken ct = default)
     {
-        if (!u.LaQuanLy) throw new KhongCoQuyenException();
+        if (!u.LaQLCS) throw new KhongCoQuyenException("Chỉ Quản lý cơ sở được điều chuyển lead.");
         var tv = await db.NguoiDungs.AsNoTracking().FirstOrDefaultAsync(n => n.MaNguoiDung == maTuVan && n.MaVaiTro == VaiTroMa.TuVanVien
                                                                            && n.TrangThai == TrangThaiNguoiDung.HoatDong, ct)
                  ?? throw new NghiepVuException("Tư vấn viên được chọn không hợp lệ hoặc đã bị khóa.");
