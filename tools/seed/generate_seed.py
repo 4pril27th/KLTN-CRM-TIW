@@ -10,6 +10,10 @@
   lead đang xử lý được liên hệ vài ngày một lần, mỗi lead tối đa 8 lần tương tác (lần thứ 8 là lần chốt kết quả), lead để
   lâu dễ chốt hơn, xác suất đăng ký theo điểm của mô hình; tỉ lệ chuyển đổi của từng tư vấn viên theo tháng giữ trong
   khoảng 10-30%. Học viên mới được xếp vào lớp khai giảng gần nhất còn chỗ. Phần này KHÔNG thuộc dữ liệu huấn luyện.
+  Những ngày cuối (đến --den, ví dụ buổi sáng ngày demo): lead đang xử lý nào cũng được liên hệ trong 3 ngày gần nhất,
+  mỗi tư vấn viên 1-4 lead chờ đủ 3 ngày (các cuộc gọi gần nhất bị từ chối / không nghe máy), 40-50% lead đã liên hệ trong ngày.
+- Doanh thu: tháng 9-10/2026 có học viên cũ học tiếp khóa sau (file Excel gần như không có lượt chuyển đổi trong hai tháng
+  này); lớp sắp khai giảng được lấp vừa phải để doanh thu tháng 11-12 không dồn quá cao.
 - Lớp học: lịch khai giảng mỗi 2-4 tuần theo khóa, các cơ sở lệch lịch nhau; mỗi lớp có ngày dự kiến kết thúc (12 tuần,
   khóa chuyên sâu 8 tuần, khóa online 10 tuần), sĩ số tối đa 10-20; lớp sắp khai giảng có lớp kín chỗ, lớp còn chỗ.
 - Các bảng còn lại (NguoiDung, KhachHang, HocVien, KhoaHoc, LopHoc, GhiDanh, YeuCauHoTro, LichSuXuLyYeuCau,
@@ -799,6 +803,76 @@ while ngay <= END.date():
                 c["BandDiemHienTai"] = max(3.0, mt - rng.choice([0.5, 1.0, 1.0, 1.5, 1.5, 2.0]))
     ngay += timedelta(days=1)
 
+# ------------------------------------------------------------------ nhịp chăm sóc những ngày gần END (ngày demo)
+# Lead đang xử lý nào cũng được liên hệ trong 3 ngày gần nhất. Mỗi tư vấn viên chỉ còn 1-4 lead chờ đủ 3 ngày: đó là các lead
+# gọi không được (khách từ chối cuộc gọi, không nghe máy) nên lịch sử có các cuộc gọi không thành công gần nhất. Khoảng 40-50%
+# lead đã được liên hệ trong buổi sáng hôm nay, số còn lại liên hệ 1-2 ngày trước. Luồng ngẫu nhiên riêng.
+rng_dm = random.Random(181226)
+NGAY_DM = END.date()
+TU_CHOI = [("Gọi điện", "Gọi 2 lần không nghe máy, để lại tin nhắn Zalo."), ("Gọi điện", "Máy bận, sẽ gọi lại sau."),
+           ("Gọi điện", "Khách từ chối cuộc gọi, đã nhắn Zalo xin lịch gọi lại."),
+           ("Gọi điện", "Khách tắt máy khi đổ chuông, sẽ gọi lại vào khung giờ khác.")]
+
+
+def gio_lien_he(d, sau):
+    """Thời điểm liên hệ ngẫu nhiên trong giờ làm việc của ngày d, sau thời điểm `sau` (lần liên hệ trước / lúc tạo lead)."""
+    a = datetime.combine(d, datetime.min.time()) + timedelta(hours=8, minutes=0 if d == NGAY_DM else 30)
+    b = END - timedelta(minutes=5) if d == NGAY_DM else datetime.combine(d, datetime.min.time()) + timedelta(hours=20, minutes=30)
+    a = max(a, sau + timedelta(minutes=15))
+    return None if a >= b else a + timedelta(minutes=rng_dm.randint(0, int((b - a).total_seconds() // 60)))
+
+
+def lien_he_them(l, d, tu_choi=False):
+    tts = tt_theo_lead.get(l["MaLead"], [])
+    cuoi = max(t for t, _ in tts) if tts else l["_tao"]
+    gio = gio_lien_he(d, cuoi)
+    if gio is None:
+        return False
+    if tu_choi:
+        ht, nd = rng_dm.choice(TU_CHOI)
+        kq = "Không nghe máy"
+    else:
+        p = POOL["dau" if not tts else "thuong"]
+        r = p.iloc[rng_dm.choices(range(len(p)), weights=p.n.tolist())[0]]
+        ht, nd, kq = r.HinhThuc, r.NoiDung, r.KetQua
+    them_tuong_tac(l, gio, ht, nd, kq)
+    if l["TrangThai"] == "Mới":
+        l["TrangThai"] = "Đang tư vấn"
+    return True
+
+
+def so_ngay_cho(l):
+    tts = tt_theo_lead.get(l["MaLead"], [])
+    return (NGAY_DM - (max(t for t, _ in tts) if tts else l["_tao"]).date()).days
+
+
+for ma_tvv in TVV:
+    ds = sorted((l for l in leads if l["MaNguoiDung"] == ma_tvv and l["TrangThai"] in TT_DANG), key=lambda l: l["MaLead"])
+    rng_dm.shuffle(ds)
+    so_tt = lambda l: len(tt_theo_lead.get(l["MaLead"], []))
+    # 1) 1-4 lead chờ đủ 3 ngày: lần liên hệ gần nhất (3 ngày trước) và có thể cả lần trước đó là cuộc gọi bị từ chối
+    ung3 = sorted((l for l in ds if so_ngay_cho(l) >= 4 and 1 <= so_tt(l) <= 6), key=lambda l: -so_ngay_cho(l) - rng_dm.random()) + \
+           [l for l in ds if so_ngay_cho(l) == 3 and tt_theo_lead.get(l["MaLead"]) and max(tt_theo_lead[l["MaLead"]])[1] == "Không nghe máy"]
+    cho3 = ung3[:rng_dm.randint(1, 4)]
+    for l in cho3:
+        d3 = NGAY_DM - timedelta(days=3)
+        truoc = max(t for t, _ in tt_theo_lead[l["MaLead"]]).date()
+        if (d3 - truoc).days >= 2 and so_tt(l) <= 5:     # khách từ chối nhiều lần liên tiếp
+            lien_he_them(l, truoc + timedelta(days=rng_dm.randint(1, (d3 - truoc).days - 1)), tu_choi=True)
+        if so_ngay_cho(l) > 3:
+            lien_he_them(l, d3, tu_choi=True)
+    # 2) các lead còn lại: liên hệ hôm nay (40-50% tổng số lead) hoặc 1-2 ngày trước
+    khac = [l for l in ds if l not in cho3]
+    can_hom_nay = round(len(ds) * rng_dm.uniform(0.40, 0.50)) - sum(so_ngay_cho(l) == 0 for l in khac)
+    ung_hn = sorted((l for l in khac if so_ngay_cho(l) >= 1 and so_tt(l) <= 7), key=lambda l: -so_ngay_cho(l) - 2 * rng_dm.random())
+    hom_nay = {l["MaLead"] for l in ung_hn[:max(0, can_hom_nay)]}
+    for l in khac:
+        if l["MaLead"] in hom_nay and lien_he_them(l, NGAY_DM):
+            continue
+        if so_ngay_cho(l) >= 3:
+            lien_he_them(l, NGAY_DM - timedelta(days=rng_dm.choice([1, 1, 2, 2, 2])))
+assert all(so_ngay_cho(l) <= 3 for l in leads if l["TrangThai"] in TT_DANG), "Còn lead đang xử lý quá 3 ngày chưa liên hệ"
+
 # đặc trưng của lead đang xử lý tại thời điểm hiện tại; lead của file đã có kết quả giữ nguyên
 for l, c in zip(leads, chi_tiet):
     if l["TrangThai"] in TT_DANG:
@@ -858,6 +932,30 @@ for l, ct in sorted(zip(leads, chi_tiet), key=lambda t: t[1]["NgayCapNhat"]):
     if ct["BandDiemHienTai"] is not None:
         hoc_vien[ma_hv]["BandDiemHienTai"] = ct["BandDiemHienTai"]
 
+# ------------------------------------------------------------------ học viên cũ học tiếp khóa sau trong tháng 9-10/2026
+# Mùa tựu trường và cao điểm ôn thi cuối năm: CSKH ghi danh khóa tiếp theo cho học viên đã học xong trong khoảng 5 tháng
+# gần đây (lượt ghi danh "học viên cũ học tiếp", BC_04 mã 220). Số lượt mỗi cơ sở theo quy mô; luồng ngẫu nhiên riêng.
+rng_ht = random.Random(91026)
+HOC_TIEP_THANG = {(2026, 9): 175, (2026, 10): 300}
+TY_TRONG_CS = {"CS01": 0.33, "CS02": 0.45, "CS03": 0.22}
+het_hoc, khoa_cuoi = {}, {}
+for g in sorted(ghi_danh, key=lambda g: g["_bd"]):
+    het_hoc[g["MaHocVien"]] = max(het_hoc.get(g["MaHocVien"], g["_kt"]), g["_kt"])
+    khoa_cuoi[g["MaHocVien"]] = g["_khoa"]
+for (nam, thang), tong in HOC_TIEP_THANG.items():
+    so_ngay_thang = (date(nam + thang // 12, thang % 12 + 1, 1) - date(nam, thang, 1)).days
+    for cs in CO_SO_KD:
+        for ngay_dk in sorted(datetime(nam, thang, rng_ht.randint(1, so_ngay_thang)) for _ in range(round(tong * TY_TRONG_CS[cs]))):
+            ung = sorted(m for m, kt in het_hoc.items() if hoc_vien[m]["MaCoSo"] == cs
+                         and ngay_dk - timedelta(days=150) <= kt <= ngay_dk - timedelta(days=3))
+            if not ung:
+                continue
+            m = rng_ht.choice(ung)
+            khoa = khoa_tiep_theo(khoa_cuoi[m])
+            l = lop_cho(khoa, ngay_dk, cs)
+            ghi_danh_vao_lop(m, l, ngay_dk, "Đã thanh toán", khoa)
+            het_hoc[m], khoa_cuoi[m] = l["_kt"], khoa
+
 
 # ------------------------------------------------------------------ lớp sắp khai giảng: mỗi khóa nhiều lớp, có lớp kín chỗ, lớp còn chỗ, lớp chưa có học viên
 # Các đợt khai giảng trong ~10 tuần tới của mỗi khóa tại mỗi cơ sở đều có lớp; học viên cũ đã học xong đăng ký học tiếp nên
@@ -879,7 +977,7 @@ def hoc_vien_ranh(ma_khoa, cs):
 da_hoc_tiep = set()
 for cs, ma_khoa in [(cs, k[0]) for cs in CO_SO_KD for k in KHOA_HOC]:
     dot, bd = [], ngay_khai_giang_sau(ma_khoa, END + timedelta(days=2), cs)
-    while (bd - END).days <= 75 or len(dot) < 3:
+    while (bd - END).days <= 50 or len(dot) < 3:
         dot.append(bd)
         bd = ngay_khai_giang_sau(ma_khoa, bd, cs)
     cho = [m for m in hoc_vien_ranh(ma_khoa, cs) if m not in da_hoc_tiep]
@@ -890,7 +988,7 @@ for cs, ma_khoa in [(cs, k[0]) for cs in CO_SO_KD for k in KHOA_HOC]:
         for l in lop_dot:
             # tỉ lệ lấp đầy mục tiêu giảm dần theo khoảng cách tới ngày khai giảng; đợt đầu của khóa phổ biến có lớp kín chỗ
             muc = (1.0 if k == 0 and l is lop_dot[0] and (ma_khoa == "KHOA03" or rng_lop.random() < 0.45)
-                   else rng_lop.uniform(*[(0.5, 0.95), (0.3, 0.75), (0.15, 0.5), (0.05, 0.35)][min(k, 3)]))
+                   else rng_lop.uniform(*[(0.35, 0.7), (0.15, 0.45), (0.05, 0.3), (0.0, 0.2)][min(k, 3)]))
             can = max(1 if rng_lop.random() < 0.85 else 0, round(muc * l["SiSoToiDa"]))
             while si_so[l["MaLopHoc"]] < min(can, l["SiSoToiDa"]) and cho:
                 m = cho.pop(0)
@@ -1029,14 +1127,16 @@ while ngay < END:
                 xu_ly.append({"MaLichSuXuLyYeuCau": f"XL{len(xu_ly) + 1:06d}", "MaYeuCau": ma, "MaNguoiDung": nv,
                               "NgayXuLy": t.strftime("%Y-%m-%dT%H:%M:%S"), "TrangThaiMoi": trang_thai, "NoiDung": nd})
     ngay += timedelta(days=1)
-# mỗi nhân viên CSKH luôn có việc tồn: nếu chưa có yêu cầu nào chưa giải quyết từ 3 ngày trở lên thì yêu cầu gần nhất tạo cách đây
-# 3,2 - 6,5 ngày được giữ ở trạng thái "Đang xử lý" (bỏ bước giải quyết), để bảng yêu cầu có nhãn quá hạn như vận hành thực tế
+# mỗi nhân viên CSKH luôn có việc tồn: nếu chưa có yêu cầu nào chưa giải quyết từ 4 ngày trở lên thì yêu cầu gần nhất tạo cách đây
+# 4 - 8 ngày (không có thì tới 12 ngày) được giữ ở trạng thái "Đang xử lý" (bỏ bước giải quyết), để bảng yêu cầu có nhãn quá hạn như
+# vận hành thực tế, kể cả khi mở ứng dụng sớm hơn END một ngày
+tuoi_yc_ngay = lambda y: (END - datetime.fromisoformat(y["NgayTao"])).total_seconds() / 86400
 for nv in [m for cs in CO_SO_KD for m in CSKH[cs]]:
     cua_nv = [y for y in yeu_cau if y["MaNguoiDung"] == nv]
-    if any(y["TrangThai"] != "Đã giải quyết" and (END - datetime.fromisoformat(y["NgayTao"])).days >= 3 for y in cua_nv):
+    if any(y["TrangThai"] != "Đã giải quyết" and tuoi_yc_ngay(y) >= 4 for y in cua_nv):
         continue
-    ung = [y for y in cua_nv if y["TrangThai"] == "Đã giải quyết"
-           and 3.2 <= (END - datetime.fromisoformat(y["NgayTao"])).total_seconds() / 86400 <= 6.5]
+    ung = [y for y in cua_nv if y["TrangThai"] == "Đã giải quyết" and 4 <= tuoi_yc_ngay(y) <= 8] \
+        or [y for y in cua_nv if y["TrangThai"] == "Đã giải quyết" and 4 <= tuoi_yc_ngay(y) <= 12]
     if ung:
         y = max(ung, key=lambda r: r["NgayTao"])
         y["TrangThai"], y["NgayGiaiQuyet"] = "Đang xử lý", None

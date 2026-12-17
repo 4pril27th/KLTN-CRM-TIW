@@ -70,7 +70,7 @@
 
 Ngoài danh sách UAT, `kiem_thu_e2e.py` kiểm tra thêm (không mang mã UAT vì không thuộc khóa luận):
 - BC_04–BC_06: cộng dồn mã số, dòng tổng, BC_05 chặn QLCS và có đủ 3 cơ sở, kỳ chưa có dữ liệu; nút "Tải PDF" và thư viện html2pdf;
-- UC_06: CSKH chỉ xem danh mục chương trình tri ân; UC_12: hộp "Ghi danh mới" có gợi ý học viên (mã, SĐT), chọn khóa rồi lớp, ô tick "Đã thanh toán";
+- UC_06: CSKH và TVV chỉ xem danh mục chương trình tri ân (TVV không mở được lịch sử tri ân); UC_07: bấm tên lead ở danh sách mở trang chi tiết; UC_12: hộp "Ghi danh mới" có gợi ý học viên (mã, SĐT), chọn khóa rồi lớp, ô tick "Đã thanh toán";
 - MH_01: hai cuộc gọi "Không nghe máy" liên tiếp làm `SoLanKhongNgheMayLienTiep` = 2 và điểm dự đoán giảm.
 
 ## Tiêu chí chấp nhận

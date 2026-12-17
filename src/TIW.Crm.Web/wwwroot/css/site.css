@@ -122,6 +122,7 @@ a.kpi .lbl::after { content: " ›"; color: var(--brand); }
 .table tr.selected td { background: #f2f8f7; }
 .table tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--brand); }
 .lead-name { font-weight: 600; color: var(--text); }
+a.lead-name:hover { color: var(--brand); text-decoration: underline; }
 .lead-sub { color: var(--muted); font-size: 12px; }
 /* cột tên không bị bóp quá hẹp (bảng hẹp sẽ cuộn ngang thay vì xuống dòng từng chữ) */
 .table td:first-child:has(.lead-name) { min-width: 160px; }

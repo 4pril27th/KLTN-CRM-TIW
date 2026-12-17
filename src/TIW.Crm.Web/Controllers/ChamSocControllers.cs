@@ -82,10 +82,12 @@ public class YeuCauController(YeuCauService yeuCau) : CrmController
     }
 }
 
-/// <summary>UC_06 Quản lý chương trình tri ân (BGD/QLCS) và thực hiện tri ân (CSKH, Hình 3.32).</summary>
-[Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
+/// <summary>UC_06 Quản lý chương trình tri ân (BGD/QLCS) và thực hiện tri ân (CSKH, Hình 3.32).
+/// Tư vấn viên và CSKH chỉ xem danh mục chương trình tri ân (để giới thiệu, áp dụng ưu đãi cho khách hàng).</summary>
+[Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy + "," + VaiTroMa.TuVanVien)]
 public class TriAnController(TriAnService triAn) : CrmController
 {
+    [Authorize(Roles = VaiTroMa.Cskh + "," + VaiTroMa.QuanLy)]
     public async Task<IActionResult> Index(string? hd, BoLoc loc)
     {
         ViewBag.Hd = hd;

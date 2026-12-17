@@ -13,6 +13,7 @@
   - thẻ trạng thái kèm số lượng;
   - lọc theo nguồn và mức điểm; ô tìm kiếm (tên, một phần SĐT);
   - mặc định sắp theo điểm giảm dần;
+  - bấm **tên lead** mở trang chi tiết lead (`/Lead/ChiTiet/{ma}`); bấm vùng khác của dòng mở khung thông tin bên phải (`?chon=`);
   - phân trang dạng `« ‹ 1 2 3 … n-1 n › »`.
 - **Tạo lead mới** (3.24) — mở bằng nút "Tạo lead mới" trên trang "Lead của tôi" (thanh điều hướng không có mục riêng):
   - lựa chọn "Người liên hệ là phụ huynh";
@@ -38,7 +39,7 @@
 - **Chuyển đổi lead** (3.26): mục "Thanh toán học phí" (học phí khóa học, ô tick bắt buộc "Đã thanh toán toàn bộ học phí"); nút "Xác nhận thanh toán và chuyển đổi".
 - **Chi tiết học viên** (CSKH): học viên đang học / bảo lưu có form "Chuyển lớp cùng khóa"; học viên đã hoàn thành có form "Ghi danh lớp mới" (chọn khóa học rồi lớp, ô tick "Đã thanh toán", hiện học phí).
 - **Ghi danh** (CSKH): nút "Ghi danh mới" mở hộp thoại gõ tên học viên có gợi ý (tên · mã học viên · SĐT · trạng thái, lớp), chọn khóa học rồi lớp, ô tick "Đã thanh toán". Danh sách chỉ hiện nhãn thanh toán, không còn bộ lọc hay ô đổi tình trạng thanh toán.
-- **Chương trình tri ân** (CSKH): mục riêng trên thanh điều hướng, danh mục chỉ để xem (không có nút sửa, form thêm).
+- **Chương trình tri ân** (CSKH, TVV): mục riêng trên thanh điều hướng, danh mục chỉ để xem (không có nút sửa, form thêm).
 - **Tổng quan CSKH**: yêu cầu hỗ trợ của chính nhân viên đó và khung "Học viên mới ghi danh" (band, lớp, thanh toán). Danh sách học viên có thẻ "Học viên mới (7 ngày)" và cột band hiện tại.
 - **Thông báo**: chuông trên thanh trên cùng hiện số chưa đọc, danh sách thông báo mới nhất, "Đánh dấu đã đọc", "Xem tất cả" (`/ThongBao`), phần "Việc cần làm".
 - **Điều chuyển** (QLCS, 3.28): nút "Điều chuyển tư vấn viên" trên chi tiết lead (hộp thoại chọn TVV); bảng "Điều chuyển xử lý yêu cầu" dưới bảng yêu cầu hỗ trợ; ô chọn CSKH trên chi tiết yêu cầu.

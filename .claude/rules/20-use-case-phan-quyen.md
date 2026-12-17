@@ -40,7 +40,7 @@
 - **UC_05 Quản lý khóa học** (BGD/QLCS): thêm, sửa tên khóa học và học phí.
 - **UC_06 Chính sách tri ân** (BGD/QLCS)
   - Thêm hoặc sửa chương trình: tên, điều kiện áp dụng, mô tả, trạng thái.
-  - Chương trình là căn cứ để CSKH áp dụng. CSKH có mục "Chương trình tri ân" trên thanh điều hướng để **xem** danh mục (không thêm/sửa; gửi thẳng form lưu bị chặn).
+  - Chương trình là căn cứ để CSKH áp dụng. CSKH và TVV có mục "Chương trình tri ân" trên thanh điều hướng để **xem** danh mục (không thêm/sửa; gửi thẳng form lưu bị chặn). TVV không mở được lịch sử tri ân (`/TriAn`).
 - **UC_07 Quản lý lead** (TVV)
   - Danh sách lead được phân kèm điểm dự đoán, mặc định **sắp theo điểm giảm dần**.
   - Lọc theo trạng thái, nguồn, mức điểm; tìm theo tên hoặc một phần SĐT.

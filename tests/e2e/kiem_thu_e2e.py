@@ -224,7 +224,18 @@ html = trang_ok(p, "/Lead", "Danh sách lead được phân cho tôi")
 ma_dau = re.findall(r"chon=(LD\d+)", html)
 diem = [int(x) for x in re.findall(r"<span class='pct'>(\d+)%</span>", html)]
 kiem("UAT_06 Danh sách có điểm dự đoán, mặc định xếp theo điểm giảm dần", len(diem) > 1 and diem == sorted(diem, reverse=True), diem[:10])
-lead_khac = re.search(r'name="maLeads" value="(LD\d+)"', ql.get("/Lead?MaTuVan=ND003")[1])
+kiem("UC_07 Danh sách lead: bấm tên lead mở trang chi tiết, bấm vùng khác của dòng mở khung thông tin bên phải",
+     ma_dau and f'<a class="lead-name" href="/Lead/ChiTiet/{ma_dau[0]}"' in html and "event.stopPropagation()" in html)
+html_tv = p.get("/")[1]
+html_ct_ta = trang_ok(p, "/TriAn/ChuongTrinh", "Danh mục chỉ để xem")
+st_ta, _, loc_ta = p.post("/TriAn/LuuChuongTrinh", {"TenHoatDong": "Thử TVV", "HangToiThieu": "Thường", "Dip": "SinhNhat", "TrangThai": "Đang áp dụng"},
+                          token_from="/TriAn/ChuongTrinh")
+st_ls, _, loc_ls = p.get("/TriAn")
+kiem("UC_06 Tư vấn viên có mục 'Chương trình tri ân' chỉ để xem: không có form thêm/sửa, gửi thẳng bị chặn, không mở được lịch sử tri ân",
+     'href="/TriAn/ChuongTrinh"' in html_tv and "/TriAn/LuuChuongTrinh" not in html_ct_ta and "?sua=" not in html_ct_ta
+     and (st_ta == 403 or "KhongCoQuyen" in (loc_ta or "")) and (st_ls == 403 or "KhongCoQuyen" in (loc_ls or "")),
+     f"{st_ta} {loc_ta} | {st_ls} {loc_ls}")
+lead_khac =re.search(r'name="maLeads" value="(LD\d+)"', ql.get("/Lead?MaTuVan=ND003")[1])
 st, _, loc = p.get(f"/Lead/ChiTiet/{lead_khac.group(1)}") if lead_khac else (0, "", "")
 kiem("UAT_06 Không xem được lead của tư vấn viên khác", st in (403, 404) or "KhongCoQuyen" in (loc or ""), f"{st} {loc}")
 dang = dem_tab(html, "Đang tư vấn")
